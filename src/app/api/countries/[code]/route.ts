@@ -6,6 +6,33 @@ import { getSessionUser } from '@/lib/auth';
 import type { CountryRow, ExperienceRow, PlaceRow, PhraseRow } from '@/lib/types';
 import { countryAppsFor } from '@/lib/countryApps';
 
+// The country page sends Arabic filter labels, but experiences store English
+// keys (see supabase/seed.sql: trip_type city/beach/family/culture,
+// budget_tier economy/mixed/luxury, season winter/spring/summer/autumn).
+// An exact eq() on the Arabic label matched nothing, so every filter
+// selection returned 0 experiences. Translate Arabic -> stored English here;
+// already-English values pass through unchanged, so direct English API calls
+// keep working. 'مغامرة'/'طعام'/'تاريخي' translate to adventure/food/history
+// (accepted by the publish endpoint) but no seeded experience stores them,
+// so the page does not offer them as options.
+const TRIP_TYPE_AR_TO_EN: Record<string, string> = {
+  'عائلي': 'family', 'مغامرة': 'adventure', 'ثقافي': 'culture',
+  'شاطئ': 'beach', 'طعام': 'food', 'تاريخي': 'history', 'مدينة': 'city',
+};
+const BUDGET_AR_TO_EN: Record<string, string> = {
+  'اقتصادي': 'economy', 'متوسط': 'mixed', 'فاخر': 'luxury',
+};
+const SEASON_AR_TO_EN: Record<string, string> = {
+  'شتاء': 'winter', 'ربيع': 'spring', 'صيف': 'summer', 'خريف': 'autumn',
+};
+
+function mapFilterParam(raw: string | null, map: Record<string, string>): string | null {
+  if (!raw) return null;
+  const v = raw.trim();
+  if (!v) return null;
+  return map[v] ?? map[v.toLowerCase()] ?? v;
+}
+
 // GET /api/countries/[code] — getcountry (default)
 //   ?section=extras  → getcountryextras (seeded facts + static "my apps" list)
 //   ?section=places  → getcountryplaces (seeded places_cache rows, honestly labelled)
@@ -38,9 +65,10 @@ export async function GET(req: Request, { params }: { params: { code: string } }
     }
 
     // getcountry: country + experiences with filters
-    const tripType = url.searchParams.get('trip_type');
-    const budget = url.searchParams.get('budget');
-    const season = url.searchParams.get('season');
+    // Page sends Arabic labels; translate to the stored English keys first.
+    const tripType = mapFilterParam(url.searchParams.get('trip_type'), TRIP_TYPE_AR_TO_EN);
+    const budget = mapFilterParam(url.searchParams.get('budget'), BUDGET_AR_TO_EN);
+    const season = mapFilterParam(url.searchParams.get('season'), SEASON_AR_TO_EN);
     const authorNationality = url.searchParams.get('author');
     const sort = url.searchParams.get('sort') ?? 'latest';
     let q = db.from('experiences').select('*, users:author_id(id,name,username,avatar_url,nationality)').eq('country_code', code);

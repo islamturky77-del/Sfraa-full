@@ -40,7 +40,7 @@ export default function MarketPage() {
   const [rateVal, setRateVal] = useState(5);
   const [rateComment, setRateComment] = useState('');
   const [giftFor, setGiftFor] = useState<{ id: string; name: string } | null>(null);
-  const [giftKey, setGiftKey] = useState('coffee');
+  const [giftKey, setGiftKey] = useState('postcard');
   const [tipAmount, setTipAmount] = useState('');
   const [ads, setAds] = useState<Record<string, unknown>[]>([]);
   // True until /api/ads settles — until then the empty ads array must not
@@ -322,7 +322,7 @@ export default function MarketPage() {
           <p className="muted">وضع تجريبي — تُسجَّل القيمة في أرباح المسافر فقط، ولا يوجد دفع حقيقي.</p>
           <label>اختر هدية (سعر ثابت من الكتالوج)</label>
           <select value={giftKey} onChange={(e) => setGiftKey(e.target.value)}>
-            {GIFTS.map((g) => <option key={g.key} value={g.key}>{g.emoji} {g.name_ar} — {formatUsd(g.price_cents)}</option>)}
+            {GIFTS.map((g) => <option key={g.key} value={g.key}>{g.luxury ? '👑 ' : ''}{g.emoji} {g.name_ar} — {formatUsd(g.price_cents)}</option>)}
           </select>
           <div style={{ marginTop: '0.5rem' }}><button className="btn btn-gold" onClick={sendGift}>إرسال الهدية</button></div>
           <label>أو بقشيش بمبلغ حر ($)</label>

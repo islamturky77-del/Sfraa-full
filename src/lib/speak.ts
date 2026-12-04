@@ -12,6 +12,11 @@ export const PHRASE_TTS_LOCALE: Record<string, string> = {
   ja: 'ja-JP',
   zh: 'zh-CN',
   ko: 'ko-KR',
+  ru: 'ru-RU',
+  pt: 'pt-PT',
+  hi: 'hi-IN',
+  th: 'th-TH',
+  el: 'el-GR',
 };
 
 export function speakPhraseText(phrase: string, lang: string, uiLang = 'ar'): boolean {

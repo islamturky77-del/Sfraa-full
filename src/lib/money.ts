@@ -17,17 +17,25 @@ export interface GiftItem {
   name_en: string;
   price_cents: number;
   emoji: string;
+  luxury: boolean;
 }
 
-// Gifts catalog — $1 postcard to $10,000 around-the-world (first class).
+// Gifts catalog — matches the original sfraa preview GIFTS exactly
+// (12 gifts, $1 postcard to $10,000 around-the-world first class;
+// the 5 luxury gifts are yacht, balloon, jet, island, around-the-world).
 export const GIFTS: GiftItem[] = [
-  { key: 'postcard', name_ar: 'بطاقة بريدية', name_en: 'Postcard', price_cents: 100, emoji: '💌' },
-  { key: 'coffee', name_ar: 'قهوة على الطريق', name_en: 'Road coffee', price_cents: 500, emoji: '☕' },
-  { key: 'meal', name_ar: 'وجبة محلية', name_en: 'Local meal', price_cents: 1500, emoji: '🍽️' },
-  { key: 'souvenir', name_ar: 'تذكار', name_en: 'Souvenir', price_cents: 2500, emoji: '🎁' },
-  { key: 'hotel-night', name_ar: 'ليلة فندق', name_en: 'Hotel night', price_cents: 10000, emoji: '🏨' },
-  { key: 'flight', name_ar: 'تذكرة طيران', name_en: 'Flight ticket', price_cents: 50000, emoji: '✈️' },
-  { key: 'world-first-class', name_ar: 'لفّة حول العالم — درجة أولى', name_en: 'Around the world — first class', price_cents: 1000000, emoji: '🌍' },
+  { key: 'postcard', name_ar: 'بطاقة بريدية من الرحلة', name_en: 'Trip postcard', price_cents: 100, emoji: '💌', luxury: false },
+  { key: 'compass', name_ar: 'بوصلة المسافر', name_en: 'Traveler compass', price_cents: 300, emoji: '🧭', luxury: false },
+  { key: 'map', name_ar: 'خريطة سفر مطوية', name_en: 'Folded travel map', price_cents: 500, emoji: '🗺️', luxury: false },
+  { key: 'backpack', name_ar: 'حقيبة ظهر رحّالة', name_en: 'Explorer backpack', price_cents: 1000, emoji: '🎒', luxury: false },
+  { key: 'camera', name_ar: 'كاميرا رحلات', name_en: 'Travel camera', price_cents: 2000, emoji: '📷', luxury: false },
+  { key: 'flight', name_ar: 'تذكرة طيران', name_en: 'Flight ticket', price_cents: 3500, emoji: '✈️', luxury: false },
+  { key: 'hotel-night', name_ar: 'ليلة في فندق بوتيك', name_en: 'Boutique hotel night', price_cents: 7500, emoji: '🏨', luxury: false },
+  { key: 'yacht', name_ar: 'يخت خاص عند الغروب', name_en: 'Private sunset yacht', price_cents: 50000, emoji: '🛥️', luxury: true },
+  { key: 'balloon', name_ar: 'منطاد ذهبي فوق كابادوكيا', name_en: 'Golden balloon over Cappadocia', price_cents: 100000, emoji: '🎈', luxury: true },
+  { key: 'jet', name_ar: 'طائرة خاصة', name_en: 'Private jet', price_cents: 250000, emoji: '🛩️', luxury: true },
+  { key: 'island', name_ar: 'جزيرة خاصة لأسبوع', name_en: 'Private island for a week', price_cents: 500000, emoji: '🏝️', luxury: true },
+  { key: 'world-first-class', name_ar: 'حول العالم — درجة أولى', name_en: 'Around the world — first class', price_cents: 1000000, emoji: '🌍', luxury: true },
 ];
 
 export function viewEarningsCents(uniqueViews: number): number {

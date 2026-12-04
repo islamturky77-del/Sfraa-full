@@ -262,8 +262,8 @@ export default function CountryPage() {
       <div className={styles.filterBar}>
         <select value={tripType} onChange={(e) => setTripType(e.target.value)} aria-label="نوع الرحلة">
           <option value="">كل الأنواع</option>
-          <option value="عائلي">عائلي</option><option value="مغامرة">مغامرة</option><option value="ثقافي">ثقافي</option>
-          <option value="شاطئ">شاطئ</option><option value="طعام">طعام</option><option value="تاريخي">تاريخي</option>
+          <option value="عائلي">عائلي</option><option value="ثقافي">ثقافي</option>
+          <option value="شاطئ">شاطئ</option><option value="مدينة">مدينة</option>
         </select>
         <select value={budget} onChange={(e) => setBudget(e.target.value)} aria-label="الميزانية">
           <option value="">كل الميزانيات</option>
