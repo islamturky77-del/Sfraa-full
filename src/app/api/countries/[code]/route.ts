@@ -203,7 +203,9 @@ function placeRowToCurated(p: PlaceRow, c: CountryRow): CuratedPlace {
     bestAr: str(tags.best_ar) || meta.bestAr,
     bestEn: str(tags.best_en) || meta.bestEn,
     reviewsK: num(tags.reviews_k, 0),
-    real: tags.real === true,
+    // DB rows are real seeded places by definition (legacy rows carry no
+    // `real` flag in tags); only an explicit false means generated.
+    real: tags.real !== false,
     mapsUrl:
       'https://www.google.com/maps/search/?api=1&query=' +
       encodeURIComponent(`${p.name_en ?? p.name} ${cityEn} ${c.name_en}`),
