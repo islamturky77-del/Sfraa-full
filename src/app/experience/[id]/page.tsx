@@ -53,7 +53,24 @@ export default function ExperiencePage() {
   };
 
   if (err && !data) return <Shell><ErrorBox msg={err} /></Shell>;
-  if (!data) return <Shell><p className="muted">جارٍ تحميل التجربة…</p></Shell>;
+  if (!data) return (
+    <Shell>
+      <div className={s.skel} aria-busy="true" aria-label="جارٍ تحميل التجربة…">
+        <div className={`${s.skelHero} ${s.skelPulse}`}>
+          <div className={s.skelTitle} />
+          <div className={s.skelChips}><span /><span /><span /></div>
+        </div>
+        <div className={`${s.skelLine} ${s.skelPulse}`} style={{ width: '55%' }} />
+        <div className={`${s.skelLine} ${s.skelPulse}`} style={{ width: '85%' }} />
+        <div className={`${s.skelLine} ${s.skelPulse}`} style={{ width: '70%' }} />
+        <div className={s.skelPlans}>
+          <div className={`${s.skelCard} ${s.skelPulse}`} />
+          <div className={`${s.skelCard} ${s.skelPulse}`} />
+        </div>
+        <p className="muted">جارٍ تحميل التجربة…</p>
+      </div>
+    </Shell>
+  );
   const e = data.experience;
   const cover = coverFor(e.country_code, e.cover_image_url);
   // أولوية البيانات: خطة قاعدة البيانات إن احتوت مصفوفة أيام، وإلا الخطة

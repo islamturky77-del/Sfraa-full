@@ -38,3 +38,17 @@
 .commentCard { background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: 1rem 1.1rem; margin: .8rem 0; }
 .reply { border-right: 3px solid #d4af37; padding-right: .8rem; margin-top: .8rem; }
 .adCard { background: linear-gradient(135deg, #faf5ff, #fffbeb); border: 1px solid #d4af37; border-radius: 1rem; padding: 1.1rem 1.2rem; margin: 1rem 0; }
+
+/* Loading skeleton — same purple/gold shell as the loaded page, so the
+   first paint already looks like the experience instead of a bare line. */
+.skel { margin: 1rem 0; }
+.skelHero { border-radius: 1.2rem; min-height: 280px; background: linear-gradient(135deg, #2e1065, #6d28d9 60%, #7c3aed); display: flex; flex-direction: column; justify-content: flex-end; padding: 1.4rem 1.2rem 1.2rem; margin-bottom: 1rem; }
+.skelTitle { height: 1.6rem; width: 65%; border-radius: .5rem; background: rgba(255,255,255,.35); }
+.skelChips { display: flex; gap: .4rem; margin-top: .8rem; }
+.skelChips span { height: 1.4rem; width: 4.5rem; border-radius: 999px; background: rgba(255,255,255,.25); }
+.skelLine { height: 1rem; border-radius: .5rem; background: #ede9fe; margin: .7rem 0; }
+.skelPlans { display: grid; gap: 1rem; margin: 1rem 0; }
+@media (min-width: 720px) { .skelPlans { grid-template-columns: 1fr 1fr; } }
+.skelCard { min-height: 180px; border-radius: 1rem; background: #fff; border: 1px solid var(--border); border-top: 4px solid #6d28d9; }
+@keyframes skelPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.skelPulse { animation: skelPulse 1.4s ease-in-out infinite; }
