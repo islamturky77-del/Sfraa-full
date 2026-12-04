@@ -46,10 +46,15 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         ((cs ?? []) as { id: string; name: string; avatar_url: string | null }[]).map((c) => [c.id, c]),
       );
     }
-    const avg = reviewRows.length > 0 ? reviewRows.reduce((s, r) => s + Number(r.stars), 0) / reviewRows.length : 0;
+    // Same preview-baseline blend as the guides list (see api/guides).
+    const gRow = guide as GuideRow;
+    const baseN = Number(gRow.rating_base_count ?? 0) || 0;
+    const baseAvg = Number(gRow.rating_base_avg ?? 0) || 0;
+    const totalN = reviewRows.length + baseN;
+    const blendedAvg = totalN > 0 ? (reviewRows.reduce((s, r) => s + Number(r.stars), 0) + baseAvg * baseN) / totalN : 0;
     return Response.json({
       ok: true,
-      guide: { ...(guide as GuideRow), rating_avg: avg, rating_count: reviewRows.length },
+      guide: { ...(guide as GuideRow), rating_avg: blendedAvg, rating_count: totalN },
       user: user ?? null,
       reviews: reviewRows.map((r) => ({ ...r, client: clients[r.reviewer_id] ?? null })),
     });

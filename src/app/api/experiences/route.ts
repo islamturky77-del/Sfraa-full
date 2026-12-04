@@ -77,16 +77,24 @@ export async function POST(req: Request) {
       return null;
     };
     const images = Array.isArray(body.images)
-      ? (body.images as unknown[]).map((x) => String(x)).filter(Boolean).slice(0, 10)
+      ? (body.images as unknown[]).map((x) => String(x)).filter(Boolean).slice(0, 30)
       : [];
+    const str = (v: unknown, max: number): string | null => {
+      const t = typeof v === 'string' ? v.trim() : '';
+      return t ? t.slice(0, max) : null;
+    };
 
     const insert: Record<string, unknown> = {
       author_id: me.id,
       country_code: countryCode,
+      city: str(body.city, 40),
       title,
       title_en: body.title_en ? String(body.title_en) : null,
       body: text,
       body_en: body.body_en ? String(body.body_en) : null,
+      tip: str(body.tip, 110),
+      best_time: str(body.best_time, 60),
+      avoid: str(body.avoid, 110),
       trip_type: body.trip_type && TRIP_TYPES.includes(String(body.trip_type)) ? String(body.trip_type) : null,
       season: body.season && SEASONS.includes(String(body.season)) ? String(body.season) : null,
       days: num(body.days),

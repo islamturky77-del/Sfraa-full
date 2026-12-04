@@ -54,6 +54,10 @@ export interface ExperienceRow {
   season: string | null;
   days: number | null;
   budget_tier: string | null;
+  city: string | null;
+  tip: string | null;
+  best_time: string | null;
+  avoid: string | null;
   economy_total: number | null;
   luxury_total: number | null;
   economy_plan: Record<string, unknown> | null;
@@ -127,6 +131,11 @@ export interface GuideRow {
   is_active: boolean;
   bio: string | null;
   created_at: string;
+  // Preview rating baseline (round 4): the guide's published totals from
+  // before this DB (e.g. 4.9 from 132 reviews). The API blends these with
+  // real guide_reviews rows so new reviews still move the average.
+  rating_base_avg?: number | null;
+  rating_base_count?: number | null;
 }
 
 export interface GuideBookingRow {

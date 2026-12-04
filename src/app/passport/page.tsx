@@ -26,6 +26,12 @@ interface PassportData {
   badges: Badge[];
   rank: number | null;
   total_members: number;
+  // Round 4 (Worker D) — daily check-in stamps. The checkins table has NO
+  // country_code, so these are NOT country stamps.
+  checkin_days: number;
+  checkin_streak: number;
+  checkin_longest_streak: number;
+  checkin_stamps: { checked_on: string; streak: number; kind: 'checkin' }[];
 }
 interface LeaderRow {
   rank: number;
@@ -46,8 +52,19 @@ export default function PassportPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      // Round 4 (Worker G) — honour ?user_id= so a profile's passport mini
+      // can link to that user's passport; without it, the API falls back to
+      // the session user. Read from window.location (client-only) to avoid a
+      // Suspense boundary for useSearchParams.
+      const userId =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('user_id') ?? ''
+          : '';
+      const passUrl = userId
+        ? `/api/passport?action=getpassport&user_id=${encodeURIComponent(userId)}`
+        : '/api/passport?action=getpassport';
       const [p, l] = await Promise.all([
-        fetch('/api/passport?action=getpassport').then((r) => r.json()),
+        fetch(passUrl).then((r) => r.json()),
         fetch('/api/passport?action=getpassportleaderboard').then((r) => r.json()),
       ]);
       if (!p.ok) throw new Error(p.error || 'تعذّر تحميل الجواز');
@@ -195,6 +212,51 @@ export default function PassportPage() {
                   );
                 })}
               </div>
+            )}
+          </Card>
+
+          {/* Round 4 (Worker G) — daily check-in stamps (Worker D's API fields).
+              Labelled separately from the country stamps above: the checkins
+              table has NO country_code, so a check-in day is NOT a country
+              stamp — it is a daily-presence stamp, counted separately, and it
+              never affects badges, continents or rank. */}
+          <Card>
+            <h2>📅 أختام تسجيل الحضور اليومي ({data.checkin_days ?? 0})</h2>
+            <div className={styles.badges}>
+              <span className={styles.badgeEarned}>🔥 السلسلة الحالية: {data.checkin_streak ?? 0} {data.checkin_streak === 1 ? 'يوم' : 'أيام'}</span>
+              <span className={styles.badgeEarned}>🏆 أطول سلسلة: {data.checkin_longest_streak ?? 0} {data.checkin_longest_streak === 1 ? 'يوم' : 'أيام'}</span>
+              <span className={styles.badgeEarned}>✅ إجمالي أيام الحضور: {data.checkin_days ?? 0} {data.checkin_days === 1 ? 'يوم' : 'أيام'}</span>
+            </div>
+            <p className={styles.continentsNote}>
+              هذه الأختام ليست أختام دول: سجل الحضور اليومي لا يرتبط بأي دولة، فلا تُحسب ضمن أختام الدول أعلاه،
+              ولا تؤثر في الشارات أو القارات أو الترتيب.
+            </p>
+            {(data.checkin_stamps ?? []).length === 0 ? (
+              <p className={styles.empty}>لم يُسجَّل حضور يومي بعد — سجّل حضورك كل يوم لتبدأ سلسلتك.</p>
+            ) : (
+              <>
+                {(data.checkin_stamps ?? []).slice(0, 30).map((c) => (
+                  <div key={c.checked_on} className={styles.lbRow}>
+                    <span className={styles.lbRank} aria-hidden="true">📅</span>
+                    <span className={styles.lbName}>
+                      {new Date(`${c.checked_on}T00:00:00`).toLocaleDateString('ar-EG', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </span>
+                    <span className={styles.lbStats}>
+                      🔥 سلسلة <b>{c.streak}</b> {c.streak === 1 ? 'يوم' : 'أيام'}
+                    </span>
+                  </div>
+                ))}
+                {(data.checkin_stamps ?? []).length > 30 && (
+                  <p className={styles.continentsNote}>
+                    …و {(data.checkin_stamps ?? []).length - 30} يوم حضور أقدم.
+                  </p>
+                )}
+              </>
             )}
           </Card>
 

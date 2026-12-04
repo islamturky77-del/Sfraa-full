@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import { GiftButton } from '@/components/GiftModal';
+import { StoriesRail } from '@/components/StoriesRail';
 import { coverFor } from '@/lib/images';
 import styles from './profile.module.css';
 
@@ -55,21 +57,51 @@ interface ProfileData {
   is_self: boolean;
 }
 
+// Round 4 (Worker G) — passport mini + badges row. Passport data comes from
+// the real GET /api/passport?action=getpassport&user_id=… (stamps, continents,
+// rank, earned badges). Gold Club membership is only exposed by /api/gold for
+// the session user, so it is shown only on one's own profile — never invented
+// for other users.
+interface PassportMini {
+  stamps: { country_code: string; name_ar: string; name_en: string; continent: string }[];
+  stamp_count: number;
+  continent_count: number;
+  continents: string[];
+  badges: { key: string; name_ar: string; earned: boolean }[];
+  rank: number | null;
+}
+
 export default function ProfilePage({ params }: { params: { id: string } }) {
   const [data, setData] = useState<ProfileData | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [followBusy, setFollowBusy] = useState(false);
+  const [passport, setPassport] = useState<PassportMini | null>(null);
+  const [goldMember, setGoldMember] = useState(false);
 
   useEffect(() => {
     fetch(`/api/users/${params.id}`)
       .then((r) => r.json())
       .then((d) => {
-        if (d.ok) setData(d as ProfileData);
-        else setError(d.error || 'تعذّر تحميل الملف');
+        if (d.ok) {
+          setData(d as ProfileData);
+          // Gold Club state exists only for the session user — check it only
+          // on one's own profile.
+          if (d.is_self) {
+            fetch('/api/gold?action=getgoldclub')
+              .then((r) => r.json())
+              .then((g) => { if (g.ok && g.is_member) setGoldMember(true); })
+              .catch(() => undefined);
+          }
+        } else setError(d.error || 'تعذّر تحميل الملف');
       })
       .catch(() => setError('تعذّر الاتصال بالخادم'))
       .finally(() => setLoading(false));
+    // Passport mini is a nice-to-have: a failure must not break the profile.
+    fetch(`/api/passport?action=getpassport&user_id=${encodeURIComponent(params.id)}`)
+      .then((r) => r.json())
+      .then((p) => { if (p.ok) setPassport(p as PassportMini); })
+      .catch(() => undefined);
   }, [params.id]);
 
   async function toggleFollow() {
@@ -176,6 +208,9 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
                 استشارة ${(u.consult_price_cents / 100).toFixed(0)}
               </Link>
             )}
+            {!data.is_self && (
+              <GiftButton recipient={{ id: u.id, name: u.name }} label="🎁 أرسل هدية دعم" className="btn btn-gold" />
+            )}
           </div>
         </div>
 
@@ -206,6 +241,71 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
           </div>
         </div>
       </div>
+
+      {/* Round 4 (Worker G) — badges row: only real data, nothing invented.
+          Verified / admin / role come from the profile itself; the passport
+          badges are the earned ones from /api/passport; Gold Club is shown
+          only on one's own profile when /api/gold says the user is a member. */}
+      <Card>
+        <h2 className={styles.sectionTitle}>🏅 الشارات</h2>
+        <div className={styles.countryChips}>
+          {u.is_verified && <span className={styles.countryChip}>✓ حساب موثّق</span>}
+          {u.is_admin && <span className={styles.countryChip}>🛡 مشرف</span>}
+          <span className={styles.countryChip}>{u.role === 'traveler' ? '✈️ مسافر' : '🧭 مستكشف'}</span>
+          {goldMember && <span className={styles.countryChip}>👑 عضو النادي الذهبي</span>}
+          {(passport?.badges ?? [])
+            .filter((b) => b.earned)
+            .map((b) => (
+              <span key={b.key} className={styles.countryChip}>🏅 {b.name_ar}</span>
+            ))}
+        </div>
+        {passport && passport.badges.filter((b) => b.earned).length === 0 && !u.is_verified && !u.is_admin && (
+          <p className={styles.empty}>لا توجد شارات مفتوحة بعد — انشر تجربة لتختم أول دولة في جوازك.</p>
+        )}
+      </Card>
+
+      {/* Round 4 (Worker G) — passport mini (preview: pvPassMini): stamp count
+          + latest stamps, linking to the full passport page. */}
+      <Card>
+        <h2 className={styles.sectionTitle}>🛂 جواز سفر sfraa الرقمي</h2>
+        {passport ? (
+          <>
+            <p style={{ margin: '0.4rem 0 0.6rem' }}>
+              <b>{passport.stamp_count}</b> {passport.stamp_count === 1 ? 'ختم' : 'أختام'} ·{' '}
+              <b>{passport.continent_count}</b> {passport.continent_count === 1 ? 'قارة' : 'قارات'}
+              {passport.rank ? (
+                <> · الترتيب <b>#{passport.rank}</b></>
+              ) : null}
+            </p>
+            {passport.stamps.length > 0 ? (
+              <div className={styles.countryChips}>
+                {[...passport.stamps]
+                  .slice(-3)
+                  .reverse()
+                  .map((st) => (
+                    <Link key={st.country_code} href={`/country/${st.country_code}`} className={styles.countryChip}>
+                      🛂 {st.name_ar} · {st.continent}
+                    </Link>
+                  ))}
+              </div>
+            ) : (
+              <p className={styles.empty}>لا توجد أختام بعد — لم ينشر تجربة عن أي دولة بعد.</p>
+            )}
+            <p style={{ margin: '0.7rem 0 0' }}>
+              <Link href={`/passport?user_id=${encodeURIComponent(u.id)}`} className="btn btn-gold">
+                عرض الجواز
+              </Link>
+            </p>
+          </>
+        ) : (
+          <p className={styles.empty}>تعذّر تحميل بيانات الجواز — جرّب تحديث الصفحة.</p>
+        )}
+      </Card>
+
+      {/* Round 4 (Worker G) — stories rail, reused from src/components/StoriesRail.tsx. */}
+      <Card>
+        <StoriesRail />
+      </Card>
 
       {data.visited_countries.length > 0 && (
         <Card>

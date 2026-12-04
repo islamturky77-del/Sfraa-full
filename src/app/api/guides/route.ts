@@ -31,11 +31,18 @@ async function enrichGuides(db: ReturnType<typeof getServerClient>, guides: Guid
   }
   return guides.map((g) => {
     const s = sums.get(g.user_id);
+    // Blend the preview rating baseline with real reviews: the baseline is
+    // the guide's published history (e.g. 4.9 from 132 reviews); the seeded
+    // + new written reviews add on top of it.
+    const baseN = Number(g.rating_base_count ?? 0) || 0;
+    const baseAvg = Number(g.rating_base_avg ?? 0) || 0;
+    const n = (s?.n ?? 0) + baseN;
+    const total = (s?.sum ?? 0) + baseAvg * baseN;
     return {
       ...g,
       user: byId.get(g.user_id) ?? null,
-      rating_avg: s && s.n > 0 ? s.sum / s.n : 0,
-      rating_count: s ? s.n : 0,
+      rating_avg: n > 0 ? total / n : 0,
+      rating_count: n,
     };
   });
 }

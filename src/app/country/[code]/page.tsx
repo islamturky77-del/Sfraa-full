@@ -7,17 +7,39 @@ import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor, experienceCoverFor } from '@/lib/images';
 import { placePhotoFor } from '@/lib/placePhotos';
 import { appInitials } from '@/lib/countryApps';
+import { PLACE_CATEGORIES, priceLabel } from '@/lib/placesData';
+import { SAFETY_TIPS_AR } from '@/lib/emergencyData';
 import { playPhrase, noSpeechMessage, deviceVoiceNote } from '@/lib/speak';
 import styles from './country.module.css';
+
+type EmergencyGuide = {
+  police: string; ambulance: string; fire: string;
+  extraLabelAr?: string; extraLabelEn?: string; extraNumber?: string;
+  noteAr?: string; noteEn?: string;
+} | null;
+type TransportGuide = {
+  modes: { icon: string; nameAr: string; nameEn: string; priceAr: string; priceEn: string; payAr: string; payEn: string }[];
+  warnAr: string; warnEn: string;
+} | null;
+// Enriched place shape served by GET /api/countries/[code]?section=places
+// (same shape for seeded DB rows and the static curated fallback).
+type PlaceCardData = {
+  category: string; nameAr: string; nameEn: string; cityAr: string; cityEn: string;
+  rating: number | null; price: number; descAr: string; descEn: string;
+  tipAr: string; tipEn: string; hoursAr: string; hoursEn: string;
+  durationAr: string; durationEn: string; bestAr: string; bestEn: string;
+  reviewsK: number; real: boolean; mapsUrl: string;
+};
 
 type Exp = { id: string; title: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null; users?: { name: string } | null };
 
 export default function CountryPage() {
   const params = useParams();
   const code = String(params.code ?? '').toUpperCase();
-  const [data, setData] = useState<{ country: { name_ar: string; name_en: string; capital_ar: string | null; currency: string | null; population: number | null; languages: string[]; region: string | null }; experiences: Exp[]; extras: { facts: Record<string, unknown>; apps: { name: string; purpose_ar: string; url: string }[]; appGroups?: { key: string; icon: string; label_ar: string; label_en: string; apps: { name: string; purpose_ar: string; purpose_en: string; color: string; local: boolean; url: string }[] }[]; appsCurated?: boolean; appsTotal?: number }; following: boolean; followersCount: number } | null>(null);
-  const [places, setPlaces] = useState<{ name: string; name_en: string | null; category: string; rating: number | null }[] | null>(null);
+  const [data, setData] = useState<{ country: { name_ar: string; name_en: string; capital_ar: string | null; capital_en: string | null; currency: string | null; population: number | null; languages: string[]; region: string | null }; experiences: Exp[]; extras: { facts: Record<string, unknown>; apps: { name: string; purpose_ar: string; url: string }[]; appGroups?: { key: string; icon: string; label_ar: string; label_en: string; apps: { name: string; purpose_ar: string; purpose_en: string; color: string; local: boolean; url: string }[] }[]; appsCurated?: boolean; appsTotal?: number; emergency?: EmergencyGuide; transport?: TransportGuide }; following: boolean; followersCount: number } | null>(null);
+  const [places, setPlaces] = useState<PlaceCardData[] | null>(null);
   const [placesNote, setPlacesNote] = useState('');
+  const [placesGenerated, setPlacesGenerated] = useState(false);
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const [phrases, setPhrases] = useState<{ phrase: string; language: string | null; meaning_ar: string | null; votes: number; audio_url?: string | null }[]>([]);
   const [phrasesLoading, setPhrasesLoading] = useState(true);
@@ -46,7 +68,7 @@ export default function CountryPage() {
       .catch(() => setErr('تعذر الاتصال بالخادم'));
     fetch(`/api/countries/${code}?section=places`)
       .then((r) => r.json())
-      .then((d) => { if (d.ok) { setPlaces(d.places); setPlacesNote(d.note ?? ''); } })
+      .then((d) => { if (d.ok) { setPlaces(d.places); setPlacesNote(d.note ?? ''); setPlacesGenerated(Boolean(d.generated)); } })
       .catch(() => undefined);
     fetch(`/api/countries/${code}?section=phrases`)
       .then((r) => r.json())
@@ -68,13 +90,18 @@ export default function CountryPage() {
     [places],
   );
   const visiblePlaces = useMemo(() => {
-    const list = (places ?? []).filter((p) =>
-      (!placeCat || p.category === placeCat) &&
-      (!placeQuery.trim() || p.name.includes(placeQuery.trim())),
-    );
+    const list = (places ?? []).filter((p) => {
+      if (placeCat && p.category !== placeCat) return false;
+      const q = placeQuery.trim().toLowerCase();
+      if (q) {
+        const hay = `${p.nameAr} ${p.nameEn} ${p.cityAr} ${p.cityEn}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
     return [...list].sort((a, b) =>
       placeSort === 'name'
-        ? a.name.localeCompare(b.name, 'ar')
+        ? a.nameAr.localeCompare(b.nameAr, 'ar')
         : (b.rating ?? 0) - (a.rating ?? 0),
     );
   }, [places, placeCat, placeQuery, placeSort]);
@@ -133,6 +160,12 @@ export default function CountryPage() {
           <p className="muted">جارٍ تحميل الأماكن…</p>
         ) : places.length > 0 ? (
           <>
+            <p className="muted">
+              {places.length} مكانًا
+              {placesGenerated
+                ? ' · أماكن مولّدة من قوالب عامة حسب العاصمة — ليست أماكن موثّقة بعد'
+                : ' · أماكن موثّقة من دليل sfraa'}
+            </p>
             <div className={styles.placesToolbar}>
               <input
                 className={styles.search}
@@ -161,7 +194,7 @@ export default function CountryPage() {
                   key={c}
                   className={`${styles.chip} ${placeCat === c ? styles.chipActive : ''}`}
                   onClick={() => setPlaceCat(c)}
-                >{c}</button>
+                >{PLACE_CATEGORIES[c as keyof typeof PLACE_CATEGORIES]?.ar ?? c}</button>
               ))}
             </div>
             {visiblePlaces.length > 0 ? (
@@ -169,27 +202,50 @@ export default function CountryPage() {
                 {visiblePlaces.map((p, i) => {
                   // A real, distinct <img> per place (Wikimedia, verified 200);
                   // hero image only as last resort when a place has no mapping.
-                  const photo = placePhotoFor(p.name_en) ?? heroImg;
-                  const failed = Boolean(imgFailed[p.name_en ?? p.name]);
+                  const photo = placePhotoFor(p.nameEn) ?? heroImg;
+                  const failed = Boolean(imgFailed[p.nameEn]);
+                  const catMeta = PLACE_CATEGORIES[p.category as keyof typeof PLACE_CATEGORIES];
                   return (
                     <article key={i} className={styles.placeCard}>
                       <div className={styles.placeImgWrap}>
                         {photo && !failed ? (
                           <img
                             src={photo}
-                            alt={p.name}
+                            alt={p.nameAr}
                             className={styles.placeImg}
                             loading="lazy"
-                            onError={() => setImgFailed((f) => ({ ...f, [p.name_en ?? p.name]: true }))}
+                            onError={() => setImgFailed((f) => ({ ...f, [p.nameEn]: true }))}
                           />
                         ) : (
                           <div className={styles.placeImgError} role="alert">⚠️ تعذّر تحميل صورة هذا المكان</div>
                         )}
-                        <span className={styles.placeCat}>{p.category}</span>
+                        <span className={styles.placeCat}>{catMeta ? `${catMeta.icon} ${catMeta.ar}` : p.category}</span>
+                        {p.real ? <span className={styles.realBadge}>⭐ موثّق</span> : null}
                       </div>
                       <div className={styles.placeBody}>
-                        <b className={styles.placeName}>{p.name}</b>
-                        {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
+                        <div className={styles.placeHead}>
+                          <b className={styles.placeName}>{p.nameAr}</b>
+                          {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
+                        </div>
+                        <p className={styles.placeCity}>
+                          📍 {p.cityAr}
+                          {p.reviewsK > 0 ? ` · ${p.reviewsK.toFixed(1)}K تقييم زائر` : ''}
+                        </p>
+                        {p.descAr ? <p className={styles.placeDesc}>{p.descAr}</p> : null}
+                        <div className={styles.placeMeta}>
+                          {p.hoursAr ? <span>🕐 {p.hoursAr}</span> : null}
+                          {p.durationAr ? <span>⏱️ {p.durationAr}</span> : null}
+                          <span>💰 {priceLabel(p.price, 'ar')}</span>
+                        </div>
+                        {p.tipAr ? (
+                          <p className={styles.placeTip}><b>💡 نصيحة المسافرين:</b> {p.tipAr}</p>
+                        ) : null}
+                        <div className={styles.placeFoot}>
+                          {p.bestAr ? <span className={styles.placeBest}>🌤️ الأفضل: {p.bestAr}</span> : null}
+                          {p.mapsUrl ? (
+                            <a className={styles.placeMap} target="_blank" rel="noopener noreferrer" href={p.mapsUrl}>🗺️ على الخريطة</a>
+                          ) : null}
+                        </div>
                       </div>
                     </article>
                   );
@@ -200,6 +256,97 @@ export default function CountryPage() {
             )}
           </>
         ) : <p className="muted">لا توجد أماكن محفوظة لهذه الدولة بعد.</p>}
+      </Card>
+
+      {/* ===== Emergency numbers ===== */}
+      <Card>
+        <h3 className={styles.sectionTitle}>🚨 أرقام الطوارئ في {data.country.name_ar}</h3>
+        {data.extras?.emergency ? (
+          <div className={styles.sosNums}>
+            <div className={styles.sosNum}>
+              <span className={styles.sosLabel}>🚓 الشرطة</span>
+              <span className={styles.sosNumber}>{data.extras.emergency.police}</span>
+              <a href={`tel:${data.extras.emergency.police}`}>📞 اتصال</a>
+            </div>
+            <div className={styles.sosNum}>
+              <span className={styles.sosLabel}>🚑 الإسعاف</span>
+              <span className={styles.sosNumber}>{data.extras.emergency.ambulance}</span>
+              <a href={`tel:${data.extras.emergency.ambulance}`}>📞 اتصال</a>
+            </div>
+            <div className={styles.sosNum}>
+              <span className={styles.sosLabel}>🚒 الحريق</span>
+              <span className={styles.sosNumber}>{data.extras.emergency.fire}</span>
+              <a href={`tel:${data.extras.emergency.fire}`}>📞 اتصال</a>
+            </div>
+            {data.extras.emergency.extraNumber ? (
+              <div className={styles.sosNum}>
+                <span className={styles.sosLabel}>⭐ {data.extras.emergency.extraLabelAr}</span>
+                <span className={styles.sosNumber}>{data.extras.emergency.extraNumber}</span>
+                <a href={`tel:${data.extras.emergency.extraNumber}`}>📞 اتصال</a>
+              </div>
+            ) : (
+              <div className={styles.sosNum}>
+                <span className={styles.sosLabel}>🌍 الطوارئ العامة</span>
+                <span className={styles.sosNumber}>112</span>
+                <a href="tel:112">📞 اتصال</a>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className={styles.sosNums}>
+              <div className={styles.sosNum}>
+                <span className={styles.sosLabel}>🌍 جرّب الطوارئ الدولية</span>
+                <span className={styles.sosNumber}>112</span>
+                <a href="tel:112">📞 اتصال</a>
+              </div>
+              <div className={styles.sosNum}>
+                <span className={styles.sosLabel}>📞 استقبال فندقك</span>
+                <span className={styles.sosNumber}>0</span>
+              </div>
+            </div>
+            <p className={styles.sosNote}>ℹ️ أرقام هذه الدولة لم تُضف بعد إلى دليلنا الموثّق — الرقم 112 يعمل على شبكات الجوال في معظم دول العالم، وتجد أقرب مستشفى وقسم شرطة من أزرار الخرائط بالأسفل.</p>
+          </>
+        )}
+        <div className={styles.sosActions}>
+          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`hospital near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏥 أقرب مستشفى</a>
+          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`police station near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🚓 أقرب قسم شرطة</a>
+          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`embassy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏛️ سفارة بلدك</a>
+          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`24 hour pharmacy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>💊 صيدلية ٢٤ ساعة</a>
+        </div>
+        {data.extras?.emergency?.noteAr ? <p className={styles.sosNote}>📌 {data.extras.emergency.noteAr}</p> : null}
+        <ul className={styles.sosTips}>
+          {SAFETY_TIPS_AR.map((t) => <li key={t}>✅ {t}</li>)}
+        </ul>
+        <p className={styles.sosNote}>⚠️ في خطر فوري اتصل برقم الطوارئ المحلي أولًا قبل أي شيء آخر — هذه الخانة دليل سريع ولا تغني عن الاتصال الرسمي.</p>
+      </Card>
+
+      {/* ===== Transport guide ===== */}
+      <Card>
+        <h3 className={styles.sectionTitle}>🚍 دليل المواصلات في {data.country.name_ar}</h3>
+        {data.extras?.transport ? (
+          <>
+            <p className="muted">إزاي تتحرك جوه البلد: الوسائل والأسعار التقريبية (محدثة ٢٠٢٥ للمدن الرئيسية) وطريقة الدفع لكل وسيلة.</p>
+            <div className={styles.transGrid}>
+              {data.extras.transport.modes.map((m) => (
+                <div key={m.nameAr} className={styles.tmode}>
+                  <span className={styles.ticon}>{m.icon}</span>
+                  <span>
+                    <b>{m.nameAr}</b>
+                    <span className={styles.tprice}>💰 {m.priceAr}</span>
+                    <span className={styles.tpay}>💳 الدفع: {m.payAr}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> {data.extras.transport.warnAr}</div>
+          </>
+        ) : (
+          <>
+            <p className="muted">الدليل التفصيلي بالأسعار لهذه الدولة يُضاف تباعًا — وغالبية المدن الكبرى فيها مترو أو ترام أو حافلات تُدفع بالبطاقة أو التطبيق.</p>
+            <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> متعتمدش على سيارات غير مرخصة قدام المطارات والمحطات — استخدم التطبيقات الرسمية أو صف التاكسي المرخّص، واتفق على السعر قبل التحرك دائمًا.</div>
+          </>
+        )}
       </Card>
 
       {/* ===== Phrases ===== */}

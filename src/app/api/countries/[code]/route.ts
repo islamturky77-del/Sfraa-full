@@ -6,6 +6,14 @@ import { getSessionUser } from '@/lib/auth';
 import type { CountryRow, ExperienceRow, PlaceRow, PhraseRow } from '@/lib/types';
 import { audioUrlForPhrase } from '@/lib/phraseAudio';
 import { countryAppGroups } from '@/lib/countryApps';
+import { emergencyFor } from '@/lib/emergencyData';
+import { transportFor } from '@/lib/transportData';
+import {
+  placesForCountry,
+  PLACE_CATEGORIES,
+  type CuratedPlace,
+  type PlaceCategory,
+} from '@/lib/placesData';
 
 // The country page sends Arabic filter labels, but experiences store English
 // keys (see supabase/seed.sql: trip_type city/beach/family/culture,
@@ -37,7 +45,10 @@ function mapFilterParam(raw: string | null, map: Record<string, string>): string
 
 // GET /api/countries/[code] — getcountry (default)
 //   ?section=extras  → getcountryextras (seeded facts + static "my apps" list)
-//   ?section=places  → getcountryplaces (seeded places_cache rows, honestly labelled)
+//   ?section=places  → getcountryplaces (places_cache rows when seeded,
+//     otherwise the curated/static places for the country — 25 real places
+//     for the 13 curated countries, 25 template-generated places elsewhere;
+//     honestly labelled, never presented as live OpenStreetMap results)
 //   ?section=phrases → getcountryphrases (top-voted phrases for the country's language)
 // getcountry also accepts filters: trip_type / budget / season / author (nationality) / sort
 export async function GET(req: Request, { params }: { params: { code: string } }) {
@@ -54,11 +65,50 @@ export async function GET(req: Request, { params }: { params: { code: string } }
     if (section === 'extras') return Response.json({ ok: true, extras: buildExtras(c) });
     if (section === 'places') {
       const { data: places } = await db.from('places_cache').select('*').eq('country_code', code).eq('source', 'seed').order('rating', { ascending: false, nullsFirst: false });
+      const dbPlaces = (places ?? []) as PlaceRow[];
+      if (dbPlaces.length > 0) {
+        const seeded = dbPlaces.map((p) => placeRowToCurated(p, c));
+        // Countries with a few real seeded rows (e.g. MV: 3 real Maldives
+        // places) are topped up with template-generated places to 25, so
+        // the list is never short — real rows first, generated ones after.
+        let all = seeded;
+        let toppedUp = false;
+        if (seeded.length < 25) {
+          const generated = placesForCountry(code, {
+            capitalAr: c.capital_ar ?? c.name_ar,
+            capitalEn: c.capital_en ?? c.name_en,
+            nameAr: c.name_ar,
+            nameEn: c.name_en,
+          }).filter((g) => !g.real && !seeded.some((s) => s.nameEn === g.nameEn));
+          if (generated.length > 0) {
+            all = [...seeded, ...generated.slice(0, 25 - seeded.length)];
+            toppedUp = true;
+          }
+        }
+        return Response.json({
+          ok: true,
+          source: 'seed',
+          note: 'أماكن محفوظة — ليست نتائج حية من OpenStreetMap',
+          generated: false,
+          toppedUp,
+          places: all,
+        });
+      }
+      // No seeded rows yet (or a country outside the 13 curated ones):
+      // serve the static curated places — 25 real places for the 13
+      // curated countries, 25 template-generated places elsewhere.
+      const curated = placesForCountry(code, {
+        capitalAr: c.capital_ar ?? c.name_ar,
+        capitalEn: c.capital_en ?? c.name_en,
+        nameAr: c.name_ar,
+        nameEn: c.name_en,
+      });
       return Response.json({
         ok: true,
-        source: 'seed',
-        note: 'أماكن محفوظة — ليست نتائج حية من OpenStreetMap',
-        places: (places ?? []) as PlaceRow[],
+        source: 'curated',
+        note: 'أماكن مختارة من دليل sfraa — ليست نتائج حية من OpenStreetMap',
+        generated: !curated.some((p) => p.real),
+        places: curated,
       });
     }
     if (section === 'phrases') {
@@ -117,11 +167,57 @@ export async function GET(req: Request, { params }: { params: { code: string } }
   }
 }
 
+// Map a seeded places_cache row to the same enriched shape the static
+// curated data uses, so the country page renders one card shape either way.
+// Extra fields live in tags (see LIVE_DB_PLACES_*.sql); old rows without
+// tags get sensible defaults instead of breaking the card.
+function placeRowToCurated(p: PlaceRow, c: CountryRow): CuratedPlace {
+  const tags = (p.tags ?? {}) as Record<string, unknown>;
+  const cat = (['mall', 'park', 'play', 'night', 'tour'].includes(p.category)
+    ? p.category
+    : p.category === 'museum' || p.category === 'tourism'
+      ? 'tour'
+      : p.category === 'beach'
+        ? 'park'
+        : 'tour') as PlaceCategory;
+  const meta = PLACE_CATEGORIES[cat];
+  const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+  const num = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
+  const cityEn = str(tags.city_en) || p.address || '';
+  return {
+    category: cat,
+    nameAr: p.name,
+    nameEn: p.name_en ?? p.name,
+    cityAr: p.address ?? '',
+    cityEn,
+    rating: p.rating ?? 0,
+    price: num(tags.price, 1) as 0 | 1 | 2 | 3,
+    descAr: str(tags.desc_ar),
+    descEn: str(tags.desc_en),
+    tipAr: str(tags.tip_ar),
+    tipEn: str(tags.tip_en),
+    hoursAr: str(tags.hours_ar) || meta.hoursAr,
+    hoursEn: str(tags.hours_en) || meta.hoursEn,
+    durationAr: str(tags.dur_ar) || meta.durationAr,
+    durationEn: str(tags.dur_en) || meta.durationEn,
+    bestAr: str(tags.best_ar) || meta.bestAr,
+    bestEn: str(tags.best_en) || meta.bestEn,
+    reviewsK: num(tags.reviews_k, 0),
+    real: tags.real === true,
+    mapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent(`${p.name_en ?? p.name} ${cityEn} ${c.name_en}`),
+  };
+}
+
 // Seeded facts straight from the countries row + the full curated per-country
 // apps system (grouped by category). `apps` stays as the flat legacy list so
 // old clients keep working; `appGroups` is the grouped shape the country page
 // renders. `appsCurated` is false when the country has no preview entry and
 // the regional/global fallback is served instead.
+// `emergency` / `transport` are the preview's static guides (55 / 18
+// countries, verbatim); null when the country has no preview entry — the
+// page then shows the generic fallback (112 + safety tips / generic warning).
 function buildExtras(c: CountryRow) {
   const apps = countryAppGroups(c.code, c.region);
   return {
@@ -144,6 +240,8 @@ function buildExtras(c: CountryRow) {
     appsCurated: apps.curated,
     appsTotal: apps.total,
     appsNote: 'قائمة تطبيقات مختارة حسب الدولة — ليست نتائج بحث حية',
+    emergency: emergencyFor(c.code),
+    transport: transportFor(c.code),
   };
 }
 

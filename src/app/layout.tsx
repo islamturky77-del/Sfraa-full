@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { LanguageProvider, NO_FLASH_SCRIPT } from '@/lib/i18n';
+import { LangNotice } from '@/components/LanguageToggle';
+import { SwRegister } from '@/components/SwRegister';
 
 export const metadata: Metadata = {
   title: 'sfraa — سفرة | تجارب سفر حقيقية',
@@ -26,8 +29,27 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
-      <body>{children}</body>
+    // suppressHydrationWarning: the no-flash script below sets <html>
+    // lang/dir from localStorage before hydration, so the server-rendered
+    // ar/rtl attributes may legitimately differ on first paint.
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        {/* No-flash language boot: applies the stored language (ar/en)
+            to <html> before first paint. See src/lib/i18n.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
+      </head>
+      <body>
+        <LanguageProvider>
+          <LangNotice />
+          {/* Service worker registration (Worker H): production-only,
+              silent on failure; see src/components/SwRegister.tsx. */}
+          <SwRegister />
+          {children}
+          {/* The language toggle now lives in the Shell topbar
+              (src/components/ui.tsx, <LanguageToggle fixed={false} />),
+              so the fixed bottom-corner pill is no longer mounted here. */}
+        </LanguageProvider>
+      </body>
     </html>
   );
 }

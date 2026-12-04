@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
-import { GIFTS, formatUsd } from '@/lib/money';
+import { GIFTS, AD_CREATOR_SHARE, formatUsd } from '@/lib/money';
 import { coverFor } from '@/lib/images';
 import styles from './market.module.css';
 
@@ -17,6 +18,17 @@ interface Msg { id: string; sender_id: string; body: string; created_at: string;
 interface RatingRow { rating: number; comment: string | null; rater: { name: string } | null; created_at: string }
 
 const CATEGORIES = ['تذكار', 'ملابس', 'طعام', 'حرف يدوية', 'فن', 'أخرى'];
+
+interface Campaign {
+  id: string;
+  title: string | null;
+  body: string | null;
+  target_country_code: string | null;
+  price_cents: number;
+  traveler_name: string | null;
+  first_experience: { id: string; title: string } | null;
+  expires_at: string | null;
+}
 
 export default function MarketPage() {
   const [me, setMe] = useState<{ id: string; name: string; role: string } | null>(null);
@@ -46,6 +58,11 @@ export default function MarketPage() {
   // True until /api/ads settles — until then the empty ads array must not
   // render as "لا توجد إعلانات بعد" as if it were real data.
   const [adsLoading, setAdsLoading] = useState(true);
+  // Live public campaigns (the 3 seeded ones + any bought later) + the
+  // 60/40 split calculator input (campaign price in $).
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(true);
+  const [calcPrice, setCalcPrice] = useState('300');
   const [adForm, setAdForm] = useState({ traveler_id: '', experience_id: '', price: '', title: '' });
   const [notice, setNotice] = useState('');
 
@@ -65,6 +82,7 @@ export default function MarketPage() {
   useEffect(() => {
     fetch('/api/auth/me').then((r) => r.json()).then((d) => { if (d.ok && d.user) setMe(d.user); }).catch(() => undefined);
     fetch('/api/ads').then((r) => r.json()).then((d) => { if (d.ok) setAds(d.ads as Record<string, unknown>[]); }).catch(() => undefined).finally(() => setAdsLoading(false));
+    fetch('/api/ads?public=1').then((r) => r.json()).then((d) => { if (d.ok) setCampaigns(d.ads as Campaign[]); }).catch(() => undefined).finally(() => setCampaignsLoading(false));
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -345,6 +363,44 @@ export default function MarketPage() {
           </div>
         </Card>
       )}
+
+      <Card>
+        <h3>📣 الحملات المموّلة الحية</h3>
+        <p className="muted">كل حملة تظهر فقط في تجارب مسافر واحد في دولة واحدة — نصيب المسافر 60% من سعر الحملة، ونصيب إدارة sfraa هو 40%.</p>
+        {campaignsLoading ? <p className="muted">جارٍ تحميل الحملات…</p> : campaigns.length === 0 ? <p className="muted">لا توجد حملات مموّلة حية الآن.</p> : campaigns.map((c) => {
+          const travShare = Math.round(c.price_cents * AD_CREATOR_SHARE);
+          return (
+            <div key={c.id} style={{ borderBottom: '1px solid var(--hatch-widget-border, #e5e7eb)', padding: '0.6rem 0' }}>
+              <p style={{ margin: '0 0 0.25rem' }}><b>📣 {c.title ?? 'إعلان مموّل'}</b> · {c.target_country_code ?? ''}</p>
+              {c.body && <p className="muted" style={{ margin: '0 0 0.25rem' }}>{c.body}</p>}
+              <p style={{ margin: '0 0 0.25rem' }}>
+                يظهر في تجارب {c.traveler_name ?? 'المسافر'} فقط · سعر الحملة {formatUsd(c.price_cents)} ·{' '}
+                <b>{formatUsd(travShare)}</b> (60%) للمسافر و <b>{formatUsd(c.price_cents - travShare)}</b> (40%) لإدارة sfraa
+              </p>
+              {c.first_experience && (
+                <p style={{ margin: '0.25rem 0 0' }}>
+                  <Link href={`/experience/${c.first_experience.id}`} className="btn btn-ghost">👀 شاهد الإعلان حيًّا في «{c.first_experience.title}»</Link>
+                </p>
+              )}
+            </div>
+          );
+        })}
+        <h4 style={{ marginTop: '1rem' }}>🧮 حاسبة تقسيم الإعلان</h4>
+        <p className="muted">اكتب سعر الحملة لتعرف نصيب المسافر (60%) ونصيب إدارة sfraa (40%).</p>
+        <label>سعر الحملة ($)</label>
+        <input type="number" min="0" step="1" value={calcPrice} onChange={(e) => setCalcPrice(e.target.value)} placeholder="مثال: 300" />
+        {(() => {
+          const cents = Math.max(0, Math.round(Number(calcPrice || 0) * 100));
+          const trav = Math.round(cents * AD_CREATOR_SHARE);
+          return (
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+              <span className="badge">💰 سعر الحملة: {formatUsd(cents)}</span>
+              <span className="badge badge-purple">✈️ نصيب المسافر (60%): {formatUsd(trav)}</span>
+              <span className="badge">🏛️ نصيب إدارة sfraa (40%): {formatUsd(cents - trav)}</span>
+            </div>
+          );
+        })()}
+      </Card>
 
       <Card>
         <h3>📣 إعلاناتي المموّلة</h3>

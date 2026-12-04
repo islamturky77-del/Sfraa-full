@@ -19,8 +19,49 @@ async function notify(userId: string, kind: string, title: string, body: string 
 }
 
 // GET getmysponsoredads — ads I bought + ads running in my experiences.
-export async function GET() {
+// GET ?public=1 — public list of live campaigns (active + unexpired) with
+// the traveler name and the first experience the ad runs in, for the market
+// page's live-campaigns section. No auth needed; read-only.
+export async function GET(req: Request) {
   try {
+    const url = new URL(req.url);
+    if (url.searchParams.get('public') === '1') {
+      const db = getServerClient();
+      const now = new Date().toISOString();
+      const { data, error } = await db
+        .from('sponsored_ads')
+        .select('*')
+        .eq('status', 'active')
+        .or(`expires_at.is.null,expires_at.gt.${now}`)
+        .order('created_at', { ascending: true });
+      if (error) return err(error.message, 500);
+      const rows = (data ?? []) as Record<string, unknown>[];
+      const travelerIds = [...new Set(rows.map((r) => String(r.traveler_id)).filter(Boolean))];
+      let travelers: Record<string, string> = {};
+      if (travelerIds.length > 0) {
+        const { data: u } = await db.from('users').select('id,name').in('id', travelerIds);
+        travelers = Object.fromEntries(((u ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
+      }
+      const out = [];
+      for (const r of rows) {
+        const travelerId = String(r.traveler_id ?? '');
+        const country = String(r.target_country_code ?? '');
+        let firstExp: { id: string; title: string } | null = null;
+        if (travelerId && country) {
+          const { data: e } = await db
+            .from('experiences')
+            .select('id,title')
+            .eq('author_id', travelerId)
+            .eq('country_code', country)
+            .order('published_at', { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          if (e) firstExp = { id: String((e as Record<string, unknown>).id), title: String((e as Record<string, unknown>).title ?? '') };
+        }
+        out.push({ ...r, traveler_name: travelers[travelerId] ?? null, first_experience: firstExp });
+      }
+      return Response.json({ ok: true, ads: out });
+    }
     const me = await requireUser();
     const db = getServerClient();
     const { data, error } = await db

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import { GiftButton } from '@/components/GiftModal';
 import { coverFor } from '@/lib/images';
 import { experiencePlans, type ExperiencePlan } from '@/lib/experiencePlans';
 import s from './experience.module.css';
@@ -14,16 +15,21 @@ export default function ExperiencePage() {
   const params = useParams();
   const id = String(params.id ?? '');
   const [data, setData] = useState<{
-    experience: { id: string; title: string; body: string; country_code: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; economy_plan: unknown; luxury_plan: unknown; rating_avg: number; rating_count: number; views_count: number; likes_count: number; cover_image_url: string | null; users: { id: string; name: string; username: string; nationality: string | null; bio: string | null } | null };
+    experience: { id: string; title: string; body: string; country_code: string; city: string | null; tip: string | null; best_time: string | null; avoid: string | null; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; economy_plan: unknown; luxury_plan: unknown; rating_avg: number; rating_count: number; views_count: number; likes_count: number; cover_image_url: string | null; users: { id: string; name: string; username: string; nationality: string | null; bio: string | null } | null };
     comments: Comment[];
     viewer: { liked: boolean; saved: boolean; myRating: number | null; followingAuthor: boolean };
     viewEarningsNote: string;
   } | null>(null);
-  const [ad, setAd] = useState<{ title?: string; body?: string; link_url?: string; image_url?: string } | null>(null);
+  const [ad, setAd] = useState<{ title?: string; body?: string; link_url?: string; image_url?: string; traveler_id?: string; price_cents?: number } | null>(null);
   const [err, setErr] = useState('');
   const [comment, setComment] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [myRating, setMyRating] = useState(5);
+  // Round 4 (Worker G) — plan compare switch, ported from the preview
+  // (planBar/setPlan/S.plan + trackSection): default 'compare', like the
+  // preview. Shows one plan or both side-by-side. Gift button + ad box above
+  // are untouched.
+  const [planView, setPlanView] = useState<'compare' | 'eco' | 'lux'>('compare');
 
   const load = () => {
     fetch(`/api/experiences/${id}`)
@@ -132,6 +138,7 @@ export default function ExperiencePage() {
             <span className={s.chip}>👁 {Number(e.views_count).toLocaleString('en-US')}</span>
             <span className={s.chip}>❤️ {e.likes_count}</span>
             {e.days ? <span className={s.chip}>{e.days} أيام</span> : null}
+            {e.city ? <span className={s.chip}>📍 {e.city}</span> : null}
             {e.trip_type ? <span className={s.chip}>{e.trip_type}</span> : null}
             {e.season ? <span className={s.chip}>{e.season}</span> : null}
           </div>
@@ -153,6 +160,28 @@ export default function ExperiencePage() {
         <span className={s.stat}>❤️ الإعجابات <b>{e.likes_count}</b></span>
       </div>
       <p className={s.body}>{e.body}</p>
+      {(e.city || e.tip || e.best_time || e.avoid) && (
+        <div className={s.plans}>
+          {e.tip && (
+            <div className={s.planCard}>
+              <h3>💡 نصيحة ذهبية</h3>
+              <p>{e.tip}</p>
+            </div>
+          )}
+          {e.best_time && (
+            <div className={s.planCard}>
+              <h3>🗓️ أفضل وقت للزيارة</h3>
+              <p>{e.best_time}</p>
+            </div>
+          )}
+          {e.avoid && (
+            <div className={s.planCard}>
+              <h3>⚠️ خطأ يجب تجنبه</h3>
+              <p>{e.avoid}</p>
+            </div>
+          )}
+        </div>
+      )}
       <p className="muted">{data.viewEarningsNote}</p>
       <div className={s.actions}>
         <button className="btn" onClick={toggleLike}>{data.viewer.liked ? '❤️ أعجبتك' : '🤍 أعجبني'}</button>
@@ -161,6 +190,9 @@ export default function ExperiencePage() {
           {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} نجوم</option>)}
         </select>
         <button className="btn btn-gold" onClick={submitRating}>قيّم التجربة</button>
+        {e.users && (
+          <GiftButton recipient={{ id: e.users.id, name: e.users.name }} label="🎁 أرسل هدية دعم" className="btn btn-gold" />
+        )}
       </div>
       <ErrorBox msg={err} />
       {ad && (
@@ -169,12 +201,56 @@ export default function ExperiencePage() {
           <h3>{ad.title ?? 'إعلان'}</h3>
           {ad.body && <p className="muted">{ad.body}</p>}
           {ad.link_url && <a href={ad.link_url} target="_blank" rel="noreferrer" className="btn">اعرف المزيد</a>}
+          {/* Round 4 (Worker D) — ad split, shown only when this ad belongs to
+              this experience's author (the preview's rule: the ad runs only in
+              its traveler's experiences). The gift button above is untouched. */}
+          {e.users && ad.traveler_id === e.users.id && typeof ad.price_cents === 'number' && (
+            <p className="muted">
+              يظهر هذا الإعلان في تجارب {e.users.name} فقط — من سعر الحملة ${Math.round(ad.price_cents / 100)} يذهب $
+              {Math.round((ad.price_cents / 100) * 0.6)} (60%) إلى {e.users.name} و$
+              {Math.round((ad.price_cents / 100) * 0.4)} (40%) إلى إدارة sfraa.
+            </p>
+          )}
         </div>
       )}
-      <div className={s.plans}>
-        {renderPlan(e.economy_plan, experiencePlans[e.id]?.economy, '💰 الخطة الاقتصادية', e.economy_total, false)}
-        {renderPlan(e.luxury_plan, experiencePlans[e.id]?.luxury, '👑 الخطة الفاخرة', e.luxury_total, true)}
+      <h2 className={s.secTitle}>⇄ نظامان في هذا التقرير: اقتصادي وفاخر</h2>
+      <p className="muted">نفس الرحلة ونفس الأيام — نظامان كاملان بالأسعار، قارن بينهما أو اعرض كل واحد لوحده:</p>
+      <div className={s.actions} role="group" aria-label="خطة التقرير">
+        <button
+          type="button"
+          className={planView === 'compare' ? 'btn btn-gold' : 'btn btn-ghost'}
+          onClick={() => setPlanView('compare')}
+          aria-pressed={planView === 'compare'}
+        >
+          ⇄ المقارنة
+        </button>
+        <button
+          type="button"
+          className={planView === 'eco' ? 'btn btn-gold' : 'btn btn-ghost'}
+          onClick={() => setPlanView('eco')}
+          aria-pressed={planView === 'eco'}
+        >
+          🌿 اقتصادي{e.economy_total !== null ? ` $${e.economy_total}` : ''}
+        </button>
+        <button
+          type="button"
+          className={planView === 'lux' ? 'btn btn-gold' : 'btn btn-ghost'}
+          onClick={() => setPlanView('lux')}
+          aria-pressed={planView === 'lux'}
+        >
+          👑 فاخر{e.luxury_total !== null ? ` $${e.luxury_total}` : ''}
+        </button>
       </div>
+      <div className={s.plans} style={planView === 'compare' ? undefined : { gridTemplateColumns: '1fr' }}>
+        {planView !== 'lux' && renderPlan(e.economy_plan, experiencePlans[e.id]?.economy, '💰 الخطة الاقتصادية', e.economy_total, false)}
+        {planView !== 'eco' && renderPlan(e.luxury_plan, experiencePlans[e.id]?.luxury, '👑 الخطة الفاخرة', e.luxury_total, true)}
+      </div>
+      {e.economy_total !== null && e.luxury_total !== null && (
+        <p className="muted">
+          ⇄ الفرق بين النظامين: <b>${e.luxury_total - e.economy_total}</b> — الفاخر يضيف إقامة أعلى، تنقّلًا خاصًا
+          وتجارب حصرية، بينما الاقتصادي يحافظ على نفس المعالم بأذكى تكلفة.
+        </p>
+      )}
 
       <h2 className={s.secTitle}>💬 التعليقات ({data.comments.length})</h2>
       <div className={s.composer}>

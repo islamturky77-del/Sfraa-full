@@ -46,8 +46,15 @@ const STATUS_AR: Record<string, string> = {
   cancelled: 'ملغي',
 };
 
+interface LatestReview {
+  body: string;
+  stars: number;
+  reviewer: string;
+}
+
 export default function GuidesPage() {
   const [guides, setGuides] = useState<Guide[]>([]);
+  const [latestReviews, setLatestReviews] = useState<Record<string, LatestReview>>({});
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [myProfile, setMyProfile] = useState<Guide | null>(null);
   const [me, setMe] = useState<{ role: string } | null>(null);
@@ -119,6 +126,34 @@ export default function GuidesPage() {
     setLoading(true);
     Promise.all([loadGuides(), loadMine()]).finally(() => setLoading(false));
   }, [loadGuides, loadMine]);
+
+  // Latest written review per guide (the guide-detail endpoint returns
+  // reviews newest-first) — quoted on the guide card.
+  useEffect(() => {
+    if (guides.length === 0) return;
+    let alive = true;
+    Promise.all(
+      guides.map((g) =>
+        fetch(`/api/guides/${g.user_id}`)
+          .then((r) => r.json())
+          .then((d) => {
+            const first = d.ok && Array.isArray(d.reviews) ? d.reviews[0] : null;
+            return first && first.body
+              ? [g.user_id, { body: String(first.body), stars: Number(first.stars ?? 5), reviewer: first.client?.name ?? 'مسافر' } as LatestReview]
+              : null;
+          })
+          .catch(() => null),
+      ),
+    ).then((rows) => {
+      if (!alive) return;
+      const next: Record<string, LatestReview> = {};
+      for (const row of rows) if (row) next[row[0] as string] = row[1] as LatestReview;
+      setLatestReviews(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [guides]);
 
   async function submitBooking(e: React.FormEvent) {
     e.preventDefault();
@@ -261,6 +296,11 @@ export default function GuidesPage() {
               </div>
               <p className={styles.meta}>{g.city} · {g.country_code} · مقيم منذ {g.years_residence} سنة · مجموعة حتى {g.max_group}</p>
               {g.bio && <p className={styles.bio}>{g.bio}</p>}
+              {latestReviews[g.user_id] && (
+                <p className={styles.bio}>
+                  ❝ {latestReviews[g.user_id].body} ❞ — {latestReviews[g.user_id].reviewer} {'⭐'.repeat(Math.max(1, Math.min(5, latestReviews[g.user_id].stars)))}
+                </p>
+              )}
               <p className={styles.chips}>
                 {g.tour_types.map((t) => (
                   <span key={t} className="badge badge-purple">{t}</span>

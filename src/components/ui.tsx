@@ -2,8 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/i18n';
+import { LanguageToggle } from '@/components/LanguageToggle';
 
 export function Shell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
   useEffect(() => {
     fetch('/api/auth/me')
@@ -21,24 +24,26 @@ export function Shell({ children }: { children: React.ReactNode }) {
             sfraa <span>سفرة</span>
           </Link>
           <nav className="nav">
-            <Link href="/">الرئيسية</Link>
-            <Link href="/guides">مرشد محلي</Link>
-            <Link href="/trips">رحلات جماعية</Link>
-            <Link href="/market">سوق الهدايا</Link>
-            <Link href="/bring">جبلي معاك</Link>
-            <Link href="/challenges">التحديات</Link>
-            <Link href="/game">خمّن الدولة</Link>
-            <Link href="/phrases">عبارات المسافر</Link>
-            <Link href="/passport">جواز السفر</Link>
-            <Link href="/planner">خطّط رحلتك</Link>
-            <Link href="/earnings">الأرباح</Link>
-            <Link href="/gold">النادي الذهبي</Link>
+            <Link href="/">{t('nav.home')}</Link>
+            <Link href="/guides">{t('nav.guides')}</Link>
+            <Link href="/tours">{t('nav.tours')}</Link>
+            <Link href="/trips">{t('nav.trips')}</Link>
+            <Link href="/market">{t('nav.market')}</Link>
+            <Link href="/bring">{t('nav.bring')}</Link>
+            <Link href="/challenges">{t('nav.challenges')}</Link>
+            <Link href="/game">{t('nav.game')}</Link>
+            <Link href="/phrases">{t('nav.phrases')}</Link>
+            <Link href="/passport">{t('nav.passport')}</Link>
+            <Link href="/planner">{t('nav.planner')}</Link>
+            <Link href="/earnings">{t('nav.earnings')}</Link>
+            <Link href="/gold">{t('nav.gold')}</Link>
           </nav>
           <span style={{ flex: 1 }} />
+          <LanguageToggle fixed={false} />
           {user ? (
             <>
               <Link href="/account" style={{ color: '#fff' }}>
-                👤 {user.name} ({user.role === 'traveler' ? 'مسافر' : 'مستكشف'})
+                👤 {user.name} ({user.role === 'traveler' ? t('auth.traveler') : t('auth.explorer')})
               </Link>
               <Link href="/notifications" style={{ color: '#fff' }}>
                 🔔
@@ -46,14 +51,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </>
           ) : (
             <Link href="/auth" className="btn btn-gold">
-              تسجيل الدخول
+              {t('auth.login')}
             </Link>
           )}
         </div>
       </header>
       <main className="container">{children}</main>
       <footer style={{ textAlign: 'center', color: '#6b7280', padding: '1.5rem', fontSize: '0.9rem' }}>
-        sfraa — سفرة · تجارب سفر حقيقية من مسافرين حقيقيين · برعاية Lama Basha
+        {t('footer.tagline')}
       </footer>
     </>
   );

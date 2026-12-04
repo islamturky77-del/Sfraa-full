@@ -76,10 +76,14 @@ create table if not exists experiences (
   id uuid primary key default gen_random_uuid(),
   author_id uuid not null references users (id) on delete cascade,
   country_code char(2) not null references countries (code) on delete restrict,
+  city text,
   title text not null,
   title_en text,
   body text not null,
   body_en text,
+  tip text,
+  best_time text,
+  avoid text,
   trip_type text,
   season text,
   days integer,
@@ -176,6 +180,34 @@ create table if not exists places_cache (
   tags jsonb,
   source text not null default 'seed' check (source in ('seed', 'openstreetmap')),
   cached_at timestamptz not null default now()
+);
+
+-- --------------------------------------------------------- emergency_guides
+-- Emergency numbers per country, ported verbatim from the public preview
+-- (EMERG, 55 countries). Static curated reference data, not live lookups.
+-- Seeded by supabase/seed-parts/places_emergency_transport.sql.
+create table if not exists emergency_guides (
+  country_code char(2) primary key references countries (code) on delete cascade,
+  police text not null,
+  ambulance text not null,
+  fire text not null,
+  extra_label_ar text,
+  extra_label_en text,
+  extra_number text,
+  note_ar text,
+  note_en text
+);
+
+-- --------------------------------------------------------- transport_guides
+-- Transport modes + warning per country, ported verbatim from the public
+-- preview (TRANS, 18 countries). Prices are approximate 2025 main-city
+-- values from the preview, not live fares.
+-- Seeded by supabase/seed-parts/places_emergency_transport.sql.
+create table if not exists transport_guides (
+  country_code char(2) primary key references countries (code) on delete cascade,
+  modes jsonb not null default '[]'::jsonb,
+  warning_ar text,
+  warning_en text
 );
 
 -- --------------------------------------------------------------- phrases
@@ -658,6 +690,8 @@ alter table country_follows enable row level security;
 alter table comments enable row level security;
 alter table ratings enable row level security;
 alter table places_cache enable row level security;
+alter table emergency_guides enable row level security;
+alter table transport_guides enable row level security;
 alter table phrases enable row level security;
 alter table phrase_votes enable row level security;
 alter table stories enable row level security;
