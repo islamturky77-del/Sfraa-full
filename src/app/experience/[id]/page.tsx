@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import { coverFor } from '@/lib/images';
 
 type Comment = { id: string; parent_id: string | null; body: string; created_at: string; author: { name: string; username: string } | null };
 
@@ -52,6 +53,7 @@ export default function ExperiencePage() {
   if (err && !data) return <Shell><ErrorBox msg={err} /></Shell>;
   if (!data) return <Shell><p className="muted">جارٍ تحميل التجربة…</p></Shell>;
   const e = data.experience;
+  const cover = coverFor(e.country_code, e.cover_image_url);
   const renderPlan = (plan: unknown, label: string, total: number | null) => {
     const days = (plan as { days?: { day: number; title: string; places: string[]; notes?: string }[] } | null)?.days ?? [];
     return (
@@ -66,7 +68,7 @@ export default function ExperiencePage() {
   return (
     <Shell>
       <p><Link href={`/country/${e.country_code}`}>← {e.country_code}</Link></p>
-      {e.cover_image_url && <img src={e.cover_image_url} alt={e.title} style={{ width: '100%', borderRadius: '1rem', maxHeight: 360, objectFit: 'cover' }} />}
+      {cover && <img src={cover} alt={e.title} style={{ width: '100%', borderRadius: '1rem', maxHeight: 360, objectFit: 'cover' }} />}
       <h1>{e.title}</h1>
       <p className="muted">
         {e.users ? <>بقلم <b>{e.users.name}</b> (@{e.users.username}) · </> : ''}

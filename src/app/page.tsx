@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
+import dynamic from 'next/dynamic';
 import { Shell, Card } from '@/components/ui';
+import { coverFor } from '@/lib/images';
+import type { LitCountry } from '@/components/Globe';
+
+const Globe = dynamic(() => import('@/components/Globe'), { ssr: false });
 
 async function getCatalog() {
   try {
@@ -26,11 +31,19 @@ export default async function HomePage() {
   const stats = catalog?.stats ?? { countries: 196, countriesWithExperiences: 9, experiences: 11, totalViews: 12639 };
   const featured = catalog?.featured ?? [];
   const countries = catalog?.countries ?? [];
+  const lit: LitCountry[] = countries
+    .filter((c: { experience_count: number }) => c.experience_count > 0)
+    .map((c: { code: string; name_ar: string; experience_count: number }) => ({
+      code: c.code,
+      name_ar: c.name_ar,
+      count: c.experience_count,
+    }));
   return (
     <Shell>
       <section className="hero">
         <h1>🌍 أدر الكرة… واختر وجهتك القادمة</h1>
         <p>تجارب سفر حقيقية من مسافرين حقيقيين — لا إعلانات. اقرأ تجربة، خطّط رحلتك، واحجز مرشدًا محليًا بالساعة.</p>
+        <Globe lit={lit} />
         <div className="stat-row">
           <div className="stat"><b>{stats.countries}</b> دولة حول العالم</div>
           <div className="stat"><b>{stats.countriesWithExperiences}</b> دولة بها تجارب</div>
@@ -46,17 +59,25 @@ export default async function HomePage() {
 
       <h2>✨ تجارب مميزة</h2>
       <div className="grid">
-        {featured.map((e: { id: string; title: string; country_code: string; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number }) => (
-          <Card key={e.id}>
-            <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
-            <p className="muted">
-              {e.country_code} · ⭐ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}
-            </p>
-            <p>
-              اقتصادي: ${e.economy_total ?? '—'} · فاخر: ${e.luxury_total ?? '—'}
-            </p>
-          </Card>
-        ))}
+        {featured.map((e: { id: string; title: string; country_code: string; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null }) => {
+          const cover = coverFor(e.country_code, e.cover_image_url ?? null);
+          return (
+            <Card key={e.id}>
+              {cover && (
+                <Link href={`/experience/${e.id}`}>
+                  <img src={cover} alt={e.title} style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: '0.75rem', marginBottom: '0.5rem', display: 'block' }} />
+                </Link>
+              )}
+              <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
+              <p className="muted">
+                {e.country_code} · ⭐ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}
+              </p>
+              <p>
+                اقتصادي: ${e.economy_total ?? '—'} · فاخر: ${e.luxury_total ?? '—'}
+              </p>
+            </Card>
+          );
+        })}
         {featured.length === 0 && <p className="muted">لا توجد تجارب بعد — شغّل ملف seed.sql في Supabase (انظر README).</p>}
       </div>
 
@@ -64,12 +85,20 @@ export default async function HomePage() {
       <div className="grid">
         {countries
           .filter((c: { experience_count: number }) => c.experience_count > 0)
-          .map((c: { code: string; name_ar: string; experience_count: number }) => (
-            <Card key={c.code}>
-              <Link href={`/country/${c.code}`}><b>{c.name_ar}</b></Link>
-              <p className="muted">{c.experience_count} تجربة</p>
-            </Card>
-          ))}
+          .map((c: { code: string; name_ar: string; experience_count: number }) => {
+            const cover = coverFor(c.code, null);
+            return (
+              <Card key={c.code}>
+                {cover && (
+                  <Link href={`/country/${c.code}`}>
+                    <img src={cover} alt={c.name_ar} style={{ width: '100%', height: 110, objectFit: 'cover', borderRadius: '0.75rem', marginBottom: '0.5rem', display: 'block' }} />
+                  </Link>
+                )}
+                <Link href={`/country/${c.code}`}><b>{c.name_ar}</b></Link>
+                <p className="muted">{c.experience_count} تجربة</p>
+              </Card>
+            );
+          })}
       </div>
 
       <div className="grid">

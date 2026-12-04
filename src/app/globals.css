@@ -55,3 +55,16 @@ label { display: block; font-weight: 600; margin: 0.6rem 0 0.25rem; }
 .error { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 0.8rem; padding: 0.8rem 1rem; margin: 1rem 0; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--border); padding: 0.5rem; text-align: right; }
+
+/* Interactive globe hero (ported from the public preview) */
+.globe-stage { position: relative; height: min(68svh, 620px); min-height: 440px; overflow: hidden; flex: 1; border-radius: 1rem; background: radial-gradient(ellipse at 50% 40%, #4c1d95 0%, #2e1065 62%, #1e0845 100%); margin-top: 1rem; }
+.globe-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.globe-cv:active { cursor: grabbing; }
+.drag-hint { position: absolute; bottom: 0.6rem; left: 50%; transform: translateX(-50%); color: #ede9fe; font-size: 0.85rem; background: rgba(0,0,0,0.35); padding: 0.2rem 0.8rem; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+.flat-box { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #4c1d95 0%, #2e1065 62%, #1e0845 100%); }
+.flat-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flatmark { position: absolute; z-index: 10; transform: translate(-50%, -50%); background: none; border: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.flatmark .dot { width: 12px; height: 12px; border-radius: 50%; background: #e8b34b; border: 2px solid #ffe6ad; box-shadow: 0 0 10px rgba(255,205,80,0.8); }
+.flatmark .dot.pulsing { animation: flatpulse 1.8s ease-out infinite; }
+@keyframes flatpulse { 0% { box-shadow: 0 0 0 0 rgba(255,205,80,0.7); } 100% { box-shadow: 0 0 0 12px rgba(255,205,80,0); } }
+.flatmark .lbl { background: rgba(0,0,0,0.55); color: #fde9bd; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
