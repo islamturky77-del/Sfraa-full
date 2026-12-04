@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
@@ -33,6 +33,21 @@ type PlaceCardData = {
 
 type Exp = { id: string; title: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null; users?: { name: string } | null };
 
+type TabId = 'overview' | 'places' | 'transport' | 'apps' | 'phrases' | 'emergency';
+const TAB_IDS: TabId[] = ['overview', 'places', 'transport', 'apps', 'phrases', 'emergency'];
+const TAB_HASH: Record<TabId, string> = {
+  overview: 'overview', places: 'places', transport: 'transport',
+  apps: 'apps', phrases: 'phrases', emergency: 'emergency',
+};
+const TAB_META: { id: TabId; icon: string; label: string }[] = [
+  { id: 'overview', icon: '🏠', label: 'نظرة عامة' },
+  { id: 'places', icon: '🗺️', label: 'الأماكن المشهورة' },
+  { id: 'transport', icon: '🚍', label: 'دليل المواصلات' },
+  { id: 'apps', icon: '📱', label: 'التطبيقات' },
+  { id: 'phrases', icon: '🗣️', label: 'العبارات' },
+  { id: 'emergency', icon: '🚨', label: 'دليل الطوارئ' },
+];
+
 export default function CountryPage() {
   const params = useParams();
   const code = String(params.code ?? '').toUpperCase();
@@ -53,6 +68,55 @@ export default function CountryPage() {
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeCat, setPlaceCat] = useState('');
   const [placeSort, setPlaceSort] = useState<'rating' | 'name'>('rating');
+
+  // ===== Tabs =====
+  const [tab, setTab] = useState<TabId>('overview');
+  const tabBarRef = useRef<HTMLDivElement | null>(null);
+  const tabBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // Deep-link / back-button support: read the hash on mount and on hashchange.
+  useEffect(() => {
+    const fromHash = () => {
+      const h = window.location.hash.replace(/^#/, '');
+      const found = (Object.keys(TAB_HASH) as TabId[]).find((id) => TAB_HASH[id] === h);
+      if (found) setTab(found);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
+
+  // Keep the active tab button visible inside the horizontally scrolling bar.
+  useEffect(() => {
+    tabBtnRefs.current[tab]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [tab]);
+
+  const selectTab = (id: TabId) => {
+    setTab(id);
+    try {
+      window.history.pushState(null, '', `#${TAB_HASH[id]}`);
+    } catch {
+      /* history unavailable — tab still switches */
+    }
+    // Bring the panel top into view (the sticky bar pins to the viewport top).
+    tabBarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const onTabKeyDown = (e: React.KeyboardEvent) => {
+    const idx = TAB_IDS.indexOf(tab);
+    let next: number | null = null;
+    // RTL: ArrowLeft moves to the visually-next tab (next in DOM order).
+    if (e.key === 'ArrowLeft') next = (idx + 1) % TAB_IDS.length;
+    else if (e.key === 'ArrowRight') next = (idx - 1 + TAB_IDS.length) % TAB_IDS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TAB_IDS.length - 1;
+    if (next !== null) {
+      e.preventDefault();
+      const id = TAB_IDS[next];
+      selectTab(id);
+      tabBtnRefs.current[id]?.focus();
+    }
+  };
 
   const load = () => {
     setPhrasesLoading(true);
@@ -118,6 +182,15 @@ export default function CountryPage() {
     { label: 'متابع', value: String(data.followersCount) },
     { label: 'تجربة', value: String(data.experiences.length) },
   ];
+  const appsCount =
+    data.extras?.appsTotal ??
+    (data.extras?.appGroups?.reduce((n, g) => n + g.apps.length, 0) || data.extras?.apps?.length || 0);
+  const tabCounts: Partial<Record<TabId, number>> = {
+    overview: data.experiences.length,
+    ...(places ? { places: places.length } : {}),
+    ...(appsCount > 0 ? { apps: appsCount } : {}),
+    ...(!phrasesLoading ? { phrases: phrases.length } : {}),
+  };
   return (
     <Shell>
       {/* ===== Hero ===== */}
@@ -141,359 +214,408 @@ export default function CountryPage() {
         </div>
       </section>
 
-      {/* ===== Stat chips ===== */}
-      <div className={styles.stats}>
-        {stats.map((s) => (
-          <div key={s.label} className={styles.stat}>
-            <span className={styles.statLabel}>{s.label}</span>
-            <b className={styles.statValue}>{s.value}</b>
-          </div>
+      {/* ===== Sticky tab bar ===== */}
+      <div
+        ref={tabBarRef}
+        className={styles.tabBar}
+        role="tablist"
+        aria-label="أقسام الدولة"
+        onKeyDown={onTabKeyDown}
+      >
+        {TAB_META.map((t) => (
+          <button
+            key={t.id}
+            ref={(el) => { tabBtnRefs.current[t.id] = el; }}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            className={`${styles.tabBtn} ${tab === t.id ? styles.tabActive : ''}`}
+            onClick={() => selectTab(t.id)}
+          >
+            <span aria-hidden="true">{t.icon}</span>
+            <span>{t.label}</span>
+            {tabCounts[t.id] !== undefined ? (
+              <span className={styles.tabCount}>{tabCounts[t.id]}</span>
+            ) : null}
+          </button>
         ))}
       </div>
-      <ErrorBox msg={err} />
 
-      {/* ===== Famous places ===== */}
-      <Card>
-        <h3 className={styles.sectionTitle}>🗺️ أماكن مشهورة</h3>
-        {placesNote && <p className="muted">{placesNote}</p>}
-        {places === null ? (
-          <p className="muted">جارٍ تحميل الأماكن…</p>
-        ) : places.length > 0 ? (
+      {/* ===== Tab panels (only the active tab renders; data is fetched once) ===== */}
+      <div
+        key={tab}
+        role="tabpanel"
+        id={`panel-${tab}`}
+        aria-labelledby={`tab-${tab}`}
+        className={styles.tabPanel}
+      >
+        {tab === 'overview' && (
           <>
-            <p className="muted">
-              {places.length} مكانًا
-              {placesGenerated
-                ? ' · أماكن مولّدة من قوالب عامة حسب العاصمة — ليست أماكن موثّقة بعد'
-                : ' · أماكن موثّقة من دليل sfraa'}
-            </p>
-            <div className={styles.placesToolbar}>
-              <input
-                className={styles.search}
-                type="search"
-                placeholder="ابحث عن مكان…"
-                value={placeQuery}
-                onChange={(e) => setPlaceQuery(e.target.value)}
-              />
-              <select
-                className={styles.placesSort}
-                value={placeSort}
-                onChange={(e) => setPlaceSort(e.target.value as 'rating' | 'name')}
-                aria-label="ترتيب الأماكن"
-              >
-                <option value="rating">★ الأعلى تقييماً</option>
-                <option value="name">أبجدياً</option>
+            {/* ===== Stat chips ===== */}
+            <div className={styles.stats}>
+              {stats.map((s) => (
+                <div key={s.label} className={styles.stat}>
+                  <span className={styles.statLabel}>{s.label}</span>
+                  <b className={styles.statValue}>{s.value}</b>
+                </div>
+              ))}
+            </div>
+            <ErrorBox msg={err} />
+
+            {/* ===== Experiences ===== */}
+            <h2 className={styles.sectionTitle}>✈️ تجارب {data.country.name_ar}</h2>
+            <div className={styles.filterBar}>
+              <select value={tripType} onChange={(e) => setTripType(e.target.value)} aria-label="نوع الرحلة">
+                <option value="">كل الأنواع</option>
+                <option value="عائلي">عائلي</option><option value="ثقافي">ثقافي</option>
+                <option value="شاطئ">شاطئ</option><option value="مدينة">مدينة</option>
+                <option value="ثنائي">ثنائي</option><option value="شبابي">شبابي</option>
+                <option value="أطفال">أطفال</option><option value="فردي">فردي</option>
+              </select>
+              <select value={budget} onChange={(e) => setBudget(e.target.value)} aria-label="الميزانية">
+                <option value="">كل الميزانيات</option>
+                <option value="اقتصادي">اقتصادي</option><option value="متوسط">متوسط</option><option value="فاخر">فاخر</option>
+              </select>
+              <select value={season} onChange={(e) => setSeason(e.target.value)} aria-label="الفصل">
+                <option value="">كل الفصول</option>
+                <option value="شتاء">شتاء</option><option value="ربيع">ربيع</option><option value="صيف">صيف</option><option value="خريف">خريف</option>
+              </select>
+              <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="الترتيب">
+                <option value="latest">الأحدث</option><option value="popular">الأكثر مشاهدة</option>
+                <option value="top-rated">الأعلى تقييماً</option><option value="cheapest">الأرخص</option>
               </select>
             </div>
-            <div className={styles.chips}>
-              <button
-                className={`${styles.chip} ${!placeCat ? styles.chipActive : ''}`}
-                onClick={() => setPlaceCat('')}
-              >الكل</button>
-              {placeCats.map((c) => (
-                <button
-                  key={c}
-                  className={`${styles.chip} ${placeCat === c ? styles.chipActive : ''}`}
-                  onClick={() => setPlaceCat(c)}
-                >{PLACE_CATEGORIES[c as keyof typeof PLACE_CATEGORIES]?.ar ?? c}</button>
-              ))}
+            <div className="grid">
+              {data.experiences.map((e) => {
+                const cover = experienceCoverFor(e.id, code, e.cover_image_url);
+                return (
+                  <article key={e.id} className={styles.expCard}>
+                    <Link href={`/experience/${e.id}`} className={styles.expImgLink}>
+                      {cover ? (
+                        <img src={cover} alt={e.title} className={styles.expImg} loading="lazy" />
+                      ) : (
+                        <div className={styles.expImgFallback} aria-hidden="true">✈️</div>
+                      )}
+                      {e.days ? <span className={styles.daysBadge}>{e.days} أيام</span> : null}
+                      {e.trip_type ? <span className={styles.typeBadge}>{e.trip_type}</span> : null}
+                    </Link>
+                    <div className={styles.expBody}>
+                      <Link href={`/experience/${e.id}`} className={styles.expTitle}>{e.title}</Link>
+                      <p className={styles.expMeta}>
+                        {e.users?.name ? `${e.users.name} · ` : ''}★ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}
+                      </p>
+                      <p className={styles.expPrices}>
+                        <span>اقتصادي: <b>${e.economy_total ?? '—'}</b></span>
+                        <span>فاخر: <b>${e.luxury_total ?? '—'}</b></span>
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+              {data.experiences.length === 0 && <p className="muted">لا توجد تجارب مطابقة للفلاتر بعد.</p>}
             </div>
-            {visiblePlaces.length > 0 ? (
-              <div className={styles.placesGrid}>
-                {visiblePlaces.map((p, i) => {
-                  // A real, distinct <img> per place (Wikimedia, verified 200);
-                  // hero image only as last resort when a place has no mapping.
-                  const photo = placePhotoFor(p.nameEn) ?? heroImg;
-                  const failed = Boolean(imgFailed[p.nameEn]);
-                  const catMeta = PLACE_CATEGORIES[p.category as keyof typeof PLACE_CATEGORIES];
-                  return (
-                    <article key={i} className={styles.placeCard}>
-                      <div className={styles.placeImgWrap}>
-                        {photo && !failed ? (
-                          <img
-                            src={photo}
-                            alt={p.nameAr}
-                            className={styles.placeImg}
-                            loading="lazy"
-                            onError={() => setImgFailed((f) => ({ ...f, [p.nameEn]: true }))}
-                          />
-                        ) : (
-                          <div className={styles.placeImgError} role="alert">⚠️ تعذّر تحميل صورة هذا المكان</div>
-                        )}
-                        <span className={styles.placeCat}>{catMeta ? `${catMeta.icon} ${catMeta.ar}` : p.category}</span>
-                        {p.real ? <span className={styles.realBadge}>⭐ موثّق</span> : null}
-                      </div>
-                      <div className={styles.placeBody}>
-                        <div className={styles.placeHead}>
-                          <b className={styles.placeName}>{p.nameAr}</b>
-                          {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
-                        </div>
-                        <p className={styles.placeCity}>
-                          📍 {p.cityAr}
-                          {p.reviewsK > 0 ? ` · ${p.reviewsK.toFixed(1)}K تقييم زائر` : ''}
-                        </p>
-                        {p.descAr ? <p className={styles.placeDesc}>{p.descAr}</p> : null}
-                        <div className={styles.placeMeta}>
-                          {p.hoursAr ? <span>🕐 {p.hoursAr}</span> : null}
-                          {p.durationAr ? <span>⏱️ {p.durationAr}</span> : null}
-                          <span>💰 {priceLabel(p.price, 'ar')}</span>
-                        </div>
-                        {p.tipAr ? (
-                          <p className={styles.placeTip}><b>💡 نصيحة المسافرين:</b> {p.tipAr}</p>
-                        ) : null}
-                        <div className={styles.placeFoot}>
-                          {p.bestAr ? <span className={styles.placeBest}>🌤️ الأفضل: {p.bestAr}</span> : null}
-                          {p.mapsUrl ? (
-                            <a className={styles.placeMap} target="_blank" rel="noopener noreferrer" href={p.mapsUrl}>🗺️ على الخريطة</a>
-                          ) : null}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="muted">لا توجد أماكن مطابقة لبحثك.</p>
-            )}
-          </>
-        ) : <p className="muted">لا توجد أماكن محفوظة لهذه الدولة بعد.</p>}
-      </Card>
-
-      {/* ===== Emergency numbers ===== */}
-      <Card>
-        <h3 className={styles.sectionTitle}>🚨 أرقام الطوارئ في {data.country.name_ar}</h3>
-        {data.extras?.emergency ? (
-          <div className={styles.sosNums}>
-            <div className={styles.sosNum}>
-              <span className={styles.sosLabel}>🚓 الشرطة</span>
-              <span className={styles.sosNumber}>{data.extras.emergency.police}</span>
-              <a href={`tel:${data.extras.emergency.police}`}>📞 اتصال</a>
-            </div>
-            <div className={styles.sosNum}>
-              <span className={styles.sosLabel}>🚑 الإسعاف</span>
-              <span className={styles.sosNumber}>{data.extras.emergency.ambulance}</span>
-              <a href={`tel:${data.extras.emergency.ambulance}`}>📞 اتصال</a>
-            </div>
-            <div className={styles.sosNum}>
-              <span className={styles.sosLabel}>🚒 الحريق</span>
-              <span className={styles.sosNumber}>{data.extras.emergency.fire}</span>
-              <a href={`tel:${data.extras.emergency.fire}`}>📞 اتصال</a>
-            </div>
-            {data.extras.emergency.extraNumber ? (
-              <div className={styles.sosNum}>
-                <span className={styles.sosLabel}>⭐ {data.extras.emergency.extraLabelAr}</span>
-                <span className={styles.sosNumber}>{data.extras.emergency.extraNumber}</span>
-                <a href={`tel:${data.extras.emergency.extraNumber}`}>📞 اتصال</a>
-              </div>
-            ) : (
-              <div className={styles.sosNum}>
-                <span className={styles.sosLabel}>🌍 الطوارئ العامة</span>
-                <span className={styles.sosNumber}>112</span>
-                <a href="tel:112">📞 اتصال</a>
-              </div>
-            )}
-          </div>
-        ) : (
-          <>
-            <div className={styles.sosNums}>
-              <div className={styles.sosNum}>
-                <span className={styles.sosLabel}>🌍 جرّب الطوارئ الدولية</span>
-                <span className={styles.sosNumber}>112</span>
-                <a href="tel:112">📞 اتصال</a>
-              </div>
-              <div className={styles.sosNum}>
-                <span className={styles.sosLabel}>📞 استقبال فندقك</span>
-                <span className={styles.sosNumber}>0</span>
-              </div>
-            </div>
-            <p className={styles.sosNote}>ℹ️ أرقام هذه الدولة لم تُضف بعد إلى دليلنا الموثّق — الرقم 112 يعمل على شبكات الجوال في معظم دول العالم، وتجد أقرب مستشفى وقسم شرطة من أزرار الخرائط بالأسفل.</p>
+            <p><Link href="/publish" className="btn btn-gold">＋ انشر تجربتك في {data.country.name_ar}</Link></p>
           </>
         )}
-        <div className={styles.sosActions}>
-          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`hospital near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏥 أقرب مستشفى</a>
-          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`police station near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🚓 أقرب قسم شرطة</a>
-          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`embassy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏛️ سفارة بلدك</a>
-          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`24 hour pharmacy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>💊 صيدلية ٢٤ ساعة</a>
-        </div>
-        {data.extras?.emergency?.noteAr ? <p className={styles.sosNote}>📌 {data.extras.emergency.noteAr}</p> : null}
-        <ul className={styles.sosTips}>
-          {SAFETY_TIPS_AR.map((t) => <li key={t}>✅ {t}</li>)}
-        </ul>
-        <p className={styles.sosNote}>⚠️ في خطر فوري اتصل برقم الطوارئ المحلي أولًا قبل أي شيء آخر — هذه الخانة دليل سريع ولا تغني عن الاتصال الرسمي.</p>
-      </Card>
 
-      {/* ===== Transport guide ===== */}
-      <Card>
-        <h3 className={styles.sectionTitle}>🚍 دليل المواصلات في {data.country.name_ar}</h3>
-        {data.extras?.transport ? (
-          <>
-            <p className="muted">إزاي تتحرك جوه البلد: الوسائل والأسعار التقريبية (محدثة ٢٠٢٥ للمدن الرئيسية) وطريقة الدفع لكل وسيلة.</p>
-            <div className={styles.transGrid}>
-              {data.extras.transport.modes.map((m) => (
-                <div key={m.nameAr} className={styles.tmode}>
-                  <span className={styles.ticon}>{m.icon}</span>
-                  <span>
-                    <b>{m.nameAr}</b>
-                    <span className={styles.tprice}>💰 {m.priceAr}</span>
-                    <span className={styles.tpay}>💳 الدفع: {m.payAr}</span>
-                  </span>
+        {tab === 'places' && (
+          <Card>
+            <h3 className={styles.sectionTitle}>🗺️ أماكن مشهورة</h3>
+            {placesNote && <p className="muted">{placesNote}</p>}
+            {places === null ? (
+              <p className="muted">جارٍ تحميل الأماكن…</p>
+            ) : places.length > 0 ? (
+              <>
+                <p className="muted">
+                  {places.length} مكانًا
+                  {placesGenerated
+                    ? ' · أماكن مولّدة من قوالب عامة حسب العاصمة — ليست أماكن موثّقة بعد'
+                    : ' · أماكن موثّقة من دليل sfraa'}
+                </p>
+                <div className={styles.placesToolbar}>
+                  <input
+                    className={styles.search}
+                    type="search"
+                    placeholder="ابحث عن مكان…"
+                    value={placeQuery}
+                    onChange={(e) => setPlaceQuery(e.target.value)}
+                  />
+                  <select
+                    className={styles.placesSort}
+                    value={placeSort}
+                    onChange={(e) => setPlaceSort(e.target.value as 'rating' | 'name')}
+                    aria-label="ترتيب الأماكن"
+                  >
+                    <option value="rating">★ الأعلى تقييماً</option>
+                    <option value="name">أبجدياً</option>
+                  </select>
                 </div>
-              ))}
-            </div>
-            <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> {data.extras.transport.warnAr}</div>
-          </>
-        ) : (
-          <>
-            <p className="muted">الدليل التفصيلي بالأسعار لهذه الدولة يُضاف تباعًا — وغالبية المدن الكبرى فيها مترو أو ترام أو حافلات تُدفع بالبطاقة أو التطبيق.</p>
-            <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> متعتمدش على سيارات غير مرخصة قدام المطارات والمحطات — استخدم التطبيقات الرسمية أو صف التاكسي المرخّص، واتفق على السعر قبل التحرك دائمًا.</div>
-          </>
-        )}
-      </Card>
-
-      {/* ===== Phrases ===== */}
-      {phrasesLoading ? (
-        <section>
-          <h3 className={styles.sectionTitle}>💬 عبارات المسافر</h3>
-          <p className="muted">جارٍ تحميل العبارات…</p>
-        </section>
-      ) : phrases.length > 0 && (
-        <section>
-          <h3 className={styles.sectionTitle}>💬 عبارات المسافر</h3>
-          <div className={styles.phrasesStrip}>
-            {phrases.slice(0, 8).map((p, i) => (
-              <article key={i} className={styles.phraseCard}>
-                <div className={styles.phraseRow}>
-                  <b className={styles.phraseText}>{p.phrase}</b>
+                <div className={styles.chips}>
                   <button
-                    type="button"
-                    className={styles.speakBtn}
-                    aria-label="استمع للنطق"
-                    title="استمع للنطق"
-                    onClick={async () => {
-                      // Natural-voice recording first; device speech only as
-                      // a labelled fallback when the recording is unavailable.
-                      const res = await playPhrase({ phrase: p.phrase, language: p.language ?? 'en', audio_url: p.audio_url ?? null });
-                      if (res === 'audio') setVoiceNote('');
-                      else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
-                      else setErr(noSpeechMessage('ar'));
-                    }}
-                  >🔊</button>
+                    className={`${styles.chip} ${!placeCat ? styles.chipActive : ''}`}
+                    onClick={() => setPlaceCat('')}
+                  >الكل</button>
+                  {placeCats.map((c) => (
+                    <button
+                      key={c}
+                      className={`${styles.chip} ${placeCat === c ? styles.chipActive : ''}`}
+                      onClick={() => setPlaceCat(c)}
+                    >{PLACE_CATEGORIES[c as keyof typeof PLACE_CATEGORIES]?.ar ?? c}</button>
+                  ))}
                 </div>
-                {p.meaning_ar ? <span className={styles.phraseMeaning}>{p.meaning_ar}</span> : null}
-                <span className={styles.votes}>👍 {p.votes}</span>
-              </article>
-            ))}
-          </div>
-          {voiceNote && (
-            <p role="status" style={{ background: '#fff7e0', border: '1px solid #e8c15a', color: '#7a5b00', borderRadius: 10, padding: '0.5rem 0.75rem', marginTop: '0.5rem' }}>
-              {voiceNote}
-            </p>
-          )}
-        </section>
-      )}
+                {visiblePlaces.length > 0 ? (
+                  <div className={styles.placesGrid}>
+                    {visiblePlaces.map((p, i) => {
+                      // A real, distinct <img> per place (Wikimedia, verified 200);
+                      // hero image only as last resort when a place has no mapping.
+                      const photo = placePhotoFor(p.nameEn) ?? heroImg;
+                      const failed = Boolean(imgFailed[p.nameEn]);
+                      const catMeta = PLACE_CATEGORIES[p.category as keyof typeof PLACE_CATEGORIES];
+                      return (
+                        <article key={i} className={styles.placeCard}>
+                          <div className={styles.placeImgWrap}>
+                            {photo && !failed ? (
+                              <img
+                                src={photo}
+                                alt={p.nameAr}
+                                className={styles.placeImg}
+                                loading="lazy"
+                                onError={() => setImgFailed((f) => ({ ...f, [p.nameEn]: true }))}
+                              />
+                            ) : (
+                              <div className={styles.placeImgError} role="alert">⚠️ تعذّر تحميل صورة هذا المكان</div>
+                            )}
+                            <span className={styles.placeCat}>{catMeta ? `${catMeta.icon} ${catMeta.ar}` : p.category}</span>
+                            {p.real ? <span className={styles.realBadge}>⭐ موثّق</span> : null}
+                          </div>
+                          <div className={styles.placeBody}>
+                            <div className={styles.placeHead}>
+                              <b className={styles.placeName}>{p.nameAr}</b>
+                              {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
+                            </div>
+                            <p className={styles.placeCity}>
+                              📍 {p.cityAr}
+                              {p.reviewsK > 0 ? ` · ${p.reviewsK.toFixed(1)}K تقييم زائر` : ''}
+                            </p>
+                            {p.descAr ? <p className={styles.placeDesc}>{p.descAr}</p> : null}
+                            <div className={styles.placeMeta}>
+                              {p.hoursAr ? <span>🕐 {p.hoursAr}</span> : null}
+                              {p.durationAr ? <span>⏱️ {p.durationAr}</span> : null}
+                              <span>💰 {priceLabel(p.price, 'ar')}</span>
+                            </div>
+                            {p.tipAr ? (
+                              <p className={styles.placeTip}><b>💡 نصيحة المسافرين:</b> {p.tipAr}</p>
+                            ) : null}
+                            <div className={styles.placeFoot}>
+                              {p.bestAr ? <span className={styles.placeBest}>🌤️ الأفضل: {p.bestAr}</span> : null}
+                              {p.mapsUrl ? (
+                                <a className={styles.placeMap} target="_blank" rel="noopener noreferrer" href={p.mapsUrl}>🗺️ على الخريطة</a>
+                              ) : null}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="muted">لا توجد أماكن مطابقة لبحثك.</p>
+                )}
+              </>
+            ) : <p className="muted">لا توجد أماكن محفوظة لهذه الدولة بعد.</p>}
+          </Card>
+        )}
 
-      {/* ===== Apps ===== */}
-      <Card>
-        <h3 className={styles.sectionTitle}>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
-        <p className="muted">قائمة مختارة حسب الدولة — ليست نتائج بحث حية</p>
-        <p className={styles.appsBadge}>
-          {data.extras?.appsCurated
-            ? '✅ قائمة محلية لهذه الدولة'
-            : '🌍 تطبيقات عالمية وإقليمية شائعة لهذه المنطقة'}
-        </p>
-        {(data.extras?.appGroups ?? []).length > 0 ? (
-          (data.extras?.appGroups ?? []).map((g) => (
-            <div key={g.key}>
-              <h4 className={styles.appCatHead}>
-                {g.icon} {g.label_ar}
-                <span className={styles.appCatCount}>{g.apps.length} تطبيقات</span>
-              </h4>
+        {tab === 'transport' && (
+          <Card>
+            <h3 className={styles.sectionTitle}>🚍 دليل المواصلات في {data.country.name_ar}</h3>
+            {data.extras?.transport ? (
+              <>
+                <p className="muted">إزاي تتحرك جوه البلد: الوسائل والأسعار التقريبية (محدثة ٢٠٢٥ للمدن الرئيسية) وطريقة الدفع لكل وسيلة.</p>
+                <div className={styles.transGrid}>
+                  {data.extras.transport.modes.map((m) => (
+                    <div key={m.nameAr} className={styles.tmode}>
+                      <span className={styles.ticon}>{m.icon}</span>
+                      <span>
+                        <b>{m.nameAr}</b>
+                        <span className={styles.tprice}>💰 {m.priceAr}</span>
+                        <span className={styles.tpay}>💳 الدفع: {m.payAr}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> {data.extras.transport.warnAr}</div>
+              </>
+            ) : (
+              <>
+                <p className="muted">الدليل التفصيلي بالأسعار لهذه الدولة يُضاف تباعًا — وغالبية المدن الكبرى فيها مترو أو ترام أو حافلات تُدفع بالبطاقة أو التطبيق.</p>
+                <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> متعتمدش على سيارات غير مرخصة قدام المطارات والمحطات — استخدم التطبيقات الرسمية أو صف التاكسي المرخّص، واتفق على السعر قبل التحرك دائمًا.</div>
+              </>
+            )}
+          </Card>
+        )}
+
+        {tab === 'apps' && (
+          <Card>
+            <h3 className={styles.sectionTitle}>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
+            <p className="muted">قائمة مختارة حسب الدولة — ليست نتائج بحث حية</p>
+            <p className={styles.appsBadge}>
+              {data.extras?.appsCurated
+                ? '✅ قائمة محلية لهذه الدولة'
+                : '🌍 تطبيقات عالمية وإقليمية شائعة لهذه المنطقة'}
+            </p>
+            {(data.extras?.appGroups ?? []).length > 0 ? (
+              (data.extras?.appGroups ?? []).map((g) => (
+                <div key={g.key}>
+                  <h4 className={styles.appCatHead}>
+                    {g.icon} {g.label_ar}
+                    <span className={styles.appCatCount}>{g.apps.length} تطبيقات</span>
+                  </h4>
+                  <div className={styles.appsGrid}>
+                    {g.apps.map((a) => (
+                      <article key={a.name} className={styles.appCard}>
+                        <span className={styles.appIcon} style={{ background: a.color }} aria-hidden="true">{appInitials(a.name)}</span>
+                        <div className={styles.appInfo}>
+                          <b className={styles.appName} dir="ltr">{a.name}</b>
+                          <span className={styles.appPurpose}>{a.purpose_ar}</span>
+                          <span className={styles.appTag}>{a.local ? '⭐ محلي' : '🌍 عالمي'}</span>
+                        </div>
+                        <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              ))
+            ) : (data.extras?.apps ?? []).length > 0 ? (
               <div className={styles.appsGrid}>
-                {g.apps.map((a) => (
+                {(data.extras?.apps ?? []).map((a) => (
                   <article key={a.name} className={styles.appCard}>
-                    <span className={styles.appIcon} style={{ background: a.color }} aria-hidden="true">{appInitials(a.name)}</span>
+                    <span className={styles.appIcon} aria-hidden="true">{appInitials(a.name)}</span>
                     <div className={styles.appInfo}>
                       <b className={styles.appName} dir="ltr">{a.name}</b>
                       <span className={styles.appPurpose}>{a.purpose_ar}</span>
-                      <span className={styles.appTag}>{a.local ? '⭐ محلي' : '🌍 عالمي'}</span>
                     </div>
                     <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
                   </article>
                 ))}
               </div>
-            </div>
-          ))
-        ) : (data.extras?.apps ?? []).length > 0 ? (
-          <div className={styles.appsGrid}>
-            {(data.extras?.apps ?? []).map((a) => (
-              <article key={a.name} className={styles.appCard}>
-                <span className={styles.appIcon} aria-hidden="true">{appInitials(a.name)}</span>
-                <div className={styles.appInfo}>
-                  <b className={styles.appName} dir="ltr">{a.name}</b>
-                  <span className={styles.appPurpose}>{a.purpose_ar}</span>
-                </div>
-                <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="muted">لا توجد تطبيقات مسجلة لهذه الدولة بعد.</p>
+            ) : (
+              <p className="muted">لا توجد تطبيقات مسجلة لهذه الدولة بعد.</p>
+            )}
+            <p className="muted">⭐ «محلي» = تطبيق محلي أو الأشهر استخدامًا داخل هذه الدولة نفسها · 🌍 «عالمي» = تطبيق دولي أو إقليمي يعمل في دول كثيرة. توفر أي تطبيق قد يختلف من مدينة لأخرى داخل الدولة — تأكد قبل السفر.</p>
+          </Card>
         )}
-        <p className="muted">⭐ «محلي» = تطبيق محلي أو الأشهر استخدامًا داخل هذه الدولة نفسها · 🌍 «عالمي» = تطبيق دولي أو إقليمي يعمل في دول كثيرة. توفر أي تطبيق قد يختلف من مدينة لأخرى داخل الدولة — تأكد قبل السفر.</p>
-      </Card>
 
-      {/* ===== Experiences ===== */}
-      <h2 className={styles.sectionTitle}>✈️ تجارب {data.country.name_ar}</h2>
-      <div className={styles.filterBar}>
-        <select value={tripType} onChange={(e) => setTripType(e.target.value)} aria-label="نوع الرحلة">
-          <option value="">كل الأنواع</option>
-          <option value="عائلي">عائلي</option><option value="ثقافي">ثقافي</option>
-          <option value="شاطئ">شاطئ</option><option value="مدينة">مدينة</option>
-          <option value="ثنائي">ثنائي</option><option value="شبابي">شبابي</option>
-          <option value="أطفال">أطفال</option><option value="فردي">فردي</option>
-        </select>
-        <select value={budget} onChange={(e) => setBudget(e.target.value)} aria-label="الميزانية">
-          <option value="">كل الميزانيات</option>
-          <option value="اقتصادي">اقتصادي</option><option value="متوسط">متوسط</option><option value="فاخر">فاخر</option>
-        </select>
-        <select value={season} onChange={(e) => setSeason(e.target.value)} aria-label="الفصل">
-          <option value="">كل الفصول</option>
-          <option value="شتاء">شتاء</option><option value="ربيع">ربيع</option><option value="صيف">صيف</option><option value="خريف">خريف</option>
-        </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="الترتيب">
-          <option value="latest">الأحدث</option><option value="popular">الأكثر مشاهدة</option>
-          <option value="top-rated">الأعلى تقييماً</option><option value="cheapest">الأرخص</option>
-        </select>
-      </div>
-      <div className="grid">
-        {data.experiences.map((e) => {
-          const cover = experienceCoverFor(e.id, code, e.cover_image_url);
-          return (
-            <article key={e.id} className={styles.expCard}>
-              <Link href={`/experience/${e.id}`} className={styles.expImgLink}>
-                {cover ? (
-                  <img src={cover} alt={e.title} className={styles.expImg} loading="lazy" />
-                ) : (
-                  <div className={styles.expImgFallback} aria-hidden="true">✈️</div>
+        {tab === 'phrases' && (
+          <section>
+            <h3 className={styles.sectionTitle}>💬 عبارات المسافر</h3>
+            {phrasesLoading ? (
+              <p className="muted">جارٍ تحميل العبارات…</p>
+            ) : phrases.length > 0 ? (
+              <>
+                <div className={styles.phrasesStrip}>
+                  {phrases.slice(0, 8).map((p, i) => (
+                    <article key={i} className={styles.phraseCard}>
+                      <div className={styles.phraseRow}>
+                        <b className={styles.phraseText}>{p.phrase}</b>
+                        <button
+                          type="button"
+                          className={styles.speakBtn}
+                          aria-label="استمع للنطق"
+                          title="استمع للنطق"
+                          onClick={async () => {
+                            // Natural-voice recording first; device speech only as
+                            // a labelled fallback when the recording is unavailable.
+                            const res = await playPhrase({ phrase: p.phrase, language: p.language ?? 'en', audio_url: p.audio_url ?? null });
+                            if (res === 'audio') setVoiceNote('');
+                            else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
+                            else setErr(noSpeechMessage('ar'));
+                          }}
+                        >🔊</button>
+                      </div>
+                      {p.meaning_ar ? <span className={styles.phraseMeaning}>{p.meaning_ar}</span> : null}
+                      <span className={styles.votes}>👍 {p.votes}</span>
+                    </article>
+                  ))}
+                </div>
+                {voiceNote && (
+                  <p role="status" style={{ background: '#fff7e0', border: '1px solid #e8c15a', color: '#7a5b00', borderRadius: 10, padding: '0.5rem 0.75rem', marginTop: '0.5rem' }}>
+                    {voiceNote}
+                  </p>
                 )}
-                {e.days ? <span className={styles.daysBadge}>{e.days} أيام</span> : null}
-                {e.trip_type ? <span className={styles.typeBadge}>{e.trip_type}</span> : null}
-              </Link>
-              <div className={styles.expBody}>
-                <Link href={`/experience/${e.id}`} className={styles.expTitle}>{e.title}</Link>
-                <p className={styles.expMeta}>
-                  {e.users?.name ? `${e.users.name} · ` : ''}★ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}
-                </p>
-                <p className={styles.expPrices}>
-                  <span>اقتصادي: <b>${e.economy_total ?? '—'}</b></span>
-                  <span>فاخر: <b>${e.luxury_total ?? '—'}</b></span>
-                </p>
+              </>
+            ) : (
+              <p className="muted">لا توجد عبارات مسجلة لهذه الدولة بعد.</p>
+            )}
+          </section>
+        )}
+
+        {tab === 'emergency' && (
+          <Card>
+            <h3 className={styles.sectionTitle}>🚨 أرقام الطوارئ في {data.country.name_ar}</h3>
+            {data.extras?.emergency ? (
+              <div className={styles.sosNums}>
+                <div className={styles.sosNum}>
+                  <span className={styles.sosLabel}>🚓 الشرطة</span>
+                  <span className={styles.sosNumber}>{data.extras.emergency.police}</span>
+                  <a href={`tel:${data.extras.emergency.police}`}>📞 اتصال</a>
+                </div>
+                <div className={styles.sosNum}>
+                  <span className={styles.sosLabel}>🚑 الإسعاف</span>
+                  <span className={styles.sosNumber}>{data.extras.emergency.ambulance}</span>
+                  <a href={`tel:${data.extras.emergency.ambulance}`}>📞 اتصال</a>
+                </div>
+                <div className={styles.sosNum}>
+                  <span className={styles.sosLabel}>🚒 الحريق</span>
+                  <span className={styles.sosNumber}>{data.extras.emergency.fire}</span>
+                  <a href={`tel:${data.extras.emergency.fire}`}>📞 اتصال</a>
+                </div>
+                {data.extras.emergency.extraNumber ? (
+                  <div className={styles.sosNum}>
+                    <span className={styles.sosLabel}>⭐ {data.extras.emergency.extraLabelAr}</span>
+                    <span className={styles.sosNumber}>{data.extras.emergency.extraNumber}</span>
+                    <a href={`tel:${data.extras.emergency.extraNumber}`}>📞 اتصال</a>
+                  </div>
+                ) : (
+                  <div className={styles.sosNum}>
+                    <span className={styles.sosLabel}>🌍 الطوارئ العامة</span>
+                    <span className={styles.sosNumber}>112</span>
+                    <a href="tel:112">📞 اتصال</a>
+                  </div>
+                )}
               </div>
-            </article>
-          );
-        })}
-        {data.experiences.length === 0 && <p className="muted">لا توجد تجارب مطابقة للفلاتر بعد.</p>}
+            ) : (
+              <>
+                <div className={styles.sosNums}>
+                  <div className={styles.sosNum}>
+                    <span className={styles.sosLabel}>🌍 جرّب الطوارئ الدولية</span>
+                    <span className={styles.sosNumber}>112</span>
+                    <a href="tel:112">📞 اتصال</a>
+                  </div>
+                  <div className={styles.sosNum}>
+                    <span className={styles.sosLabel}>📞 استقبال فندقك</span>
+                    <span className={styles.sosNumber}>0</span>
+                  </div>
+                </div>
+                <p className={styles.sosNote}>ℹ️ أرقام هذه الدولة لم تُضف بعد إلى دليلنا الموثّق — الرقم 112 يعمل على شبكات الجوال في معظم دول العالم، وتجد أقرب مستشفى وقسم شرطة من أزرار الخرائط بالأسفل.</p>
+              </>
+            )}
+            <div className={styles.sosActions}>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`hospital near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏥 أقرب مستشفى</a>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`police station near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🚓 أقرب قسم شرطة</a>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`embassy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏛️ سفارة بلدك</a>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`24 hour pharmacy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>💊 صيدلية ٢٤ ساعة</a>
+            </div>
+            {data.extras?.emergency?.noteAr ? <p className={styles.sosNote}>📌 {data.extras.emergency.noteAr}</p> : null}
+            <ul className={styles.sosTips}>
+              {SAFETY_TIPS_AR.map((t) => <li key={t}>✅ {t}</li>)}
+            </ul>
+            <p className={styles.sosNote}>⚠️ في خطر فوري اتصل برقم الطوارئ المحلي أولًا قبل أي شيء آخر — هذه الخانة دليل سريع ولا تغني عن الاتصال الرسمي.</p>
+          </Card>
+        )}
       </div>
-      <p><Link href="/publish" className="btn btn-gold">＋ انشر تجربتك في {data.country.name_ar}</Link></p>
     </Shell>
   );
 }

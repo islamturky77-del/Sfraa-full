@@ -683,3 +683,96 @@
 .speakBtn:hover {
   background: var(--gold-light);
 }
+
+/* ===== Sticky tab bar (professional country navigation) ===== */
+.tabBar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.6rem 0.7rem;
+  margin: 0.9rem 0 1rem;
+  background: linear-gradient(135deg, #faf5ff, #fff);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 4px 18px rgba(76, 29, 149, 0.14);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.tabBar::-webkit-scrollbar {
+  display: none;
+}
+.tabBtn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--purple-dark);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.tabBtn:hover {
+  border-color: var(--gold);
+  background: var(--gold-light);
+}
+.tabBtn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.tabActive {
+  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+  color: #fff;
+  border-color: var(--purple);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35), 0 0 0 2px var(--gold);
+}
+.tabCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1f2937;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.tabPanel {
+  animation: tabFade 0.25s ease;
+}
+@keyframes tabFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabPanel {
+    animation: none;
+  }
+  .tabBar {
+    scroll-behavior: auto;
+  }
+}
+
