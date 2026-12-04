@@ -12,6 +12,7 @@ import {
   placesForCountry,
   topUpPlaces,
   mapPlaceCategory,
+  curatedDescForPlace,
   PLACE_CATEGORIES,
   type CuratedPlace,
 } from '@/lib/placesData';
@@ -184,6 +185,17 @@ function placeRowToCurated(p: PlaceRow, c: CountryRow): CuratedPlace {
   const str = (v: unknown): string => (typeof v === 'string' ? v : '');
   const num = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
   const cityEn = str(tags.city_en) || p.address || '';
+  // Old seed rows carry no desc/tip in tags (only {"type": ...}), so their
+  // cards showed metadata only while the 20 generated places on the same
+  // page showed descriptions (round 4.2). Fill from the preview's verbatim
+  // curated data by name match — DB values always win: once
+  // LIVE_DB_PLACES_*.sql has run, tags carry desc_ar/tip_ar and the
+  // fallback below never fires.
+  const curated = curatedDescForPlace(c.code, {
+    nameAr: p.name,
+    nameEn: p.name_en ?? p.name,
+    category: cat,
+  });
   return {
     category: cat,
     nameAr: p.name,
@@ -192,10 +204,10 @@ function placeRowToCurated(p: PlaceRow, c: CountryRow): CuratedPlace {
     cityEn,
     rating: p.rating ?? 0,
     price: num(tags.price, 1) as 0 | 1 | 2 | 3,
-    descAr: str(tags.desc_ar),
-    descEn: str(tags.desc_en),
-    tipAr: str(tags.tip_ar),
-    tipEn: str(tags.tip_en),
+    descAr: str(tags.desc_ar) || curated?.descAr || '',
+    descEn: str(tags.desc_en) || curated?.descEn || '',
+    tipAr: str(tags.tip_ar) || curated?.tipAr || '',
+    tipEn: str(tags.tip_en) || curated?.tipEn || '',
     hoursAr: str(tags.hours_ar) || meta.hoursAr,
     hoursEn: str(tags.hours_en) || meta.hoursEn,
     durationAr: str(tags.dur_ar) || meta.durationAr,

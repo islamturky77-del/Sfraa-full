@@ -4763,6 +4763,30 @@ export function placesAreSameName(a: PlaceNameRef, b: PlaceNameRef): boolean {
   return false;
 }
 
+/** Curated description + tip for a place by name, from the preview's verbatim
+ *  PLACES_REAL data (round 4.2). Used to fill DB rows that have no description
+ *  stored — the old seed rows carry only {"type": ...} in tags, so their cards
+ *  showed metadata only. Matching reuses placesAreSameName, so reworded names
+ *  ("Giza Pyramids" vs "Pyramids of Giza") and longer names ("Cairo Citadel"
+ *  vs "Cairo Citadel & Mohamed Ali Mosque") still match. Returns null when
+ *  the country/place has no curated entry (non-curated countries, generated
+ *  places). Callers must prefer the DB value and use this only as a fallback,
+ *  so nothing changes once LIVE_DB_PLACES_*.sql has stored descriptions. */
+export function curatedDescForPlace(
+  code: string,
+  ref: PlaceNameRef,
+): { descAr: string; descEn: string; tipAr: string; tipEn: string } | null {
+  const real = REAL_PLACES[code.toUpperCase()];
+  if (!real) return null;
+  for (const a of real) {
+    const cand: PlaceNameRef = { nameAr: a[1], nameEn: a[2], category: a[0] };
+    if (placesAreSameName(ref, cand)) {
+      return { descAr: a[7], descEn: a[8], tipAr: a[9], tipEn: a[10] };
+    }
+  }
+  return null;
+}
+
 /** Static top-up candidates for a country: the places from
  *  placesForCountry() that are not already covered by `seeded`, in
  *  static order, capped so seeded + top-up never exceeds 25. Real
