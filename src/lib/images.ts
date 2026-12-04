@@ -3,15 +3,15 @@
 // local files (served from /public/images) whenever cover_image_url is null.
 // seed.sql also carries the same images as absolute URLs for fresh installs.
 export const COUNTRY_IMAGES: Record<string, string> = {
-  EG: '/images/cairo.jpg',
-  MA: '/images/marrakech.webp',
-  FR: '/images/paris.jpg',
-  MV: '/images/maldives.jpg',
-  GR: '/images/santorini.jpg',
-  TR: '/images/istanbul.jpg',
-  AE: '/images/dubai.jpg',
-  TH: '/images/bangkok.jpg',
-  JP: '/images/kyoto.jpg',
+  EG: '/api/img/cairo.jpg',
+  MA: '/api/img/marrakech.jpg',
+  FR: '/api/img/paris.jpg',
+  MV: '/api/img/maldives.jpg',
+  GR: '/api/img/santorini.jpg',
+  TR: '/api/img/istanbul.jpg',
+  AE: '/api/img/dubai.jpg',
+  TH: '/api/img/bangkok.jpg',
+  JP: '/api/img/kyoto.jpg',
 };
 
 export const SITE_URL = 'https://sfraa-full-islamturky.vercel.app';
