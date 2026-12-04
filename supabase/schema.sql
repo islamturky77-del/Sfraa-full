@@ -689,3 +689,15 @@ alter table referrals enable row level security;
 alter table notifications enable row level security;
 alter table trip_plans enable row level security;
 alter table duels enable row level security;
+
+-- ============================================================ PRIVILEGES
+-- Tables are created by the postgres role; the Supabase API roles need
+-- explicit grants, otherwise every query fails with "permission denied
+-- for table ...". RLS stays enabled with no public policies, so the anon
+-- role still cannot read user data directly — all app access goes through
+-- the server routes with the service_role key (which bypasses RLS).
+grant select, insert, update, delete on all tables in schema public to anon, authenticated, service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
+grant execute on all functions in schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role;
