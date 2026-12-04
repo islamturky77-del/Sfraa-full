@@ -1,0 +1,111 @@
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+import { getServerClient } from '@/lib/supabase';
+import { getSessionUser, requireUser } from '@/lib/auth';
+import type { ExperienceRow } from '@/lib/types';
+
+// GET /api/experiences — list with filters country/trip_type/budget/season/sort
+// POST /api/experiences — publishexperience (traveler role only)
+export async function GET(req: Request) {
+  try {
+    const db = getServerClient();
+    const url = new URL(req.url);
+    const country = url.searchParams.get('country');
+    const tripType = url.searchParams.get('trip_type');
+    const budget = url.searchParams.get('budget');
+    const season = url.searchParams.get('season');
+    const sort = url.searchParams.get('sort') ?? 'latest';
+    const authorId = url.searchParams.get('author_id');
+    const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') ?? '30', 10) || 30, 1), 100);
+
+    let q = db.from('experiences').select('*, users:author_id(id,name,username,avatar_url,nationality)');
+    if (country) q = q.eq('country_code', country.toUpperCase());
+    if (tripType) q = q.eq('trip_type', tripType);
+    if (budget) q = q.eq('budget_tier', budget);
+    if (season) q = q.eq('season', season);
+    if (authorId) q = q.eq('author_id', authorId);
+    if (sort === 'popular') q = q.order('views_count', { ascending: false });
+    else if (sort === 'top-rated') q = q.order('rating_avg', { ascending: false });
+    else if (sort === 'cheapest') q = q.order('economy_total', { ascending: true, nullsFirst: false });
+    else q = q.order('created_at', { ascending: false });
+    q = q.limit(limit);
+
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    const me = await getSessionUser().catch(() => null);
+    return Response.json({ ok: true, experiences: data ?? [], user: me ? { id: me.id, role: me.role } : null });
+  } catch (err) {
+    return Response.json({ ok: false, error: err instanceof Error ? err.message : 'list failed' }, { status: 500 });
+  }
+}
+
+const TRIP_TYPES = ['عائلي', 'مغامرة', 'ثقافي', 'شاطئ', 'طعام', 'تاريخي', 'رومانسي', 'اقتصادي', 'فاخر', 'solo', 'family', 'adventure', 'culture', 'beach', 'food', 'history', 'romantic', 'budget', 'luxury'];
+const SEASONS = ['شتاء', 'ربيع', 'صيف', 'خريف', 'winter', 'spring', 'summer', 'autumn'];
+const BUDGET_TIERS = ['اقتصادي', 'متوسط', 'فاخر', 'budget', 'mid', 'luxury'];
+
+export async function POST(req: Request) {
+  try {
+    const me = await requireUser();
+    if (me.role !== 'traveler') {
+      return Response.json({ ok: false, error: 'النشر متاح لحسابات المسافرين فقط — بدّل دور حسابك إلى مسافر' }, { status: 403 });
+    }
+    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body) return Response.json({ ok: false, error: 'بيانات غير صالحة' }, { status: 400 });
+    const title = String(body.title ?? '').trim();
+    const text = String(body.body ?? '').trim();
+    const countryCode = String(body.country_code ?? '').trim().toUpperCase();
+    if (!title) return Response.json({ ok: false, error: 'العنوان مطلوب' }, { status: 400 });
+    if (!text) return Response.json({ ok: false, error: 'نص التجربة مطلوب' }, { status: 400 });
+    if (!/^[A-Z]{2}$/.test(countryCode)) return Response.json({ ok: false, error: 'رمز الدولة غير صالح (حرفان)' }, { status: 400 });
+
+    const num = (v: unknown): number | null => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    };
+    const plan = (v: unknown): Record<string, unknown> | null => {
+      if (v === null || v === undefined || v === '') return null;
+      if (typeof v === 'object') return v as Record<string, unknown>;
+      if (typeof v === 'string') {
+        try { return JSON.parse(v) as Record<string, unknown>; } catch { return null; }
+      }
+      return null;
+    };
+    const images = Array.isArray(body.images)
+      ? (body.images as unknown[]).map((x) => String(x)).filter(Boolean).slice(0, 10)
+      : [];
+
+    const insert: Record<string, unknown> = {
+      author_id: me.id,
+      country_code: countryCode,
+      title,
+      title_en: body.title_en ? String(body.title_en) : null,
+      body: text,
+      body_en: body.body_en ? String(body.body_en) : null,
+      trip_type: body.trip_type && TRIP_TYPES.includes(String(body.trip_type)) ? String(body.trip_type) : null,
+      season: body.season && SEASONS.includes(String(body.season)) ? String(body.season) : null,
+      days: num(body.days),
+      budget_tier: body.budget_tier && BUDGET_TIERS.includes(String(body.budget_tier)) ? String(body.budget_tier) : null,
+      economy_total: num(body.economy_total),
+      luxury_total: num(body.luxury_total),
+      economy_plan: plan(body.economy_plan),
+      luxury_plan: plan(body.luxury_plan),
+      cover_image_url: body.cover_image_url ? String(body.cover_image_url) : (images[0] ?? null),
+      images,
+      views_count: 0,
+      likes_count: 0,
+      rating_avg: 0,
+      rating_count: 0,
+    };
+    const db = getServerClient();
+    const { data, error } = await db.from('experiences').insert(insert).select().single();
+    if (error) throw new Error(error.message);
+    return Response.json({ ok: true, experience: data as ExperienceRow });
+  } catch (err) {
+    if (err instanceof Error && err.message === 'UNAUTHENTICATED') {
+      return Response.json({ ok: false, error: 'سجّل الدخول أولاً' }, { status: 401 });
+    }
+    return Response.json({ ok: false, error: err instanceof Error ? err.message : 'publish failed' }, { status: 500 });
+  }
+}
