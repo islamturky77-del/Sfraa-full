@@ -598,9 +598,8 @@ create index if not exists idx_challenge_entries_experience_id on challenge_entr
 create index if not exists idx_challenge_votes_challenge_id on challenge_votes (challenge_id);
 create index if not exists idx_challenge_votes_entry_id on challenge_votes (entry_id);
 create index if not exists idx_game_plays_user_id on game_plays (user_id);
-create index if not exists idx_game_plays_user_date on game_plays (user_id, play_date);
+create index if not exists idx_game_plays_user_date on game_plays (user_id, played_on);
 create index if not exists idx_checkins_user_id on checkins (user_id);
-create index if not exists idx_checkins_country_code on checkins (country_code);
 create index if not exists idx_guides_country_code on guides (country_code);
 create index if not exists idx_guide_bookings_guide_id on guide_bookings (guide_id);
 create index if not exists idx_guide_bookings_client_id on guide_bookings (client_id);
