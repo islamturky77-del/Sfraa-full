@@ -1034,6 +1034,9 @@ export interface HeroPlace {
   country_code: string;
   name: string;
   name_en: string | null;
+  // Raw places_cache category (tourism / museum / beach / …); the home
+  // page maps it with mapPlaceCategory for the shared dedup.
+  category?: string | null;
 }
 
 export function HeroSearch({

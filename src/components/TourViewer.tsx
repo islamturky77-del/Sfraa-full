@@ -47,6 +47,9 @@ export default function TourViewer({ tour }: { tour: Tour }) {
   const P = Math.max(760, Math.round(w * 1.4));
 
   // Measure the viewport width; rebuild on resize and on tour change.
+  // NOTE: keyed on tour.c (stable id), NOT the tour object — ToursPage
+  // builds a fresh tour object on every parent render, and depending on
+  // object identity here used to wipe an open hotspot card (see below).
   useEffect(() => {
     const measure = () => {
       if (viewRef.current) setW(viewRef.current.clientWidth || 800);
@@ -54,14 +57,15 @@ export default function TourViewer({ tour }: { tour: Tour }) {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [tour]);
+  }, [tour.c]);
 
-  // Reset pan + open spot when the tour changes.
+  // Reset pan + open spot when the tour changes (keyed on the stable
+  // country code, not object identity — see above).
   useEffect(() => {
     setPan(0);
     panRef.current = 0;
     setSpot(null);
-  }, [tour]);
+  }, [tour.c]);
 
   // Auto-rotate (pauses while dragging and 2.4s after a drag ends).
   useEffect(() => {
@@ -109,6 +113,30 @@ export default function TourViewer({ tour }: { tour: Tour }) {
       st.drag = false;
       st.idleAt = Date.now();
     }
+  };
+
+  // Pause auto-rotate for ~2.4s (reuses the rAF loop's idleAt check).
+  const pauseAuto = () => {
+    dragRef.current.idleAt = Date.now();
+  };
+
+  // Hotspot activation on pointerdown (not click alone): with auto-rotate
+  // ON the strip — and every hotspot button in it — translates every frame,
+  // so by pointerup the button has slid out from under the finger and the
+  // click event never lands on the button (worst on touch, where a tap is
+  // slower). Activating on pointerdown + stopPropagation also keeps the
+  // container from starting a drag or clearing the spot. onClick stays as
+  // a fallback (keyboard / assistive activation); no preventDefault here —
+  // cancelling pointerdown would suppress the compatibility click.
+  const onHotspotPointerDown = (e: React.PointerEvent<HTMLButtonElement>, si: number) => {
+    e.stopPropagation();
+    pauseAuto();
+    setSpot(si);
+  };
+  const onClosePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    pauseAuto();
+    setSpot(null);
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -172,7 +200,10 @@ export default function TourViewer({ tour }: { tour: Tour }) {
                 return (
                   <button
                     key={si}
-                    onClick={() => setSpot(si)}
+                    onPointerDown={(e) => onHotspotPointerDown(e, si)}
+                    onPointerUp={pauseAuto}
+                    onPointerCancel={pauseAuto}
+                    onClick={() => { pauseAuto(); setSpot(si); }}
                     aria-label={s.t}
                     style={{
                       position: 'absolute',
@@ -190,6 +221,7 @@ export default function TourViewer({ tour }: { tour: Tour }) {
                       cursor: 'pointer',
                       boxShadow: '0 2px 8px rgba(0,0,0,0.45)',
                       padding: 0,
+                      touchAction: 'manipulation',
                     }}
                   >
                     +
@@ -268,6 +300,7 @@ export default function TourViewer({ tour }: { tour: Tour }) {
               left: 12,
               right: 12,
               bottom: 52,
+              zIndex: 5,
               background: 'rgba(255,255,255,0.97)',
               color: '#1e1b2e',
               borderRadius: 12,
@@ -276,6 +309,9 @@ export default function TourViewer({ tour }: { tour: Tour }) {
             }}
           >
             <button
+              onPointerDown={onClosePointerDown}
+              onPointerUp={pauseAuto}
+              onPointerCancel={pauseAuto}
               onClick={() => setSpot(null)}
               aria-label="إغلاق"
               style={{
@@ -288,6 +324,7 @@ export default function TourViewer({ tour }: { tour: Tour }) {
                 border: 'none',
                 background: '#eee',
                 cursor: 'pointer',
+                touchAction: 'manipulation',
               }}
             >
               ✕

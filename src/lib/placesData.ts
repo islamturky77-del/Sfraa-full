@@ -4673,6 +4673,130 @@ export interface CountryInfoForPlaces {
   nameEn: string;
 }
 
+// ---------------------------------------------------------------------------
+// Shared famous-places merge (round 4.1, defect 1)
+// The country API route (?section=places, seeded branch) and the home page
+// (atlas / hero-search counts) BOTH use these helpers, so the list the
+// country pages show and the counts the atlas shows can never drift apart.
+// ---------------------------------------------------------------------------
+
+/** A seeded DB row reduced to what the dedup needs. `category` is the
+ *  mapped category (see mapPlaceCategory); when absent only exact-name
+ *  matches apply, never the same-category subset rule. */
+export interface PlaceNameRef {
+  nameAr: string;
+  nameEn: string;
+  category?: PlaceCategory;
+}
+
+// DB categories are the legacy seed values (tourism / museum / beach);
+// the static data uses the 5 display categories. One mapping, used by
+// placeRowToCurated (API route) and the home page alike.
+export function mapPlaceCategory(raw: string): PlaceCategory {
+  if (raw === 'mall' || raw === 'park' || raw === 'play' || raw === 'night' || raw === 'tour') return raw;
+  if (raw === 'museum' || raw === 'tourism') return 'tour';
+  if (raw === 'beach') return 'park';
+  return 'tour';
+}
+
+// Stopwords dropped before comparing names, so "Pyramids of Giza" and
+// "Giza Pyramids" compare as the same token set {giza, pyramids}.
+const PLACE_NAME_STOPWORDS = new Set(['the', 'of', '&', 'and', 'a', 'an']);
+
+function placeNameTokens(name: string): Set<string> {
+  return new Set(
+    String(name ?? '')
+      .toLowerCase()
+      // Unify Arabic alef/ta-marbuta/alef-maqsura variants, then drop
+      // punctuation (hyphens, &, em-dashes, quotes) to spaces.
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .filter((t) => t && !PLACE_NAME_STOPWORDS.has(t)),
+  );
+}
+
+function tokenSetsEqual(a: Set<string>, b: Set<string>): boolean {
+  return a.size > 0 && a.size === b.size && [...a].every((t) => b.has(t));
+}
+
+function tokenSetIsProperSubset(a: Set<string>, b: Set<string>): boolean {
+  return a.size > 0 && a.size < b.size && [...a].every((t) => b.has(t));
+}
+
+// Two-tier near-duplicate rule, checked on BOTH the English and the Arabic
+// name (the AR side catches cases the EN side misses, e.g. seeded
+// "Notre-Dame Cathedral" vs "Notre-Dame & Montmartre", and seeded
+// "Mount Fuji" vs "Mt Fuji & Lake Kawaguchi"):
+//   Tier 1 — equal normalised token sets (EN or AR) = the same place
+//     under a reworded name ("Giza Pyramids" vs "Pyramids of Giza").
+//     Applies in ANY category: an exact-name match is always a dup.
+//   Tier 2 — one token set a PROPER subset of the other (EN or AR) =
+//     the same place under a longer name ("Cairo Citadel" vs
+//     "Cairo Citadel & Mohamed Ali Mosque"). Applies ONLY within the
+//     same category: a listing in another category is a different
+//     offering, not a re-listing — e.g. the night tour
+//     "Khan el-Khalili Night & El-Gamaleya" is not the bazaar
+//     "Khan el-Khalili", and "At.mosphere, Burj Khalifa" (a restaurant)
+//     is not the tower. The post-SQL seed files list each of those
+//     pairs as separate rows, so they must stay separate here too.
+// Verified against the real seed rows + static lists (2026-12-04):
+// the literal subset rule with no tier 1 / category guard drops the
+// night listings as well and leaves EG and MA at 24; this rule gives
+// exactly 25 for every seeded country with no residual near-dup.
+export function placesAreSameName(a: PlaceNameRef, b: PlaceNameRef): boolean {
+  const enA = placeNameTokens(a.nameEn);
+  const enB = placeNameTokens(b.nameEn);
+  const arA = placeNameTokens(a.nameAr);
+  const arB = placeNameTokens(b.nameAr);
+  if (tokenSetsEqual(enA, enB) || tokenSetsEqual(arA, arB)) return true;
+  if (a.category && b.category && a.category === b.category) {
+    return (
+      tokenSetIsProperSubset(enA, enB) ||
+      tokenSetIsProperSubset(enB, enA) ||
+      tokenSetIsProperSubset(arA, arB) ||
+      tokenSetIsProperSubset(arB, arA)
+    );
+  }
+  return false;
+}
+
+/** Static top-up candidates for a country: the places from
+ *  placesForCountry() that are not already covered by `seeded`, in
+ *  static order, capped so seeded + top-up never exceeds 25. Real
+ *  curated places top up curated countries (the old `!g.real` filter
+ *  excluded all of them); generated places top up everyone else.
+ *  Returns [] when the seeded rows already fill 25 (the post-SQL world),
+ *  so the seeded list is returned untouched. */
+export function topUpPlaces(
+  seeded: PlaceNameRef[],
+  code: string,
+  info: CountryInfoForPlaces,
+): CuratedPlace[] {
+  const room = 25 - seeded.length;
+  if (room <= 0) return [];
+  const out: CuratedPlace[] = [];
+  for (const g of placesForCountry(code, info)) {
+    if (out.length >= room) break;
+    if (seeded.some((s) => placesAreSameName(s, g))) continue;
+    if (out.some((o) => placesAreSameName(o, g))) continue;
+    out.push(g);
+  }
+  return out;
+}
+
+/** Merged famous-places count for a country: seeded rows first, topped
+ *  up to 25 with the same helper the API route uses. */
+export function toppedUpPlaceCount(
+  seeded: PlaceNameRef[],
+  code: string,
+  info: CountryInfoForPlaces,
+): number {
+  return Math.min(25, seeded.length + topUpPlaces(seeded, code, info).length);
+}
+
 // All famous places for a country: the 25 real places for the 13 curated
 // countries, otherwise 25 generated places (5 categories x 5 templates) filled
 // with the country's capital and name — exactly like the preview's placesOf().

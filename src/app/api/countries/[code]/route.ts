@@ -10,9 +10,10 @@ import { emergencyFor } from '@/lib/emergencyData';
 import { transportFor } from '@/lib/transportData';
 import {
   placesForCountry,
+  topUpPlaces,
+  mapPlaceCategory,
   PLACE_CATEGORIES,
   type CuratedPlace,
-  type PlaceCategory,
 } from '@/lib/placesData';
 
 // The country page sends Arabic filter labels, but experiences store English
@@ -68,29 +69,32 @@ export async function GET(req: Request, { params }: { params: { code: string } }
       const dbPlaces = (places ?? []) as PlaceRow[];
       if (dbPlaces.length > 0) {
         const seeded = dbPlaces.map((p) => placeRowToCurated(p, c));
-        // Countries with a few real seeded rows (e.g. MV: 3 real Maldives
-        // places) are topped up with template-generated places to 25, so
-        // the list is never short — real rows first, generated ones after.
-        let all = seeded;
-        let toppedUp = false;
-        if (seeded.length < 25) {
-          const generated = placesForCountry(code, {
-            capitalAr: c.capital_ar ?? c.name_ar,
-            capitalEn: c.capital_en ?? c.name_en,
-            nameAr: c.name_ar,
-            nameEn: c.name_en,
-          }).filter((g) => !g.real && !seeded.some((s) => s.nameEn === g.nameEn));
-          if (generated.length > 0) {
-            all = [...seeded, ...generated.slice(0, 25 - seeded.length)];
-            toppedUp = true;
-          }
-        }
+        // Top up to 25 with the shared helper (src/lib/placesData.ts) —
+        // the same helper the home page uses for its atlas counts, so the
+        // two can never drift apart. The old filter required `!g.real`,
+        // which excluded ALL 25 real curated places for the 13 curated
+        // countries, so e.g. EG stayed at its 5 seeded rows; the helper
+        // drops that requirement and dedups robustly (EN + AR names,
+        // same-category subset rule). Seeded rows first, capped at 25;
+        // when the seeded rows already fill 25 (post-SQL world) the
+        // helper returns [] and the seeded list is returned untouched.
+        const topUp = topUpPlaces(seeded, code, {
+          capitalAr: c.capital_ar ?? c.name_ar,
+          capitalEn: c.capital_en ?? c.name_en,
+          nameAr: c.name_ar,
+          nameEn: c.name_en,
+        });
+        const all = [...seeded, ...topUp].slice(0, 25);
         return Response.json({
           ok: true,
           source: 'seed',
           note: 'أماكن محفوظة — ليست نتائج حية من OpenStreetMap',
-          generated: false,
-          toppedUp,
+          // Honest flag: true when the returned list contains ANY
+          // non-real (template-generated) place — e.g. MV: 3 real + 22
+          // generated. Was hardcoded false even while topping up with
+          // generated places.
+          generated: all.some((p) => !p.real),
+          toppedUp: topUp.length > 0,
           places: all,
         });
       }
@@ -173,13 +177,9 @@ export async function GET(req: Request, { params }: { params: { code: string } }
 // tags get sensible defaults instead of breaking the card.
 function placeRowToCurated(p: PlaceRow, c: CountryRow): CuratedPlace {
   const tags = (p.tags ?? {}) as Record<string, unknown>;
-  const cat = (['mall', 'park', 'play', 'night', 'tour'].includes(p.category)
-    ? p.category
-    : p.category === 'museum' || p.category === 'tourism'
-      ? 'tour'
-      : p.category === 'beach'
-        ? 'park'
-        : 'tour') as PlaceCategory;
+  // Same mapping the home page uses (src/lib/placesData.ts) so the
+  // category fed to the shared dedup is identical in both places.
+  const cat = mapPlaceCategory(p.category);
   const meta = PLACE_CATEGORIES[cat];
   const str = (v: unknown): string => (typeof v === 'string' ? v : '');
   const num = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);

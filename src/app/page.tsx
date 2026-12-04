@@ -6,6 +6,7 @@ import { coverFor } from '@/lib/images';
 import { getCatalogData } from '@/lib/catalog';
 import { getServerClient } from '@/lib/supabase';
 import { countryAppsFor } from '@/lib/countryApps';
+import { toppedUpPlaceCount, mapPlaceCategory, type PlaceNameRef } from '@/lib/placesData';
 import {
   StoriesRail,
   TrendingSection,
@@ -43,7 +44,7 @@ async function getHomeExtras() {
     const [expsRes, usersRes, placesRes] = await Promise.all([
       db.from('experiences').select('*').order('views_count', { ascending: false }),
       db.from('users').select('id,name'),
-      db.from('places_cache').select('country_code,name,name_en'),
+      db.from('places_cache').select('country_code,name,name_en,category'),
     ]);
     return {
       experiences: (expsRes.data ?? []) as {
@@ -109,10 +110,30 @@ export default async function HomePage() {
     }
   }
 
-  // Atlas + hero search: place counts per country (places_cache, 36 rows).
-  const placeCounts: Record<string, number> = {};
+  // Atlas + hero search: place counts per country — the SAME topped-up
+  // list the country pages show (seeded DB rows first, then the static
+  // top-up, deduped, capped at 25) via the shared helper in
+  // src/lib/placesData.ts, so the atlas can never drift from the country
+  // pages again. Counting only the places_cache rows (36 seeded) left
+  // most countries at 0.
+  const seededByCountry = new Map<string, PlaceNameRef[]>();
   for (const p of extras.places) {
-    placeCounts[p.country_code] = (placeCounts[p.country_code] ?? 0) + 1;
+    const list = seededByCountry.get(p.country_code) ?? [];
+    list.push({
+      nameAr: p.name,
+      nameEn: p.name_en ?? p.name,
+      category: mapPlaceCategory(p.category ?? ''),
+    });
+    seededByCountry.set(p.country_code, list);
+  }
+  const placeCounts: Record<string, number> = {};
+  for (const c of countries as { code: string; name_ar: string; name_en: string; capital_ar: string | null; capital_en: string | null }[]) {
+    placeCounts[c.code] = toppedUpPlaceCount(seededByCountry.get(c.code) ?? [], c.code, {
+      capitalAr: c.capital_ar ?? c.name_ar,
+      capitalEn: c.capital_en ?? c.name_en,
+      nameAr: c.name_ar,
+      nameEn: c.name_en,
+    });
   }
 
   // Atlas: per-country curated app counts (static ported lists).

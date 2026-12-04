@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Shell, Card } from '@/components/ui';
 import { coverFor } from '@/lib/images';
 import TourViewer, { type Tour } from '@/components/TourViewer';
@@ -98,7 +98,9 @@ function toTour(raw: RawTour): Tour {
 
 export default function ToursPage() {
   const [idx, setIdx] = useState(0);
-  const tour = toTour(RAW_TOURS[idx]);
+  // Memoized: a fresh object on every parent render used to retrigger
+  // TourViewer's [tour] reset effect and wipe an open hotspot card.
+  const tour = useMemo(() => toTour(RAW_TOURS[idx]), [idx]);
   const step = (d: number) => setIdx((i) => (i + d + RAW_TOURS.length) % RAW_TOURS.length);
 
   return (
