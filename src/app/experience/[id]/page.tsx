@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor } from '@/lib/images';
+import { experiencePlans, type ExperiencePlan } from '@/lib/experiencePlans';
 import s from './experience.module.css';
 
 type Comment = { id: string; parent_id: string | null; body: string; created_at: string; author: { name: string; username: string } | null };
@@ -55,14 +56,35 @@ export default function ExperiencePage() {
   if (!data) return <Shell><p className="muted">جارٍ تحميل التجربة…</p></Shell>;
   const e = data.experience;
   const cover = coverFor(e.country_code, e.cover_image_url);
-  const renderPlan = (plan: unknown, label: string, total: number | null, lux: boolean) => {
-    const days = (plan as { days?: { day: number; title: string; places: string[]; notes?: string }[] } | null)?.days ?? [];
+  // أولوية البيانات: خطة قاعدة البيانات إن احتوت مصفوفة أيام، وإلا الخطة
+  // التقديرية الاحتياطية من experiencePlans.ts (موسومة بوضوح)، وإلا رسالة الفراغ.
+  const renderPlan = (plan: unknown, fallback: ExperiencePlan | undefined, label: string, total: number | null, lux: boolean) => {
+    const db = (plan as { days?: { day: number; title: string; places: string[]; notes?: string }[]; costs?: { flights: number; hotels: number; food: number; transport: number; places: number; total: number } } | null);
+    const dbDays = db?.days ?? [];
+    const isFallback = dbDays.length === 0 && !!fallback;
+    const days = dbDays.length > 0 ? dbDays : (fallback?.days ?? []);
+    const costs = db?.costs ?? fallback?.costs;
+    const costItems: [string, string, number][] = costs ? [
+      ['✈️', 'طيران', costs.flights],
+      ['🏨', 'فنادق', costs.hotels],
+      ['🍽️', 'طعام', costs.food],
+      ['🚌', 'مواصلات', costs.transport],
+      ['🎟️', 'أماكن', costs.places],
+    ] : [];
     return (
       <div className={`${s.planCard} ${lux ? s.planLux : ''}`}>
         <div className={s.planHead}>
           <h3>{label}</h3>
           {total !== null && <span className={`${s.total} ${lux ? '' : s.totalEco}`}>الإجمالي ${total}</span>}
         </div>
+        {costItems.length > 0 && (
+          <div className={s.costStrip}>
+            {costItems.map(([icon, name, v]) => (
+              <span key={name} className={s.costChip}>{icon} {name} <b>${v}</b></span>
+            ))}
+          </div>
+        )}
+        {isFallback && <p className={s.estNote}>📌 خطة تقديرية مقترحة من فريق sfraa بناءً على وصف التجربة — وليست خطة الكاتب الأصلية.</p>}
         {days.length > 0 ? days.map((d) => (
           <div key={d.day} className={s.day}><b>اليوم {d.day}: {d.title}</b><p className="muted">{(d.places ?? []).join(' · ')}{d.notes ? ` — ${d.notes}` : ''}</p></div>
         )) : <p className="muted">لا توجد خطة يومية مسجلة لهذه الفئة.</p>}
@@ -121,8 +143,8 @@ export default function ExperiencePage() {
         </div>
       )}
       <div className={s.plans}>
-        {renderPlan(e.economy_plan, '💰 الخطة الاقتصادية', e.economy_total, false)}
-        {renderPlan(e.luxury_plan, '👑 الخطة الفاخرة', e.luxury_total, true)}
+        {renderPlan(e.economy_plan, experiencePlans[e.id]?.economy, '💰 الخطة الاقتصادية', e.economy_total, false)}
+        {renderPlan(e.luxury_plan, experiencePlans[e.id]?.luxury, '👑 الخطة الفاخرة', e.luxury_total, true)}
       </div>
 
       <h2 className={s.secTitle}>💬 التعليقات ({data.comments.length})</h2>

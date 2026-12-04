@@ -30,6 +30,9 @@ export default function MarketPage() {
   const [form, setForm] = useState({ title: '', country_code: '', price: '', category: 'تذكار', story: '', place_bought: '', photo_url: '' });
   const [threadId, setThreadId] = useState<string | null>(null);
   const [thread, setThread] = useState<Msg[]>([]);
+  // True while a thread's messages are being fetched — until then the
+  // empty thread array must not render as "لا توجد رسائل بعد".
+  const [threadLoading, setThreadLoading] = useState(false);
   const [threadTitle, setThreadTitle] = useState('');
   const [msgText, setMsgText] = useState('');
   const [ratings, setRatings] = useState<Record<string, { average: number | null; count: number; rows: RatingRow[] }>>({});
@@ -40,6 +43,9 @@ export default function MarketPage() {
   const [giftKey, setGiftKey] = useState('coffee');
   const [tipAmount, setTipAmount] = useState('');
   const [ads, setAds] = useState<Record<string, unknown>[]>([]);
+  // True until /api/ads settles — until then the empty ads array must not
+  // render as "لا توجد إعلانات بعد" as if it were real data.
+  const [adsLoading, setAdsLoading] = useState(true);
   const [adForm, setAdForm] = useState({ traveler_id: '', experience_id: '', price: '', title: '' });
   const [notice, setNotice] = useState('');
 
@@ -58,7 +64,7 @@ export default function MarketPage() {
 
   useEffect(() => {
     fetch('/api/auth/me').then((r) => r.json()).then((d) => { if (d.ok && d.user) setMe(d.user); }).catch(() => undefined);
-    fetch('/api/ads').then((r) => r.json()).then((d) => { if (d.ok) setAds(d.ads as Record<string, unknown>[]); }).catch(() => undefined);
+    fetch('/api/ads').then((r) => r.json()).then((d) => { if (d.ok) setAds(d.ads as Record<string, unknown>[]); }).catch(() => undefined).finally(() => setAdsLoading(false));
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -73,10 +79,16 @@ export default function MarketPage() {
   async function openThread(s: Souvenir) {
     setThreadId(s.id);
     setThreadTitle(s.title);
-    const res = await fetch(`/api/market/${s.id}/messages`);
-    const d = await res.json();
-    if (d.ok) setThread(d.messages as Msg[]);
-    else setError(d.error || 'تعذر فتح المحادثة');
+    setThread([]);
+    setThreadLoading(true);
+    try {
+      const res = await fetch(`/api/market/${s.id}/messages`);
+      const d = await res.json();
+      if (d.ok) setThread(d.messages as Msg[]);
+      else setError(d.error || 'تعذر فتح المحادثة');
+    } finally {
+      setThreadLoading(false);
+    }
   }
 
   async function sendMessage() {
@@ -323,7 +335,7 @@ export default function MarketPage() {
       {threadId && (
         <Card>
           <h3>💬 محادثة: {threadTitle}</h3>
-          {thread.length === 0 ? <p className="muted">لا توجد رسائل بعد.</p> : thread.map((m) => (
+          {threadLoading ? <p className="muted">جارٍ تحميل الرسائل…</p> : thread.length === 0 ? <p className="muted">لا توجد رسائل بعد.</p> : thread.map((m) => (
             <p key={m.id}><b>{m.sender?.name ?? '—'}:</b> {m.body} <span className="muted">· {new Date(m.created_at).toLocaleString('ar')}</span></p>
           ))}
           <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -337,7 +349,7 @@ export default function MarketPage() {
       <Card>
         <h3>📣 إعلاناتي المموّلة</h3>
         <p className="muted">الإعلان يظهر فقط في تجارب مسافر واحد في دولة واحدة لمدة 30 يومًا، ويحصل المسافر على 60% فورًا (وضع تجريبي).</p>
-        {ads.length === 0 ? <p className="muted">لا توجد إعلانات بعد.</p> : ads.map((a) => (
+        {adsLoading ? <p className="muted">جارٍ تحميل الإعلانات…</p> : ads.length === 0 ? <p className="muted">لا توجد إعلانات بعد.</p> : ads.map((a) => (
           <p key={String(a.id)}>
             <b>{String((a as Record<string, unknown>).title ?? 'إعلان')}</b> · {String((a as Record<string, unknown>).country_code ?? '')} · {formatUsd(Number((a as Record<string, unknown>).price_cents ?? 0))} · {String((a as Record<string, unknown>).status ?? '')} · ينتهي {new Date(String((a as Record<string, unknown>).expires_at ?? '')).toLocaleDateString('ar')} · {String((a as Record<string, unknown>).side) === 'buyer' ? 'اشتريتُه' : 'في تجاربي'}
           </p>

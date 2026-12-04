@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 import { getServerClient } from '@/lib/supabase';
 import { getSessionUser } from '@/lib/auth';
 import type { CountryRow, ExperienceRow, PlaceRow, PhraseRow } from '@/lib/types';
+import { countryAppsFor } from '@/lib/countryApps';
 
 // GET /api/countries/[code] — getcountry (default)
 //   ?section=extras  → getcountryextras (seeded facts + static "my apps" list)
@@ -32,8 +33,8 @@ export async function GET(req: Request, { params }: { params: { code: string } }
       });
     }
     if (section === 'phrases') {
-      const phrases = await getCountryPhrases(db, c);
-      return Response.json({ ok: true, phrases, language: c.languages?.[0] ?? null });
+      const { phrases, language } = await getCountryPhrases(db, c);
+      return Response.json({ ok: true, phrases, language });
     }
 
     // getcountry: country + experiences with filters
@@ -80,8 +81,8 @@ export async function GET(req: Request, { params }: { params: { code: string } }
   }
 }
 
-// Seeded facts straight from the countries row + a static list of useful
-// travel apps for the country (labelled static — not a live lookup).
+// Seeded facts straight from the countries row + a curated per-country
+// list of useful travel apps (labelled curated — not a live lookup).
 function buildExtras(c: CountryRow) {
   return {
     facts: {
@@ -98,25 +99,55 @@ function buildExtras(c: CountryRow) {
       lat: c.lat,
       lng: c.lng,
     },
-    apps: [
-      { name: 'Google Maps', purpose_ar: 'خرائط وملاحة وتنقّل', url: 'https://maps.google.com' },
-      { name: 'Google Translate', purpose_ar: 'ترجمة فورية وكاميرا', url: 'https://translate.google.com' },
-      { name: 'XE Currency', purpose_ar: 'أسعار العملات', url: 'https://www.xe.com' },
-      { name: 'Booking.com', purpose_ar: 'حجز فنادق', url: 'https://www.booking.com' },
-      { name: 'Tripadvisor', purpose_ar: 'تقييمات أماكن ومطاعم', url: 'https://www.tripadvisor.com' },
-    ],
-    appsNote: 'قائمة تطبيقات ثابتة — ليست نتائج بحث حية',
+    apps: countryAppsFor(c.code, c.region),
+    appsNote: 'قائمة تطبيقات مختارة حسب الدولة — ليست نتائج بحث حية',
   };
 }
 
-async function getCountryPhrases(db: ReturnType<typeof getServerClient>, c: CountryRow): Promise<PhraseRow[]> {
-  const langs = (c.languages ?? []).map((l) => String(l).trim()).filter(Boolean);
-  // languages may be stored as names (e.g. "العربية") or codes (e.g. "ar").
-  // Try exact matches first, then fall back to the top-voted phrases overall.
-  for (const lang of langs) {
-    const { data } = await db.from('phrases').select('*').eq('language', lang).order('votes', { ascending: false }).limit(20);
-    if (data && data.length > 0) return data as PhraseRow[];
+// countries.languages stores Arabic language NAMES (e.g. 'العربية') while
+// phrases.language stores ISO codes ('ar'). The old code compared them
+// directly, matched nothing, and always fell back to the global top-voted
+// phrases — so /country/EG showed generic Yes/No/Oui/Hello phrases.
+// Normalise every stored language to its ISO code first, then return that
+// country's own-language phrases; only fall back to the global top phrases
+// when the country has none.
+const LANGUAGE_NAME_TO_CODE: Record<string, string> = {
+  'العربية': 'ar', arabic: 'ar', 'الإنجليزية': 'en', english: 'en',
+  'الفرنسية': 'fr', french: 'fr', 'الإسبانية': 'es', spanish: 'es',
+  'التركية': 'tr', turkish: 'tr', 'اليونانية': 'el', greek: 'el',
+  'اليابانية': 'ja', japanese: 'ja', 'الصينية': 'zh', chinese: 'zh',
+  'الكورية': 'ko', korean: 'ko', 'الألمانية': 'de', german: 'de',
+  'الإيطالية': 'it', italian: 'it', 'البرتغالية': 'pt', portuguese: 'pt',
+  'الروسية': 'ru', russian: 'ru', 'الهندية': 'hi', hindi: 'hi',
+  'الأردية': 'ur', urdu: 'ur', 'الفارسية': 'fa', persian: 'fa',
+  'الهولندية': 'nl', dutch: 'nl', 'السويدية': 'sv', swedish: 'sv',
+  'النرويجية': 'no', norwegian: 'no', 'الدنماركية': 'da', danish: 'da',
+  'الفنلندية': 'fi', finnish: 'fi', 'البولندية': 'pl', polish: 'pl',
+  'التشيكية': 'cs', czech: 'cs', 'الهنغارية': 'hu', hungarian: 'hu',
+  'الرومانية': 'ro', romanian: 'ro', 'الأوكرانية': 'uk', ukrainian: 'uk',
+  'العبرية': 'he', hebrew: 'he', 'التايلاندية': 'th', thai: 'th',
+  'الفيتنامية': 'vi', vietnamese: 'vi', 'الإندونيسية': 'id', indonesian: 'id',
+  'الملايوية': 'ms', malay: 'ms', 'السواحلية': 'sw', swahili: 'sw',
+  'الأمهرية': 'am', amharic: 'am', 'النيبالية': 'ne', nepali: 'ne',
+  'البنغالية': 'bn', bengali: 'bn',
+};
+
+function languageToCode(lang: string): string | null {
+  const raw = String(lang ?? '').trim();
+  if (!raw) return null;
+  if (/^[a-z]{2,3}$/.test(raw.toLowerCase())) return raw.toLowerCase();
+  return LANGUAGE_NAME_TO_CODE[raw] ?? LANGUAGE_NAME_TO_CODE[raw.toLowerCase()] ?? null;
+}
+
+async function getCountryPhrases(db: ReturnType<typeof getServerClient>, c: CountryRow): Promise<{ phrases: PhraseRow[]; language: string | null }> {
+  const codes = Array.from(
+    new Set((c.languages ?? []).map(languageToCode).filter((x): x is string => Boolean(x))),
+  );
+  // The country's own language(s) first, in the order stored on the row.
+  for (const code of codes) {
+    const { data } = await db.from('phrases').select('*').eq('language', code).order('votes', { ascending: false }).limit(20);
+    if (data && data.length > 0) return { phrases: data as PhraseRow[], language: code };
   }
   const { data } = await db.from('phrases').select('*').order('votes', { ascending: false }).limit(20);
-  return (data ?? []) as PhraseRow[];
+  return { phrases: (data ?? []) as PhraseRow[], language: null };
 }

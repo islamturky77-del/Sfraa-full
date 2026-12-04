@@ -1,26 +1,20 @@
 import Link from 'next/link';
-import { headers } from 'next/headers';
-import dynamic from 'next/dynamic';
+import dynamicImport from 'next/dynamic';
 import { Shell, Card } from '@/components/ui';
 import { coverFor } from '@/lib/images';
+import { getCatalogData } from '@/lib/catalog';
 import type { LitCountry } from '@/components/Globe';
 
-const Globe = dynamic(() => import('@/components/Globe'), { ssr: false });
+// Fresh data on every request, like the old no-store self-fetch — but read
+// directly from the database (src/lib/catalog.ts) instead of an HTTP hop
+// to our own /api/catalog route.
+export const dynamic = 'force-dynamic';
+
+const Globe = dynamicImport(() => import('@/components/Globe'), { ssr: false });
 
 async function getCatalog() {
   try {
-    // Build the base URL from the incoming request (works on Vercel and
-    // locally). NEXT_PUBLIC_SITE_URL is an optional explicit override.
-    // A relative fetch is not possible from a Server Component, so the
-    // host must come from the request headers.
-    const h = headers();
-    const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
-    const proto = h.get('x-forwarded-proto') ?? 'http';
-    const base = process.env.NEXT_PUBLIC_SITE_URL || `${proto}://${host}`;
-    const res = await fetch(`${base}/api/catalog`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data.ok ? data : null;
+    return await getCatalogData();
   } catch {
     return null;
   }

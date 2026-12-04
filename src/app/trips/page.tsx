@@ -178,29 +178,19 @@ export default function TripsPage() {
           {trips.map((t) => {
             const mine = myBookings.filter((b) => b.trip_id === t.id && b.status === 'active');
             const takenPct = t.seats_total > 0 ? Math.round((t.seats_taken / t.seats_total) * 100) : 0;
+            // Real Santorini photo when the trip has no poster (seed poster_url is NULL).
+            const poster = t.poster_url ?? 'https://sfraa-full-islamturky.vercel.app/api/img/santorini.jpg';
             return (
               <article key={t.id} className={styles.tripCard}>
-                {t.poster_url ? (
-                  <div className={styles.poster} style={{ backgroundImage: `url(${t.poster_url})` }}>
-                    <span className={styles.posterShade} />
-                    <span className={styles.posterBrand}>✦ sfraa سفرة</span>
-                    <span className={styles.statusBadge}>{t.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>
-                    <div className={styles.posterTitle}>
-                      <b>{t.title}</b>
-                      <span>📍 {t.destination}</span>
-                    </div>
+                <div className={styles.poster} style={{ backgroundImage: `url(${poster})` }}>
+                  <span className={styles.posterShade} />
+                  <span className={styles.posterBrand}>✦ sfraa سفرة</span>
+                  <span className={styles.statusBadge}>{t.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>
+                  <div className={styles.posterTitle}>
+                    <b>{t.title}</b>
+                    <span>📍 {t.destination}</span>
                   </div>
-                ) : (
-                  <div className={styles.posterFallback}>
-                    <span className={styles.posterBrand}>✦ sfraa سفرة</span>
-                    <span className={styles.statusBadge}>{t.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>
-                    <span aria-hidden>✈️</span>
-                    <div className={styles.posterTitle}>
-                      <b>{t.title}</b>
-                      <span>📍 {t.destination}</span>
-                    </div>
-                  </div>
-                )}
+                </div>
                 <div className={styles.body}>
                 <div className={styles.facts}>
                   <div className={styles.fact}>📅 من<b>{t.start_date}</b></div>

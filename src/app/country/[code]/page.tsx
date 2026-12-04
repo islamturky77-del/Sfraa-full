@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
-import { coverFor } from '@/lib/images';
+import { coverFor, experienceCoverFor } from '@/lib/images';
+import { placePhotoFor } from '@/lib/placePhotos';
+import { appStyleFor } from '@/lib/countryApps';
+import { speakPhraseText, noSpeechMessage } from '@/lib/speak';
 import styles from './country.module.css';
 
 type Exp = { id: string; title: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null; users?: { name: string } | null };
@@ -13,9 +16,11 @@ export default function CountryPage() {
   const params = useParams();
   const code = String(params.code ?? '').toUpperCase();
   const [data, setData] = useState<{ country: { name_ar: string; name_en: string; capital_ar: string | null; currency: string | null; population: number | null; languages: string[]; region: string | null }; experiences: Exp[]; extras: { facts: Record<string, unknown>; apps: { name: string; purpose_ar: string; url: string }[] }; following: boolean; followersCount: number } | null>(null);
-  const [places, setPlaces] = useState<{ name: string; category: string; rating: number | null }[] | null>(null);
+  const [places, setPlaces] = useState<{ name: string; name_en: string | null; category: string; rating: number | null }[] | null>(null);
   const [placesNote, setPlacesNote] = useState('');
-  const [phrases, setPhrases] = useState<{ phrase: string; meaning_ar: string | null; votes: number }[]>([]);
+  const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
+  const [phrases, setPhrases] = useState<{ phrase: string; language: string | null; meaning_ar: string | null; votes: number }[]>([]);
+  const [phrasesLoading, setPhrasesLoading] = useState(true);
   const [err, setErr] = useState('');
   const [tripType, setTripType] = useState('');
   const [budget, setBudget] = useState('');
@@ -26,6 +31,8 @@ export default function CountryPage() {
   const [placeSort, setPlaceSort] = useState<'rating' | 'name'>('rating');
 
   const load = () => {
+    setPhrasesLoading(true);
+    setImgFailed({});
     const qs = new URLSearchParams();
     if (tripType) qs.set('trip_type', tripType);
     if (budget) qs.set('budget', budget);
@@ -42,7 +49,8 @@ export default function CountryPage() {
     fetch(`/api/countries/${code}?section=phrases`)
       .then((r) => r.json())
       .then((d) => { if (d.ok) setPhrases(d.phrases ?? []); })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setPhrasesLoading(false));
   };
   useEffect(load, [code, tripType, budget, season, sort]);
 
@@ -119,7 +127,9 @@ export default function CountryPage() {
       <Card>
         <h3 className={styles.sectionTitle}>🗺️ أماكن مشهورة</h3>
         {placesNote && <p className="muted">{placesNote}</p>}
-        {places && places.length > 0 ? (
+        {places === null ? (
+          <p className="muted">جارٍ تحميل الأماكن…</p>
+        ) : places.length > 0 ? (
           <>
             <div className={styles.placesToolbar}>
               <input
@@ -154,22 +164,34 @@ export default function CountryPage() {
             </div>
             {visiblePlaces.length > 0 ? (
               <div className={styles.placesGrid}>
-                {visiblePlaces.map((p, i) => (
-                  <article key={i} className={styles.placeCard}>
-                    <div className={styles.placeImgWrap}>
-                      {heroImg ? (
-                        <img src={heroImg} alt={p.name} className={styles.placeImg} loading="lazy" />
-                      ) : (
-                        <div className={styles.placeImgFallback} aria-hidden="true">📍</div>
-                      )}
-                      <span className={styles.placeCat}>{p.category}</span>
-                    </div>
-                    <div className={styles.placeBody}>
-                      <b className={styles.placeName}>{p.name}</b>
-                      {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
-                    </div>
-                  </article>
-                ))}
+                {visiblePlaces.map((p, i) => {
+                  // A real, distinct <img> per place (Wikimedia, verified 200);
+                  // hero image only as last resort when a place has no mapping.
+                  const photo = placePhotoFor(p.name_en) ?? heroImg;
+                  const failed = Boolean(imgFailed[p.name_en ?? p.name]);
+                  return (
+                    <article key={i} className={styles.placeCard}>
+                      <div className={styles.placeImgWrap}>
+                        {photo && !failed ? (
+                          <img
+                            src={photo}
+                            alt={p.name}
+                            className={styles.placeImg}
+                            loading="lazy"
+                            onError={() => setImgFailed((f) => ({ ...f, [p.name_en ?? p.name]: true }))}
+                          />
+                        ) : (
+                          <div className={styles.placeImgError} role="alert">⚠️ تعذّر تحميل صورة هذا المكان</div>
+                        )}
+                        <span className={styles.placeCat}>{p.category}</span>
+                      </div>
+                      <div className={styles.placeBody}>
+                        <b className={styles.placeName}>{p.name}</b>
+                        {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <p className="muted">لا توجد أماكن مطابقة لبحثك.</p>
@@ -179,13 +201,29 @@ export default function CountryPage() {
       </Card>
 
       {/* ===== Phrases ===== */}
-      {phrases.length > 0 && (
+      {phrasesLoading ? (
+        <section>
+          <h3 className={styles.sectionTitle}>💬 عبارات المسافر</h3>
+          <p className="muted">جارٍ تحميل العبارات…</p>
+        </section>
+      ) : phrases.length > 0 && (
         <section>
           <h3 className={styles.sectionTitle}>💬 عبارات المسافر</h3>
           <div className={styles.phrasesStrip}>
             {phrases.slice(0, 8).map((p, i) => (
               <article key={i} className={styles.phraseCard}>
-                <b className={styles.phraseText}>{p.phrase}</b>
+                <div className={styles.phraseRow}>
+                  <b className={styles.phraseText}>{p.phrase}</b>
+                  <button
+                    type="button"
+                    className={styles.speakBtn}
+                    aria-label="استمع للنطق"
+                    title="استمع للنطق"
+                    onClick={() => {
+                      if (!speakPhraseText(p.phrase, p.language ?? 'en')) setErr(noSpeechMessage('ar'));
+                    }}
+                  >🔊</button>
+                </div>
                 {p.meaning_ar ? <span className={styles.phraseMeaning}>{p.meaning_ar}</span> : null}
                 <span className={styles.votes}>👍 {p.votes}</span>
               </article>
@@ -197,19 +235,22 @@ export default function CountryPage() {
       {/* ===== Apps ===== */}
       <Card>
         <h3 className={styles.sectionTitle}>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
-        <p className="muted">قائمة ثابتة — ليست نتائج بحث حية</p>
+        <p className="muted">قائمة مختارة حسب الدولة — ليست نتائج بحث حية</p>
         {(data.extras?.apps ?? []).length > 0 ? (
           <div className={styles.appsGrid}>
-            {(data.extras?.apps ?? []).map((a) => (
-              <article key={a.name} className={styles.appCard}>
-                <span className={styles.appIcon} aria-hidden="true">{a.name.trim().charAt(0)}</span>
-                <div className={styles.appInfo}>
-                  <b className={styles.appName}>{a.name}</b>
-                  <span className={styles.appPurpose}>{a.purpose_ar}</span>
-                </div>
-                <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
-              </article>
-            ))}
+            {(data.extras?.apps ?? []).map((a) => {
+              const st = appStyleFor(a.name);
+              return (
+                <article key={a.name} className={styles.appCard}>
+                  <span className={styles.appIcon} style={{ background: st.bg }} aria-hidden="true">{st.glyph}</span>
+                  <div className={styles.appInfo}>
+                    <b className={styles.appName}>{a.name}</b>
+                    <span className={styles.appPurpose}>{a.purpose_ar}</span>
+                  </div>
+                  <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <p className="muted">لا توجد تطبيقات مسجلة لهذه الدولة بعد.</p>
@@ -239,7 +280,7 @@ export default function CountryPage() {
       </div>
       <div className="grid">
         {data.experiences.map((e) => {
-          const cover = coverFor(code, e.cover_image_url);
+          const cover = experienceCoverFor(e.id, code, e.cover_image_url);
           return (
             <article key={e.id} className={styles.expCard}>
               <Link href={`/experience/${e.id}`} className={styles.expImgLink}>

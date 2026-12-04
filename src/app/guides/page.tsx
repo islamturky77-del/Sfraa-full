@@ -252,7 +252,11 @@ export default function GuidesPage() {
                 <div>
                   <span className={styles.guideName}>{g.user?.name ?? 'مرشد'} {g.user?.is_verified ? <span className={styles.verified}>✓</span> : ''}</span>
                   <br />
-                  <span className={styles.rating}>⭐ {g.rating_count > 0 ? Number(g.rating_avg).toFixed(1) : 'جديد'} ({g.rating_count})</span>
+                  {g.rating_count > 0 ? (
+                    <span className={styles.rating}>⭐ {Number(g.rating_avg).toFixed(1)} ({g.rating_count} تقييم)</span>
+                  ) : (
+                    <span className={styles.rating}>🌱 مرشد جديد — بلا تقييمات بعد</span>
+                  )}
                 </div>
               </div>
               <p className={styles.meta}>{g.city} · {g.country_code} · مقيم منذ {g.years_residence} سنة · مجموعة حتى {g.max_group}</p>

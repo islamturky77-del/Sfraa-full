@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import { speakPhraseText, noSpeechMessage } from '@/lib/speak';
 import styles from './phrases.module.css';
 
 interface Phrase {
@@ -24,6 +25,10 @@ export default function PhrasesPage() {
   const [category, setCategory] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+  // True once the first load succeeded. Until then, no count may render —
+  // the initial empty arrays would otherwise show as "0 عبارة" / empty
+  // chips while the fetch is still in flight.
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ phrase: '', language: '', pronunciation_ar: '', meaning_ar: '', meaning_en: '', category: '' });
 
@@ -38,6 +43,7 @@ export default function PhrasesPage() {
       setLanguages(d.languages);
       setCategories(d.categories);
       setPhrases(d.phrases);
+      setHasLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'خطأ غير متوقع');
     } finally {
@@ -48,6 +54,16 @@ export default function PhrasesPage() {
   useEffect(() => {
     load(language, category);
   }, [load, language, category]);
+
+  // Audio pronunciation (original app feature): speak the phrase with the
+  // correct TTS locale for its language. Returns false when the browser
+  // has no speech support — show the graceful message instead of failing
+  // silently.
+  function speak(p: Phrase) {
+    if (!speakPhraseText(p.phrase, p.language, 'ar')) {
+      setError(noSpeechMessage('ar'));
+    }
+  }
 
   async function vote(phraseId: string) {
     try {
@@ -105,11 +121,20 @@ export default function PhrasesPage() {
         <button className={`${styles.chip} ${language === '' ? styles.chipOn : ''}`} onClick={() => setLanguage('')}>
           ✨ كل اللغات
         </button>
-        {languages.map((l) => (
-          <button key={l.language} className={`${styles.chip} ${language === l.language ? styles.chipOn : ''}`} onClick={() => setLanguage(l.language)}>
-            {l.language} <span className={styles.count}>({l.count})</span>
-          </button>
-        ))}
+        {loading && !hasLoaded ? (
+          <>
+            <span className={styles.skeletonChip} aria-hidden />
+            <span className={styles.skeletonChip} aria-hidden />
+            <span className={styles.skeletonChip} aria-hidden />
+            <span className={styles.skeletonChip} aria-hidden />
+          </>
+        ) : (
+          languages.map((l) => (
+            <button key={l.language} className={`${styles.chip} ${language === l.language ? styles.chipOn : ''}`} onClick={() => setLanguage(l.language)}>
+              {l.language} <span className={styles.count}>({l.count})</span>
+            </button>
+          ))
+        )}
       </div>
 
       <div className={styles.search}>
@@ -120,35 +145,60 @@ export default function PhrasesPage() {
         <button className={`${styles.chip} ${category === '' ? styles.chipOn : ''}`} onClick={() => setCategory('')}>
           الكل
         </button>
-        {categories.map((c) => (
-          <button key={c} className={`${styles.chip} ${category === c ? styles.chipOn : ''}`} onClick={() => setCategory(c)}>
-            {c}
-          </button>
-        ))}
+        {loading && !hasLoaded ? (
+          <>
+            <span className={styles.skeletonChip} aria-hidden />
+            <span className={styles.skeletonChip} aria-hidden />
+            <span className={styles.skeletonChip} aria-hidden />
+          </>
+        ) : (
+          categories.map((c) => (
+            <button key={c} className={`${styles.chip} ${category === c ? styles.chipOn : ''}`} onClick={() => setCategory(c)}>
+              {c}
+            </button>
+          ))
+        )}
       </div>
 
-      <p className={styles.stats}>
-        المكتبة فيها <b>{phrases.length} عبارة</b>
-        {languages.length > 0 && (
-          <>
-            {' '}بـ <b>{languages.length} لغة</b>
-          </>
-        )}
-        {language && (
-          <>
-            {' '}— بتشوف <b>{language}</b>
-          </>
-        )}
-        {needle && (
-          <>
-            {' '}— <b>{visible.length}</b> مطابقة لبحثك
-          </>
-        )}
-        ، والأعلى تصويتًا تطلع الأولى دايمًا.
-      </p>
+      {!hasLoaded ? (
+        loading ? <p className={styles.stats}>جارٍ تحميل العبارات…</p> : null
+      ) : (
+        <p className={styles.stats}>
+          المكتبة فيها <b>{phrases.length} عبارة</b>
+          {languages.length > 0 && (
+            <>
+              {' '}بـ <b>{languages.length} لغة</b>
+            </>
+          )}
+          {language && (
+            <>
+              {' '}— بتشوف <b>{language}</b>
+            </>
+          )}
+          {needle && (
+            <>
+              {' '}— <b>{visible.length}</b> مطابقة لبحثك
+            </>
+          )}
+          ، والأعلى تصويتًا تطلع الأولى دايمًا.
+        </p>
+      )}
 
-      {loading ? (
-        <p className={styles.loading}>جارٍ التحميل…</p>
+      {loading && !hasLoaded ? (
+        <div className={styles.grid} aria-hidden>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className={`${styles.phcard} ${styles.skeletonCard}`}>
+              <div className={styles.skeletonLine} style={{ width: '40%' }} />
+              <div className={styles.skeletonLine} style={{ width: '85%' }} />
+              <div className={styles.skeletonLine} style={{ width: '60%' }} />
+              <div className={styles.skeletonLine} style={{ width: '30%' }} />
+            </div>
+          ))}
+        </div>
+      ) : !hasLoaded ? (
+        // First load failed: the ErrorBox above already explains it — do
+        // not show a "no phrases" empty state as if it were real data.
+        null
       ) : visible.length === 0 ? (
         <div className={styles.empty}>
           <span className={styles.icon}>🗣️</span>
@@ -181,6 +231,9 @@ export default function PhrasesPage() {
               <div className={styles.foot}>
                 <button className={`${styles.vote} ${p.my_voted ? styles.voted : ''}`} onClick={() => vote(p.id)} aria-label="صوّت للعبارة">
                   ▲ {p.votes} {p.my_voted ? 'صوّتّ' : 'صوّت'}
+                </button>
+                <button className={styles.speak} onClick={() => speak(p)} aria-label="اسمع نطق العبارة" title="اسمع النطق">
+                  🔊 اسمع
                 </button>
               </div>
             </article>

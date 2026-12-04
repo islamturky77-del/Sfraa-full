@@ -204,6 +204,22 @@
   color: #231a02;
 }
 
+.speak {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  min-height: 38px;
+}
+
+.speak:hover {
+  border-color: var(--gold);
+  color: #92400e;
+}
+
 .empty {
   border: 1.5px dashed var(--gold);
   background: linear-gradient(165deg, #fef3c7, #fff 65%);
@@ -232,6 +248,40 @@
   text-align: center;
   padding: 2rem 0;
   color: var(--muted);
+}
+
+/* Loading skeletons — shown instead of any "0" count while the first load
+   is in flight, so empty arrays are never presented as real results. */
+.skeletonChip {
+  border-radius: 999px;
+  min-height: 40px;
+  min-width: 84px;
+  background: linear-gradient(90deg, #ede9fe, #f5f3ff 50%, #ede9fe);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+  border: 1px solid var(--border);
+}
+
+.skeletonCard {
+  min-height: 150px;
+  gap: 0.6rem;
+}
+
+.skeletonLine {
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ede9fe, #f5f3ff 50%, #ede9fe);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .formGrid {
