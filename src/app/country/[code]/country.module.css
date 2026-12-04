@@ -740,6 +740,14 @@
   border-color: var(--purple);
   box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35), 0 0 0 2px var(--gold);
 }
+/* .tabBtn:hover is more specific than .tabActive, so without this the active
+   tab turned pale gold-cream on hover while keeping white text (unreadable).
+   The active tab must stay dark on hover, like its resting state. */
+.tabActive:hover {
+  background: linear-gradient(135deg, var(--purple-dark), #4c1d95);
+  color: #fff;
+  border-color: var(--purple-dark);
+}
 .tabCount {
   display: inline-flex;
   align-items: center;
@@ -755,6 +763,9 @@
   line-height: 1;
 }
 .tabPanel {
+  /* Leave room for the sticky tab bar when a panel is scrolled into view
+     (deep links, anchor jumps) so its heading never hides under the bar. */
+  scroll-margin-top: 5.5rem;
   animation: tabFade 0.25s ease;
 }
 @keyframes tabFade {

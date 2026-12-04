@@ -48,6 +48,20 @@ const TAB_META: { id: TabId; icon: string; label: string }[] = [
   { id: 'emergency', icon: '🚨', label: 'دليل الطوارئ' },
 ];
 
+// Arabic-aware search normalisation: أ/إ/آ → ا, ة → ه, ى → ي, strip
+// diacritics, and strip a leading "ال" from every word — so "الأهرامات",
+// "اهرامات" and "أهرامات" all match "أهرامات الجيزة".
+const normalizeAr = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[ً-ٰٟ]/g, '')
+    .split(/\s+/)
+    .map((w) => (w.startsWith('ال') && w.length > 3 ? w.slice(2) : w))
+    .join(' ');
+
 export default function CountryPage() {
   const params = useParams();
   const code = String(params.code ?? '').toUpperCase();
@@ -75,21 +89,61 @@ export default function CountryPage() {
   const tabBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Deep-link / back-button support: read the hash on mount and on hashchange.
+  // The initial hash is remembered so we can scroll to the tab bar once the
+  // data has rendered (the bar does not exist while loading).
+  const initialHashTabRef = useRef<TabId | null>(null);
   useEffect(() => {
     const fromHash = () => {
       const h = window.location.hash.replace(/^#/, '');
       const found = (Object.keys(TAB_HASH) as TabId[]).find((id) => TAB_HASH[id] === h);
-      if (found) setTab(found);
+      if (found) {
+        setTab(found);
+        // Back/forward navigation: bring the panel top into view.
+        requestAnimationFrame(() => {
+          tabBarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     };
-    fromHash();
+    const h = window.location.hash.replace(/^#/, '');
+    const found = (Object.keys(TAB_HASH) as TabId[]).find((id) => TAB_HASH[id] === h);
+    if (found) {
+      initialHashTabRef.current = found;
+      setTab(found);
+    }
     window.addEventListener('hashchange', fromHash);
     return () => window.removeEventListener('hashchange', fromHash);
   }, []);
 
-  // Keep the active tab button visible inside the horizontally scrolling bar.
+  // Once the country data has rendered, a deep link must land at the top of
+  // the active panel (just below the sticky tab bar) — not wherever the page
+  // happened to be while content was still loading.
   useEffect(() => {
-    tabBtnRefs.current[tab]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  }, [tab]);
+    if (!data) return;
+    const target = initialHashTabRef.current;
+    initialHashTabRef.current = null;
+    if (!target) return;
+    if (target === 'overview') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    // Instant: this is the landing position, not a user-initiated move.
+    tabBarRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }, [data]);
+
+  // Keep the active tab button visible inside the horizontally scrolling bar.
+  // Horizontal-only: this must never scroll the page itself — a deep link
+  // used to land mid-panel because the bar sits below the hero and
+  // block:'nearest' dragged the whole page. It only runs while the button is
+  // fully on screen (after the landing scroll above, or after a click), so
+  // the vertical part can never move the page.
+  useEffect(() => {
+    const btn = tabBtnRefs.current[tab];
+    if (!btn) return;
+    const b = btn.getBoundingClientRect();
+    if (b.top >= 0 && b.bottom <= window.innerHeight) {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [tab, data]);
 
   const selectTab = (id: TabId) => {
     setTab(id);
@@ -156,9 +210,9 @@ export default function CountryPage() {
   const visiblePlaces = useMemo(() => {
     const list = (places ?? []).filter((p) => {
       if (placeCat && p.category !== placeCat) return false;
-      const q = placeQuery.trim().toLowerCase();
+      const q = normalizeAr(placeQuery.trim());
       if (q) {
-        const hay = `${p.nameAr} ${p.nameEn} ${p.cityAr} ${p.cityEn}`.toLowerCase();
+        const hay = normalizeAr(`${p.nameAr} ${p.nameEn} ${p.cityAr} ${p.cityEn}`);
         if (!hay.includes(q)) return false;
       }
       return true;
