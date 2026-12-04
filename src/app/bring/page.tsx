@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { formatUsd } from '@/lib/money';
+import { coverFor } from '@/lib/images';
+import styles from './bring.module.css';
 
 interface Trip {
   id: string; traveler_id: string; country_code: string; depart_date: string;
@@ -126,8 +128,10 @@ export default function BringPage() {
 
   return (
     <Shell>
-      <h1>🎒 جبلي معاك</h1>
-      <p className="muted">مسافر رايح بلد؟ اطلب منه يجيب لك حاجة — عمولة المسافر 10%، وكل المدفوعات في وضع تجريبي.</p>
+      <div className={styles.hero}>
+        <h1>🎒 جبلي معاك</h1>
+        <p>مسافر رايح بلد؟ اطلب منه يجيب لك حاجة — عمولة المسافر 10%، وكل المدفوعات في وضع تجريبي.</p>
+      </div>
       <ErrorBox msg={error} />
       {notice && <div className="notice">{notice}</div>}
 
@@ -135,30 +139,39 @@ export default function BringPage() {
         <Card>
           <h3>✈️ أعلن عن رحلتك</h3>
           <form onSubmit={announceTrip}>
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <input required maxLength={2} placeholder="رمز الدولة (مثال: JP)" value={tripForm.country_code} onChange={(e) => setTripForm({ ...tripForm, country_code: e.target.value.toUpperCase() })} style={{ maxWidth: 180 }} />
-              <input required type="date" value={tripForm.depart_date} onChange={(e) => setTripForm({ ...tripForm, depart_date: e.target.value })} style={{ maxWidth: 200 }} />
-              <input type="date" value={tripForm.return_date} onChange={(e) => setTripForm({ ...tripForm, return_date: e.target.value })} style={{ maxWidth: 200 }} />
-              <button className="btn" type="submit">أعلن عن الرحلة</button>
+            <div className={styles.announceRow}>
+              <input required maxLength={2} placeholder="رمز الدولة (مثال: JP)" value={tripForm.country_code} onChange={(e) => setTripForm({ ...tripForm, country_code: e.target.value.toUpperCase() })} />
+              <input required type="date" value={tripForm.depart_date} onChange={(e) => setTripForm({ ...tripForm, depart_date: e.target.value })} />
+              <input type="date" value={tripForm.return_date} onChange={(e) => setTripForm({ ...tripForm, return_date: e.target.value })} />
+              <button className="btn btn-gold" type="submit">أعلن عن الرحلة</button>
             </div>
           </form>
         </Card>
       )}
 
-      <h2>رحلات معلنة</h2>
+      <h2 className={styles.sectionTitle}>رحلات معلنة</h2>
       {loading ? <p className="muted">جارٍ التحميل…</p> : trips.length === 0 ? (
         <p className="muted">لا توجد رحلات معلنة بعد.</p>
       ) : (
-        <div className="grid">
-          {trips.map((t) => (
-            <Card key={t.id}>
-              <h3>🌍 {t.country_code} {t.status === 'open' ? <span className="badge">مفتوحة</span> : <span className="badge">مغلقة</span>}</h3>
-              <p className="muted">المسافر: {t.traveler?.name ?? '—'} {t.traveler_rating !== null ? `· ⭐ ${t.traveler_rating}` : '· بدون تقييمات بعد'}</p>
+        <div className={styles.tripGrid}>
+          {trips.map((t) => {
+            const banner = coverFor(t.country_code, null);
+            return (
+            <article key={t.id} className={styles.tripCard}>
+              <div className={banner ? styles.tripBanner : styles.tripBannerFallback} style={banner ? { backgroundImage: `url(${banner})` } : undefined}>
+                <span className={styles.tripBannerShade} />
+                <span className={styles.tripCountry}>🌍 {t.country_code} <small>{t.status === 'open' ? '· مفتوحة' : '· مغلقة'}</small></span>
+              </div>
+              <div className={styles.tripBody}>
+              <p className={styles.travelerRow}>
+                <span className={styles.travelerAvatar} aria-hidden>{(t.traveler?.name ?? '؟')[0]}</span>
+                المسافر: {t.traveler?.name ?? '—'} {t.traveler_rating !== null ? `· ⭐ ${t.traveler_rating}` : '· بدون تقييمات بعد'}
+              </p>
               <p>السفر: {t.depart_date}{t.return_date ? ` — العودة: ${t.return_date}` : ''}</p>
-              <p className="muted">طلبات مفتوحة: {t.open_requests}</p>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <p className="muted">طلبات مفتوحة: <b>{t.open_requests}</b></p>
+              <div className={styles.tripActions}>
                 {me && !t.is_mine && t.status === 'open' && (
-                  <button className="btn" onClick={() => setReqTripId(reqTripId === t.id ? null : t.id)}>🛍️ اطلب شيئًا</button>
+                  <button className="btn btn-gold" onClick={() => setReqTripId(reqTripId === t.id ? null : t.id)}>🛍️ اطلب شيئًا</button>
                 )}
                 {me && t.is_mine && t.status === 'open' && (
                   <button className="btn btn-ghost" onClick={() => closeTrip(t.id)}>إغلاق الرحلة</button>
@@ -179,24 +192,42 @@ export default function BringPage() {
                   <div style={{ marginTop: '0.75rem' }}><button className="btn" type="submit">إرسال الطلب</button></div>
                 </form>
               )}
-            </Card>
-          ))}
+              </div>
+            </article>
+            );
+          })}
         </div>
       )}
 
       {me && (
         <>
-          <h2>📦 طلباتي</h2>
-          {requests.length === 0 ? <p className="muted">لا توجد طلبات بعد — اطلب شيئًا من رحلة معلنة أعلاه.</p> : requests.map((r) => (
-            <Card key={r.id}>
-              <h3>{r.item_name} — <span className="badge badge-purple">{STATUS_AR[r.status] ?? r.status}</span></h3>
-              <p className="muted">
-                {r.side === 'requester' ? `المسافر: ${r.other_user?.name ?? '—'}` : `الطالب: ${r.other_user?.name ?? '—'}`} · الدولة: {r.trip?.country_code ?? '—'} · الميزانية القصوى: {formatUsd(r.max_budget_cents)}
-                {r.agreed_price_cents !== null && ` · السعر المتفق عليه (شامل عمولة 10%): ${formatUsd(r.agreed_price_cents)}`}
+          <h2 className={styles.sectionTitle}>📦 طلباتي</h2>
+          {requests.length === 0 ? <p className="muted">لا توجد طلبات بعد — اطلب شيئًا من رحلة معلنة أعلاه.</p> : <div className={styles.reqList}>{requests.map((r) => {
+            const thumb = coverFor(r.trip?.country_code, r.photo_url);
+            return (
+            <article key={r.id} className={styles.reqCard}>
+              <div className={styles.reqHead}>
+                {thumb ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={thumb} alt={r.item_name} className={styles.reqThumb} />
+                ) : (
+                  <span className={styles.reqThumbFallback} aria-hidden>🎁</span>
+                )}
+                <div>
+                  <h3 className={styles.reqTitle}>{r.item_name}</h3>
+                  <span className="badge badge-purple">{STATUS_AR[r.status] ?? r.status}</span>
+                </div>
+              </div>
+              <p className={styles.reqMeta}>
+                {r.side === 'requester' ? `المسافر: ${r.other_user?.name ?? '—'}` : `الطالب: ${r.other_user?.name ?? '—'}`} · الدولة: {r.trip?.country_code ?? '—'}
               </p>
-              {r.description && <p>{r.description}</p>}
+              <p className={styles.reqMoney}>
+                <span className={styles.moneyChip}>الميزانية القصوى: {formatUsd(r.max_budget_cents)}</span>
+                {r.agreed_price_cents !== null && <span className={styles.moneyChipPurple}>السعر المتفق عليه (شامل عمولة 10%): {formatUsd(r.agreed_price_cents)}</span>}
+              </p>
+              {r.description && <p className={styles.reqDesc}>{r.description}</p>}
               {r.purchase_photo_url && <p className="muted">📸 صورة الشراء: <a href={r.purchase_photo_url} target="_blank" rel="noreferrer">{r.purchase_photo_url}</a></p>}
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div className={styles.reqActions}>
                 {r.side === 'traveler' && r.status === 'pending' && (
                   <>
                     <button className="btn" onClick={() => setAcceptFor(acceptFor === r.id ? null : r.id)}>✅ قبول (حدّد السعر)</button>
@@ -233,8 +264,9 @@ export default function BringPage() {
                   <div style={{ marginTop: '0.5rem' }}><button className="btn" type="submit">تأكيد الشراء</button></div>
                 </form>
               )}
-            </Card>
-          ))}
+            </article>
+            );
+          })}</div>}
 
           {rateFor && (
             <Card>

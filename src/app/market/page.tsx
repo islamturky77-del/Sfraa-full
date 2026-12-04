@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { GIFTS, formatUsd } from '@/lib/money';
+import { coverFor } from '@/lib/images';
+import styles from './market.module.css';
 
 interface Seller { name: string; username: string; avatar_url: string | null }
 interface Souvenir {
@@ -162,20 +164,22 @@ export default function MarketPage() {
 
   return (
     <Shell>
-      <h1>🛍️ سوق الهدايا والتذكارات</h1>
-      <p className="muted">تذكارات أصلية من رحلات حقيقية — كل المدفوعات هنا في وضع تجريبي، وتُسجَّل في أرباح البائع فقط.</p>
+      <div className={styles.hero}>
+        <h1>🛍️ سوق الهدايا والتذكارات</h1>
+        <p>تذكارات أصلية من رحلات حقيقية — كل المدفوعات هنا في وضع تجريبي، وتُسجَّل في أرباح البائع فقط.</p>
+      </div>
       <ErrorBox msg={error} />
       {notice && <div className="notice">{notice}</div>}
 
       <Card>
         <h3>🔍 تصفية</h3>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <input placeholder="رمز الدولة (مثال: EG)" value={country} onChange={(e) => setCountry(e.target.value)} style={{ maxWidth: 180 }} />
-          <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ maxWidth: 180 }}>
+        <div className={styles.filterRow}>
+          <input placeholder="رمز الدولة (مثال: EG)" value={country} onChange={(e) => setCountry(e.target.value)} />
+          <select value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">كل الفئات</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <input placeholder="أقصى سعر ($)" type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} style={{ maxWidth: 160 }} />
+          <input placeholder="أقصى سعر ($)" type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
           <button className="btn" onClick={load}>بحث</button>
         </div>
       </Card>
@@ -210,26 +214,46 @@ export default function MarketPage() {
       {loading ? <p className="muted">جارٍ التحميل…</p> : items.length === 0 ? (
         <p className="muted">لا توجد تذكارات مطابقة — جرّب تصفية مختلفة.</p>
       ) : (
-        <div className="grid">
-          {items.map((s) => (
-            <Card key={s.id}>
-              {s.photo_url && <img src={s.photo_url} alt={s.title} style={{ width: '100%', borderRadius: '0.6rem', maxHeight: 180, objectFit: 'cover' }} />}
+        <div className={styles.itemGrid}>
+          {items.map((s) => {
+            const photo = coverFor(s.country_code, s.photo_url);
+            return (
+            <article key={s.id} className={styles.item}>
+              <div className={styles.photoWrap}>
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo} alt={s.title} />
+                ) : (
+                  <span className={styles.photoFallback} aria-hidden>🎁</span>
+                )}
+                {s.status === 'sold' && <span className={styles.soldTag}>مُباع</span>}
+                <span className={styles.priceTag}>{formatUsd(s.price_cents)}</span>
+              </div>
+              <div className={styles.body}>
               <h3>{s.title}</h3>
-              <p><span className="badge">{s.country_code}</span> {s.category && <span className="badge badge-purple">{s.category}</span>} {s.status === 'sold' ? <span className="badge">مُباع</span> : <span className="badge">متاح</span>}</p>
-              <p className="muted">{s.story || 'بدون قصة.'}</p>
-              {s.place_bought && <p className="muted">📍 اشتراه من: {s.place_bought}</p>}
-              <p><b style={{ color: '#6d28d9', fontSize: '1.2rem' }}>{formatUsd(s.price_cents)}</b></p>
-              <p className="muted">البائع: {s.seller?.name ?? '—'} (@{s.seller?.username ?? '—'})</p>
+              <p className={styles.badges}><span className="badge">{s.country_code}</span> {s.category && <span className="badge badge-purple">{s.category}</span>} {s.status === 'sold' ? <span className="badge">مُباع</span> : <span className="badge">متاح</span>}</p>
+              <p className={styles.story}>{s.story || 'بدون قصة.'}</p>
+              {s.place_bought && <p className={styles.place}>📍 اشتراه من: {s.place_bought}</p>}
+              <p className={styles.price}>{formatUsd(s.price_cents)}</p>
+              <p className={styles.seller}>
+                {s.seller?.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={s.seller.avatar_url} alt={s.seller?.name ?? ''} className={styles.sellerAvatar} />
+                ) : (
+                  <span className={styles.sellerInitial} aria-hidden>{(s.seller?.name ?? '؟')[0]}</span>
+                )}
+                البائع: {s.seller?.name ?? '—'} (@{s.seller?.username ?? '—'})
+              </p>
               <button className="btn btn-ghost" onClick={() => { loadRatings(s.seller_id); }}>⭐ تقييمات البائع</button>
               {ratings[s.seller_id] && (
-                <p className="muted">
+                <p className={styles.ratingLine}>
                   {ratings[s.seller_id].average !== null ? `متوسط التقييم: ${ratings[s.seller_id].average} ⭐ (${ratings[s.seller_id].count})` : 'لا توجد تقييمات بعد.'}
                 </p>
               )}
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+              <div className={styles.actions}>
                 {me && me.id !== s.seller_id && s.status === 'available' && (
                   <>
-                    <button className="btn" onClick={() => buy(s)}>🛒 شراء (تجريبي)</button>
+                    <button className="btn btn-gold" onClick={() => buy(s)}>🛒 شراء (تجريبي)</button>
                     <button className="btn btn-ghost" onClick={() => openThread(s)}>💬 مراسلة البائع</button>
                   </>
                 )}
@@ -249,8 +273,10 @@ export default function MarketPage() {
                   </button>
                 )}
               </div>
-            </Card>
-          ))}
+              </div>
+            </article>
+            );
+          })}
         </div>
       )}
 

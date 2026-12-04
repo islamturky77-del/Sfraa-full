@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor } from '@/lib/images';
+import s from './experience.module.css';
 
 type Comment = { id: string; parent_id: string | null; body: string; created_at: string; author: { name: string; username: string } | null };
 
@@ -54,30 +55,55 @@ export default function ExperiencePage() {
   if (!data) return <Shell><p className="muted">جارٍ تحميل التجربة…</p></Shell>;
   const e = data.experience;
   const cover = coverFor(e.country_code, e.cover_image_url);
-  const renderPlan = (plan: unknown, label: string, total: number | null) => {
+  const renderPlan = (plan: unknown, label: string, total: number | null, lux: boolean) => {
     const days = (plan as { days?: { day: number; title: string; places: string[]; notes?: string }[] } | null)?.days ?? [];
     return (
-      <Card>
-        <h3>{label} {total !== null ? `— $${total}` : ''}</h3>
+      <div className={`${s.planCard} ${lux ? s.planLux : ''}`}>
+        <div className={s.planHead}>
+          <h3>{label}</h3>
+          {total !== null && <span className={`${s.total} ${lux ? '' : s.totalEco}`}>الإجمالي ${total}</span>}
+        </div>
         {days.length > 0 ? days.map((d) => (
-          <div key={d.day}><b>اليوم {d.day}: {d.title}</b><p className="muted">{(d.places ?? []).join(' · ')}{d.notes ? ` — ${d.notes}` : ''}</p></div>
+          <div key={d.day} className={s.day}><b>اليوم {d.day}: {d.title}</b><p className="muted">{(d.places ?? []).join(' · ')}{d.notes ? ` — ${d.notes}` : ''}</p></div>
         )) : <p className="muted">لا توجد خطة يومية مسجلة لهذه الفئة.</p>}
-      </Card>
+      </div>
     );
   };
   return (
     <Shell>
-      <p><Link href={`/country/${e.country_code}`}>← {e.country_code}</Link></p>
-      {cover && <img src={cover} alt={e.title} style={{ width: '100%', borderRadius: '1rem', maxHeight: 360, objectFit: 'cover' }} />}
-      <h1>{e.title}</h1>
-      <p className="muted">
-        {e.users ? <>بقلم <b>{e.users.name}</b> (@{e.users.username}) · </> : ''}
-        ⭐ {Number(e.rating_avg).toFixed(1)} ({e.rating_count}) · 👁 {Number(e.views_count).toLocaleString('en-US')} · ❤️ {e.likes_count}
-        {e.days ? ` · ${e.days} أيام` : ''}{e.trip_type ? ` · ${e.trip_type}` : ''}{e.season ? ` · ${e.season}` : ''}
-      </p>
-      <p style={{ whiteSpace: 'pre-wrap' }}>{e.body}</p>
+      <div className={s.hero}>
+        {cover && <img src={cover} alt={e.title} className={s.heroImg} />}
+        <div className={s.heroOverlay}>
+          <Link href={`/country/${e.country_code}`} className={s.backLink}>← {e.country_code}</Link>
+          <h1>{e.title}</h1>
+          <div className={s.chips}>
+            <span className={`${s.chip} ${s.chipGold}`}>⭐ {Number(e.rating_avg).toFixed(1)} ({e.rating_count})</span>
+            <span className={s.chip}>👁 {Number(e.views_count).toLocaleString('en-US')}</span>
+            <span className={s.chip}>❤️ {e.likes_count}</span>
+            {e.days ? <span className={s.chip}>{e.days} أيام</span> : null}
+            {e.trip_type ? <span className={s.chip}>{e.trip_type}</span> : null}
+            {e.season ? <span className={s.chip}>{e.season}</span> : null}
+          </div>
+        </div>
+      </div>
+      {e.users && (
+        <div className={s.author}>
+          <span className={s.avatar}>{e.users.name.charAt(0)}</span>
+          <div>
+            <div className={s.authorName}>{e.users.name}</div>
+            <div className={s.authorMeta}>@{e.users.username}{e.users.nationality ? ` · ${e.users.nationality}` : ''}</div>
+            {e.users.bio && <p className={s.authorBio}>{e.users.bio}</p>}
+          </div>
+        </div>
+      )}
+      <div className={s.stats}>
+        <span className={s.stat}>⭐ التقييم <b>{Number(e.rating_avg).toFixed(1)}</b> ({e.rating_count})</span>
+        <span className={s.stat}>👁 المشاهدات <b>{Number(e.views_count).toLocaleString('en-US')}</b></span>
+        <span className={s.stat}>❤️ الإعجابات <b>{e.likes_count}</b></span>
+      </div>
+      <p className={s.body}>{e.body}</p>
       <p className="muted">{data.viewEarningsNote}</p>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '1rem 0' }}>
+      <div className={s.actions}>
         <button className="btn" onClick={toggleLike}>{data.viewer.liked ? '❤️ أعجبتك' : '🤍 أعجبني'}</button>
         <button className="btn btn-ghost" onClick={toggleSave}>{data.viewer.saved ? '🔖 محفوظة' : '🔖 احفظها'}</button>
         <select value={myRating} onChange={(ev) => setMyRating(Number(ev.target.value))} style={{ width: 'auto' }}>
@@ -87,32 +113,36 @@ export default function ExperiencePage() {
       </div>
       <ErrorBox msg={err} />
       {ad && (
-        <Card>
+        <div className={s.adCard}>
           <span className="badge">إعلان ممول</span>
           <h3>{ad.title ?? 'إعلان'}</h3>
           {ad.body && <p className="muted">{ad.body}</p>}
           {ad.link_url && <a href={ad.link_url} target="_blank" rel="noreferrer" className="btn">اعرف المزيد</a>}
-        </Card>
+        </div>
       )}
-      {renderPlan(e.economy_plan, '💰 الخطة الاقتصادية', e.economy_total)}
-      {renderPlan(e.luxury_plan, '👑 الخطة الفاخرة', e.luxury_total)}
+      <div className={s.plans}>
+        {renderPlan(e.economy_plan, '💰 الخطة الاقتصادية', e.economy_total, false)}
+        {renderPlan(e.luxury_plan, '👑 الخطة الفاخرة', e.luxury_total, true)}
+      </div>
 
-      <h2>💬 التعليقات ({data.comments.length})</h2>
-      <textarea value={comment} onChange={(ev) => setComment(ev.target.value)} rows={3} placeholder={replyTo ? 'اكتب رداً…' : 'شارك رأيك في هذه التجربة…'} />
-      {replyTo && <p className="muted">ترد على تعليق — <button className="btn btn-ghost" onClick={() => setReplyTo(null)}>إلغاء الرد</button></p>}
-      <p><button className="btn" onClick={submitComment}>أرسل التعليق</button></p>
+      <h2 className={s.secTitle}>💬 التعليقات ({data.comments.length})</h2>
+      <div className={s.composer}>
+        <textarea value={comment} onChange={(ev) => setComment(ev.target.value)} rows={3} placeholder={replyTo ? 'اكتب رداً…' : 'شارك رأيك في هذه التجربة…'} />
+        {replyTo && <p className="muted">ترد على تعليق — <button className="btn btn-ghost" onClick={() => setReplyTo(null)}>إلغاء الرد</button></p>}
+        <p><button className="btn" onClick={submitComment}>أرسل التعليق</button></p>
+      </div>
       {data.comments.filter((c) => !c.parent_id).map((c) => (
-        <Card key={c.id}>
+        <div key={c.id} className={s.commentCard}>
           <b>{c.author?.name ?? 'مسافر'}</b> <span className="muted">{new Date(c.created_at).toLocaleDateString('ar-EG')}</span>
           <p>{c.body}</p>
           <button className="btn btn-ghost" onClick={() => setReplyTo(c.id)}>↩ رد</button>
           {data.comments.filter((r) => r.parent_id === c.id).map((r) => (
-            <div key={r.id} style={{ borderRight: '3px solid #d4af37', paddingRight: '0.8rem', marginTop: '0.8rem' }}>
+            <div key={r.id} className={s.reply}>
               <b>{r.author?.name ?? 'مسافر'}</b> <span className="muted">{new Date(r.created_at).toLocaleDateString('ar-EG')}</span>
               <p>{r.body}</p>
             </div>
           ))}
-        </Card>
+        </div>
       ))}
       {data.comments.length === 0 && <p className="muted">لا توجد تعليقات بعد — كن أول من يعلّق.</p>}
     </Shell>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Shell, Card, ErrorBox } from '@/components/ui';
+import { Shell, ErrorBox } from '@/components/ui';
+import s from './notifications.module.css';
 
 interface Notification {
   id: string;
@@ -62,35 +63,43 @@ export default function NotificationsPage() {
 
   return (
     <Shell>
-      <h1>🔔 الإشعارات</h1>
-      <p className="muted">{unread > 0 ? `لديك ${unread} إشعار غير مقروء` : 'لا توجد إشعارات غير مقروءة'}</p>
+      <div className={s.hero}>
+        <div>
+          <h1>🔔 الإشعارات</h1>
+          <p>{unread > 0 ? `لديك ${unread} إشعار غير مقروء` : 'لا توجد إشعارات غير مقروءة'}</p>
+        </div>
+        {unread > 0 && <span className={s.unreadPill}>{unread} جديد</span>}
+      </div>
       <ErrorBox msg={error} />
       {unread > 0 && (
-        <button className="btn" onClick={markAllRead}>
-          تعليم الكل كمقروء
-        </button>
+        <p>
+          <button className="btn btn-gold" onClick={markAllRead}>
+            تعليم الكل كمقروء
+          </button>
+        </p>
       )}
       {loading ? (
         <p>جارٍ التحميل…</p>
       ) : items.length === 0 ? (
-        <Card>
-          <p>لا توجد إشعارات بعد.</p>
-        </Card>
+        <div className={s.emptyCard}>
+          <p>🔔 لا توجد إشعارات بعد.</p>
+        </div>
       ) : (
         items.map((n) => (
-          <Card key={n.id}>
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-              <span style={{ fontSize: '1.4rem' }}>{KIND_EMOJI[n.kind] ?? '📣'}</span>
-              <div style={{ flex: 1 }}>
+          <div key={n.id} className={`${s.row} ${!n.is_read ? s.rowUnread : ''}`}>
+            <span className={s.icon}>{KIND_EMOJI[n.kind] ?? '📣'}</span>
+            <div className={s.body}>
+              <div className={s.titleRow}>
                 <strong>{n.title}</strong>
-                {!n.is_read && <span className="badge" style={{ marginRight: '0.5rem' }}>جديد</span>}
-                {n.body && <p className="muted" style={{ margin: '0.25rem 0' }}>{n.body}</p>}
-                <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-                  {new Date(n.created_at).toLocaleString('ar-EG')}
-                </p>
+                {!n.is_read && <span className={s.dot} title="غير مقروء" />}
+                {!n.is_read && <span className="badge">جديد</span>}
               </div>
+              {n.body && <p className="muted">{n.body}</p>}
+              <p className={`${s.time} muted`}>
+                {new Date(n.created_at).toLocaleString('ar-EG')}
+              </p>
             </div>
-          </Card>
+          </div>
         ))
       )}
     </Shell>

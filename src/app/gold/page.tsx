@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import styles from './gold.module.css';
 
 interface Offer {
   id: string;
@@ -58,9 +59,29 @@ export default function GoldPage() {
 
   return (
     <Shell>
-      <div className="hero">
+      <div className={styles.hero}>
         <h1>⭐ النادي الذهبي</h1>
         <p>عضوية شهرية بمزايا حصرية للمسافرين — وضع تجريبي، لا يوجد دفع حقيقي.</p>
+        {data && (
+          <>
+            <div>
+              <span className={styles.priceTag}>
+                <b>{data.monthly_price}</b>
+                <span>/ شهرياً</span>
+              </span>
+            </div>
+            {data.is_member && (
+              <div>
+                <span className={styles.memberPill}>عضو ذهبي ⭐</span>
+                {data.membership && (
+                  <p className={styles.validUntil}>
+                    عضويتك سارية حتى {new Date(data.membership.ends_at).toLocaleDateString('ar-EG')}
+                  </p>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
       <ErrorBox msg={error} />
       {msg && <div className="notice">{msg}</div>}
@@ -69,65 +90,69 @@ export default function GoldPage() {
       ) : (
         <>
           <Card>
-            <h2>
-              الاشتراك: {data.monthly_price} / شهرياً
-              {data.is_member && <span className="badge" style={{ marginInlineStart: '0.5rem' }}>عضو ذهبي ⭐</span>}
-            </h2>
-            {data.membership && data.is_member && (
-              <p className="muted">عضويتك سارية حتى {new Date(data.membership.ends_at).toLocaleDateString('ar-EG')}</p>
-            )}
-            <ul>
+            <h2 className={styles.sectionTitle}>✦ مزايا العضوية الذهبية</h2>
+            <div className={styles.benefitsGrid}>
               {data.benefits.map((b) => (
-                <li key={b}>{b}</li>
+                <div key={b} className={styles.benefitCard}>
+                  <span className={styles.benefitIcon} aria-hidden="true">✦</span>
+                  <p>{b}</p>
+                </div>
               ))}
-            </ul>
-            <button className="btn btn-gold" onClick={join} disabled={busy}>
-              {busy ? 'جارٍ المعالجة…' : data.is_member ? 'تجديد شهر إضافي' : 'انضم للنادي الذهبي'}
-            </button>
-            <p className="muted" style={{ marginTop: '0.5rem' }}>
-              التجديد أثناء سريان العضوية يمدّدها شهراً إضافياً.
-            </p>
+            </div>
+            <div className={styles.ctaWrap}>
+              <button className="btn btn-gold" onClick={join} disabled={busy}>
+                {busy ? 'جارٍ المعالجة…' : data.is_member ? 'تجديد شهر إضافي' : '👑 انضم للنادي الذهبي'}
+              </button>
+              <p className={styles.ctaNote}>التجديد أثناء سريان العضوية يمدّدها شهراً إضافياً.</p>
+            </div>
           </Card>
 
           <Card>
-            <h2>🎟️ عروض الأعضاء</h2>
+            <h2 className={styles.sectionTitle}>🎟️ عروض الأعضاء</h2>
             {!data.is_member && (
               <p className="muted">أكواد الخصم تظهر للأعضاء فقط — انضم للنادي الذهبي لعرضها.</p>
             )}
-            <div className="grid">
+            <div className={styles.offersGrid}>
               {data.offers.map((o) => (
-                <div key={o.id} className="card" style={{ margin: 0 }}>
-                  <span className="badge badge-purple">{o.category_ar}</span>
-                  <h3 style={{ margin: '0.5rem 0 0.2rem' }}>{o.title_ar}</h3>
-                  <p className="muted">{o.discount}</p>
-                  {o.code ? (
-                    <p>
-                      الكود: <b style={{ color: '#6d28d9' }}>{o.code}</b>
-                    </p>
-                  ) : (
-                    <p className="muted">🔒 الكود مخفي — للأعضاء فقط</p>
-                  )}
+                <div key={o.id} className={`${styles.offerCard} ${data.is_member ? styles.member : ''}`}>
+                  <div className={styles.offerTop}>
+                    <span className={styles.category}>{o.category_ar}</span>
+                    <span className={styles.discount}>{o.discount}</span>
+                  </div>
+                  <div className={styles.offerBody}>
+                    <h3>{o.title_ar}</h3>
+                    {o.code ? (
+                      <p className={styles.offerCode}>
+                        الكود: <b>{o.code}</b>
+                      </p>
+                    ) : (
+                      <p className={styles.lockedNote}>🔒 الكود مخفي — للأعضاء فقط</p>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
           </Card>
 
           <Card>
-            <h2>🌟 محتوى حصري — أفضل المسافرين الموثّقين</h2>
+            <h2 className={styles.sectionTitle}>🌟 محتوى حصري — أفضل المسافرين الموثّقين</h2>
             {data.exclusive_content.length === 0 ? (
-              <p className="muted">لا يوجد محتوى حصري بعد — بانتظار تجارب المسافرين الموثّقين.</p>
+              <p className={styles.empty}>لا يوجد محتوى حصري بعد — بانتظار تجارب المسافرين الموثّقين.</p>
             ) : (
-              <ul>
+              <ul className={styles.exclusiveList}>
                 {data.exclusive_content.map((t) => (
-                  <li key={t.id}>
-                    <b>{t.name}</b> <span className="muted">@{t.username}</span> —{' '}
-                    {t.total_views.toLocaleString('ar-EG')} مشاهدة
-                    {t.top_experience && <span className="muted"> · «{t.top_experience}»</span>}
+                  <li key={t.id} className={styles.exclusiveRow}>
+                    <span className={styles.exclusiveAvatar}>{t.name.charAt(0)}</span>
+                    <span className={styles.exclusiveInfo}>
+                      <b>{t.name}</b> <span className="muted">@{t.username}</span>
+                      {t.top_experience && <span className="muted"> · «{t.top_experience}»</span>}
+                    </span>
+                    <span className={styles.exclusiveViews}>👁 {t.total_views.toLocaleString('ar-EG')} مشاهدة</span>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="muted">{data.note}</p>
+            <p className={styles.note}>{data.note}</p>
           </Card>
         </>
       )}

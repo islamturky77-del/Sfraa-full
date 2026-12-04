@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import { coverFor } from '@/lib/images';
+import styles from './account.module.css';
 
 interface MeUser {
   id: string;
@@ -236,15 +238,30 @@ export default function AccountPage() {
   return (
     <Shell>
       <Card>
-        <h1>حسابي</h1>
-        <p style={{ color: '#6b7280' }}>
-          {me.name} · @{me.username} · {me.email} · {me.role === 'traveler' ? 'مسافر' : 'مستكشف'}
-          {me.is_admin ? ' · مشرف' : ''} · ⭐ {me.points} نقطة
-        </p>
+        <h1 className={styles.pageTitle}>👤 حسابي</h1>
+        <div className={styles.identityRow}>
+          {me.avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={me.avatar_url} alt={me.name} className={styles.avatar} />
+          ) : (
+            <div className={`${styles.avatar} ${styles.avatarFallback}`}>{me.name.charAt(0)}</div>
+          )}
+          <div className={styles.identityMeta}>
+            <strong style={{ color: 'var(--purple-dark)', fontSize: '1.1rem' }}>{me.name}</strong>
+            {' · '}@{me.username}
+            <br />
+            {me.email}
+            {me.is_admin ? ' · مشرف' : ''}
+            {me.is_verified ? ' · موثّق ✓' : ''}
+            <br />
+            <span className={styles.rolePill}>{me.role === 'traveler' ? '✈️ مسافر' : '🧭 مستكشف'}</span>
+          </div>
+          <span className={styles.pointsPill}>⭐ {me.points} نقطة</span>
+        </div>
         <ErrorBox msg={error} />
-        {notice && <div style={{ background: '#dcfce7', border: '1px solid #86efac', color: '#166534', borderRadius: '0.8rem', padding: '0.8rem 1rem', margin: '1rem 0' }}>{notice}</div>}
+        {notice && <div className={styles.noticeOk}>{notice}</div>}
 
-        <form onSubmit={saveProfile} style={{ display: 'grid', gap: '0.75rem', maxWidth: 520 }}>
+        <form onSubmit={saveProfile} className={styles.formGrid}>
           <label>
             الاسم
             <input value={name} onChange={(e) => setName(e.target.value)} required />
@@ -265,25 +282,27 @@ export default function AccountPage() {
             الموقع الإلكتروني
             <input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://…" dir="ltr" style={{ textAlign: 'left' }} />
           </label>
-          <button type="submit" className="btn" disabled={busy}>
-            {busy ? 'جارٍ الحفظ…' : 'حفظ الملف'}
-          </button>
+          <div>
+            <button type="submit" className="btn" disabled={busy}>
+              {busy ? 'جارٍ الحفظ…' : 'حفظ الملف'}
+            </button>
+          </div>
         </form>
       </Card>
 
       <Card>
-        <h2>الصورة الشخصية والغلاف</h2>
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div>
+        <h2 className={styles.sectionTitle}>🖼️ الصورة الشخصية والغلاف</h2>
+        <div className={styles.photoRow}>
+          <div className={styles.photoBlock}>
             <p>الصورة الشخصية</p>
             {me.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={me.avatar_url} alt="الصورة الشخصية" style={{ width: 96, height: 96, borderRadius: '50%', objectFit: 'cover' }} />
+              <img src={me.avatar_url} alt="الصورة الشخصية" className={styles.photoAvatar} />
             ) : (
-              <p style={{ color: '#6b7280' }}>لا توجد صورة بعد</p>
+              <p className={styles.empty}>لا توجد صورة بعد</p>
             )}
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <label className="btn btn-ghost" style={{ cursor: 'pointer' }}>
+            <div className={styles.photoActions}>
+              <label className={`btn btn-ghost ${styles.uploadLabel}`}>
                 رفع صورة
                 <input
                   type="file"
@@ -303,16 +322,16 @@ export default function AccountPage() {
               )}
             </div>
           </div>
-          <div>
+          <div className={styles.photoBlock}>
             <p>صورة الغلاف</p>
             {me.cover_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={me.cover_url} alt="صورة الغلاف" style={{ width: 220, height: 80, borderRadius: '0.6rem', objectFit: 'cover' }} />
+              <img src={me.cover_url} alt="صورة الغلاف" className={styles.photoCover} />
             ) : (
-              <p style={{ color: '#6b7280' }}>لا توجد صورة غلاف بعد</p>
+              <p className={styles.empty}>لا توجد صورة غلاف بعد</p>
             )}
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <label className="btn btn-ghost" style={{ cursor: 'pointer' }}>
+            <div className={styles.photoActions}>
+              <label className={`btn btn-ghost ${styles.uploadLabel}`}>
                 رفع غلاف
                 <input
                   type="file"
@@ -333,12 +352,12 @@ export default function AccountPage() {
             </div>
           </div>
         </div>
-        <p style={{ color: '#6b7280', fontSize: '0.85rem' }}>الصور المسموحة: JPG / PNG / WebP / GIF — بحد أقصى 5MB.</p>
+        <p className={styles.photoHint}>الصور المسموحة: JPG / PNG / WebP / GIF — بحد أقصى 5MB.</p>
       </Card>
 
       <Card>
-        <h2>الدور</h2>
-        <p>
+        <h2 className={styles.sectionTitle}>🔄 الدور</h2>
+        <p className={styles.sectionDesc}>
           دورك الحالي: <strong>{me.role === 'traveler' ? 'مسافر' : 'مستكشف'}</strong> — التبديل لا يفقد أي بيانات
           (تجاربك، محفوظاتك، متابعاتك وأرباحك تبقى كما هي).
         </p>
@@ -348,9 +367,9 @@ export default function AccountPage() {
       </Card>
 
       <Card>
-        <h2>سعر الاستشارة</h2>
-        <p style={{ color: '#6b7280' }}>سعر جلسة الاستشارة معك بالدولار. اتركه فارغاً أو 0 لتعطيل الاستشارات.</p>
-        <form onSubmit={saveConsultPrice} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <h2 className={styles.sectionTitle}>💬 سعر الاستشارة</h2>
+        <p className={styles.sectionDesc}>سعر جلسة الاستشارة معك بالدولار. اتركه فارغاً أو 0 لتعطيل الاستشارات.</p>
+        <form onSubmit={saveConsultPrice} className={styles.inlineForm}>
           <label>
             السعر ($)
             <input
@@ -360,7 +379,6 @@ export default function AccountPage() {
               value={consultUsd}
               onChange={(e) => setConsultUsd(e.target.value)}
               dir="ltr"
-              style={{ width: 140, textAlign: 'left' }}
             />
           </label>
           <button type="submit" className="btn" disabled={busy}>
@@ -370,58 +388,77 @@ export default function AccountPage() {
       </Card>
 
       <Card>
-        <h2>كود الإحالة الخاص بي</h2>
+        <h2 className={styles.sectionTitle}>🎁 كود الإحالة الخاص بي</h2>
         {referral ? (
           <div>
             <p>
-              كودك: <strong dir="ltr">{referral.referral_code ?? me.referral_code}</strong>
+              كودك: <span className={styles.referralCode}>{referral.referral_code ?? me.referral_code}</span>
             </p>
-            {typeof referral.referrals_count === 'number' && <p>عدد من انضموا عبر كودك: {referral.referrals_count}</p>}
-            {typeof referral.earned_cents === 'number' && <p>أرباح الإحالة: ${(referral.earned_cents / 100).toFixed(2)}</p>}
-            <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>شارك كودك مع أصدقائك؛ عند تسجيلهم به تُسجَّل الإحالة في حسابك.</p>
+            {(typeof referral.referrals_count === 'number' || typeof referral.earned_cents === 'number') && (
+              <div className={styles.referralStats}>
+                {typeof referral.referrals_count === 'number' && (
+                  <span className={styles.referralStat}>
+                    انضم عبر كودك: <b>{referral.referrals_count}</b>
+                  </span>
+                )}
+                {typeof referral.earned_cents === 'number' && (
+                  <span className={styles.referralStat}>
+                    أرباح الإحالة: <b>${(referral.earned_cents / 100).toFixed(2)}</b>
+                  </span>
+                )}
+              </div>
+            )}
+            <p className={styles.sectionDesc} style={{ marginTop: '0.8rem' }}>
+              شارك كودك مع أصدقائك؛ عند تسجيلهم به تُسجَّل الإحالة في حسابك.
+            </p>
           </div>
         ) : (
           <div>
             <p>
-              كودك: <strong dir="ltr">{me.referral_code}</strong>
+              كودك: <span className={styles.referralCode}>{me.referral_code}</span>
             </p>
-            {referralError && <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>{referralError}</p>}
+            {referralError && <p className={styles.sectionDesc}>{referralError}</p>}
           </div>
         )}
       </Card>
 
       <Card>
-        <h2>تجاربي المحفوظة</h2>
+        <h2 className={styles.sectionTitle}>🔖 تجاربي المحفوظة</h2>
         {saved === null ? (
-          <p style={{ color: '#6b7280' }}>{savedError || 'جارٍ التحميل…'}</p>
+          <p className={styles.empty}>{savedError || 'جارٍ التحميل…'}</p>
         ) : saved.length === 0 ? (
-          <p style={{ color: '#6b7280' }}>لا توجد تجارب محفوظة بعد.</p>
+          <p className={styles.empty}>لا توجد تجارب محفوظة بعد.</p>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
-            {saved.map((e) => (
-              <Link key={e.id} href={`/experience/${e.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-                <div style={{ border: '1px solid #e5e7eb', borderRadius: '0.8rem', overflow: 'hidden' }}>
-                  {e.cover_image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={e.cover_image_url} alt={e.title} style={{ width: '100%', height: 110, objectFit: 'cover' }} />
-                  )}
-                  <div style={{ padding: '0.75rem' }}>
-                    <strong>{e.title}</strong>
+          <div className={styles.savedGrid}>
+            {saved.map((e) => {
+              const photo = coverFor(e.country_code, e.cover_image_url);
+              return (
+                <Link key={e.id} href={`/experience/${e.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <div className={styles.savedCard}>
+                    {photo && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={photo} alt={e.title} className={styles.savedPhoto} />
+                    )}
+                    <div className={styles.savedBody}>
+                      <strong>{e.title}</strong>
+                    </div>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         )}
       </Card>
 
       <Card>
-        <Link href={`/profile/${me.id}`} className="btn btn-ghost">
-          عرض ملفي العام
-        </Link>{' '}
-        <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
-          تسجيل الخروج
-        </button>
+        <div className={styles.footerActions}>
+          <Link href={`/profile/${me.id}`} className="btn btn-ghost">
+            عرض ملفي العام
+          </Link>
+          <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
+            تسجيل الخروج
+          </button>
+        </div>
       </Card>
     </Shell>
   );

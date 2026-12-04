@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import { coverFor } from '@/lib/images';
+import styles from './passport.module.css';
 
 interface Stamp {
   country_code: string;
@@ -33,6 +35,8 @@ interface LeaderRow {
   first_stamp: string;
 }
 
+const MILESTONES = [1, 5, 10, 20];
+
 export default function PassportPage() {
   const [data, setData] = useState<PassportData | null>(null);
   const [leaders, setLeaders] = useState<LeaderRow[]>([]);
@@ -60,42 +64,104 @@ export default function PassportPage() {
     load();
   }, [load]);
 
+  const nextMilestone = data
+    ? MILESTONES.find((m) => m > data.stamp_count) ?? null
+    : null;
+  const progressTarget = nextMilestone ?? 20;
+  const progressPct = data ? Math.min(100, Math.round((data.stamp_count / progressTarget) * 100)) : 0;
+  const level = data
+    ? data.stamp_count >= 20
+      ? 5
+      : data.stamp_count >= 10
+        ? 4
+        : data.stamp_count >= 5
+          ? 3
+          : data.stamp_count >= 1
+            ? 2
+            : 1
+    : 1;
+
   return (
     <Shell>
-      <h1>🛂 جواز السفر</h1>
-      <p className="muted">ختم لكل دولة نشرت فيها تجربة — اجمع الأختام والقارات والشارات.</p>
+      <h1 className={styles.pageTitle}>🛂 جواز السفر</h1>
+      <p className={styles.subtitle}>ختم لكل دولة نشرت فيها تجربة — اجمع الأختام والقارات والشارات.</p>
       <ErrorBox msg={error} />
       {loading ? (
         <p>جارٍ التحميل…</p>
       ) : data ? (
         <>
-          <Card>
-            <h2>
-              {data.user.name} · @{data.user.username}
-            </h2>
-            <div className="stat-row">
-              <div className="stat" style={{ background: '#ede9fe' }}>
-                <b>{data.stamp_count}</b> دولة
+          <div className={styles.book}>
+            <div className={styles.cover}>
+              <div className={styles.coverTop}>
+                <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="15" fill="none" stroke="#e8b34b" strokeWidth="2" />
+                  <ellipse cx="24" cy="24" rx="6.5" ry="15" fill="none" stroke="#e8b34b" strokeWidth="1.2" opacity=".85" />
+                  <path d="M10.5 19h27M10.5 29h27" stroke="#e8b34b" strokeWidth="1.2" opacity=".85" fill="none" />
+                </svg>
+                <span className={styles.coverWord}>
+                  <b dir="ltr">SFRAA PASSPORT</b>
+                  <span>جواز سفر رقمي · Digital Passport</span>
+                </span>
+                <span className={styles.chipIcon} aria-hidden="true">🛂</span>
               </div>
-              <div className="stat" style={{ background: '#ede9fe' }}>
-                <b>{data.continent_count}</b> قارة
-              </div>
-              <div className="stat" style={{ background: '#ede9fe' }}>
-                <b>{data.rank ? `#${data.rank}` : '—'}</b> الترتيب
-              </div>
-              <div className="stat" style={{ background: '#ede9fe' }}>
-                <b>{data.user.points}</b> نقطة
+              <div className={styles.holder}>
+                {data.user.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={data.user.avatar_url} alt={data.user.name} className={styles.avatar} />
+                ) : (
+                  <div className={`${styles.avatar} ${styles.avatarFallback}`}>{data.user.name.charAt(0)}</div>
+                )}
+                <div>
+                  <div className={styles.holderName}>{data.user.name}</div>
+                  <div className={styles.holderUser}>@{data.user.username} · المستوى {level}</div>
+                </div>
+                {data.rank && <span className={styles.rankPill}>🏆 الترتيب #{data.rank}</span>}
               </div>
             </div>
-            <p style={{ marginTop: '1rem' }}>
+
+            <div className={styles.stats}>
+              <div className={styles.stat}>
+                <b>{data.stamp_count}</b>
+                <span>دولة</span>
+              </div>
+              <div className={styles.stat}>
+                <b>{data.continent_count}</b>
+                <span>قارة</span>
+              </div>
+              <div className={styles.stat}>
+                <b>{data.rank ? `#${data.rank}` : '—'}</b>
+                <span>الترتيب</span>
+              </div>
+              <div className={styles.stat}>
+                <b>⭐ {data.user.points}</b>
+                <span>نقطة</span>
+              </div>
+            </div>
+
+            <div className={styles.progressWrap}>
+              <div className={styles.progressLabel}>
+                <span>{nextMilestone ? `الختم التالي: ${nextMilestone} دول` : 'أكملت كل الأختام 🏅'}</span>
+                <span>
+                  {data.stamp_count} / {progressTarget}
+                </span>
+              </div>
+              <div className={styles.progressTrack}>
+                <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
+              </div>
+            </div>
+          </div>
+
+          <Card>
+            <h2>🏅 شارات الإنجاز</h2>
+            <div className={styles.badges}>
               {data.badges.map((b) => (
-                <span key={b.key} className={b.earned ? 'badge' : 'badge badge-purple'} style={{ marginLeft: '0.4rem', opacity: b.earned ? 1 : 0.45 }}>
+                <span key={b.key} className={b.earned ? styles.badgeEarned : styles.badgeLocked}>
                   {b.earned ? '🏅 ' : '🔒 '}
                   {b.name_ar}
                 </span>
               ))}
-            </p>
-            <p className="muted">
+            </div>
+            <p className={styles.continentsNote}>
               الشارات: أول ختم · ٥ دول · ١٠ دول · ٢٠ دولة · ٣ قارات · كل القارات
               {data.continents.length > 0 && <> — قاراتك: {data.continents.join('، ')}</>}
             </p>
@@ -104,20 +170,30 @@ export default function PassportPage() {
           <Card>
             <h2>الأختام ({data.stamp_count})</h2>
             {data.stamps.length === 0 ? (
-              <p>لا توجد أختام بعد — انشر تجربة عن دولة لتختم جوازك.</p>
+              <p className={styles.empty}>لا توجد أختام بعد — انشر تجربة عن دولة لتختم جوازك.</p>
             ) : (
-              <div className="grid">
-                {data.stamps.map((s) => (
-                  <div key={s.country_code} className="card" style={{ margin: 0 }}>
-                    <strong style={{ fontSize: '1.2rem' }}>{s.name_ar}</strong>
-                    <p className="muted">
-                      {s.name_en} · {s.continent}
-                    </p>
-                    <p>
-                      أول تجربة: <a href={`/experience/${s.first_experience.id}`}>{s.first_experience.title}</a>
-                    </p>
-                  </div>
-                ))}
+              <div className={styles.stampsGrid}>
+                {data.stamps.map((s) => {
+                  const photo = coverFor(s.country_code, null);
+                  return (
+                    <div key={s.country_code} className={styles.stamp}>
+                      <div
+                        className={styles.stampPhoto}
+                        style={photo ? { backgroundImage: `url(${photo})` } : undefined}
+                      >
+                        <span className={styles.stampSeal} aria-hidden="true">✦</span>
+                        <span className={styles.stampCode} dir="ltr">{s.country_code}</span>
+                      </div>
+                      <div className={styles.stampBody}>
+                        <strong>{s.name_ar}</strong>
+                        <p className={styles.stampMeta}>
+                          {s.name_en} · {s.continent}
+                        </p>
+                        <a href={`/experience/${s.first_experience.id}`}>{s.first_experience.title}</a>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Card>
@@ -128,9 +204,17 @@ export default function PassportPage() {
               <p className="muted">لا توجد جوازات بعد.</p>
             ) : (
               leaders.map((row) => (
-                <p key={row.user?.id ?? row.rank}>
-                  {row.rank}. {row.user?.name ?? 'عضو'} — {row.stamps} دولة · {row.continents} قارة
-                </p>
+                <div key={row.user?.id ?? row.rank} className={styles.lbRow}>
+                  <span
+                    className={`${styles.lbRank} ${row.rank === 1 ? styles.lbRank1 : row.rank === 2 ? styles.lbRank2 : row.rank === 3 ? styles.lbRank3 : ''}`}
+                  >
+                    {row.rank}
+                  </span>
+                  <span className={styles.lbName}>{row.user?.name ?? 'عضو'}</span>
+                  <span className={styles.lbStats}>
+                    <b>{row.stamps}</b> دولة · <b>{row.continents}</b> قارة
+                  </span>
+                </div>
               ))
             )}
           </Card>

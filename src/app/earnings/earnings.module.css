@@ -1,0 +1,290 @@
+/* Earnings dashboard — gold money figures, purple + gold (preview style) */
+
+.pageTitle {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.6rem;
+  color: var(--purple-dark);
+}
+
+.subtitle {
+  color: var(--muted);
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+.subtitle b {
+  color: #9a6a0a;
+}
+
+/* --- Stat cards --- */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.statCard {
+  background: #fff;
+  border: 1px solid #e9ddf7;
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 2px 10px rgba(35, 15, 61, 0.06);
+}
+
+.statCard b {
+  display: block;
+  font-size: 1.45rem;
+  color: var(--purple);
+  line-height: 1.25;
+  direction: ltr;
+  text-align: right;
+}
+
+.statCard span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.statIcon {
+  font-size: 1.2rem;
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.balanceCard {
+  background: linear-gradient(165deg, #fdf3e0, #fff 70%);
+  border: 1px solid #d9c08a;
+}
+
+.balanceCard b {
+  color: #9a6a0a;
+}
+
+/* --- Breakdown bars --- */
+.breakdown {
+  margin-top: 0.9rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+}
+
+.barLabel {
+  font-weight: 700;
+  color: var(--purple-dark);
+}
+
+.barTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: #efe7fa;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6d28d9, #8b5cf6);
+}
+
+.barFillGold {
+  background: linear-gradient(90deg, #a8740e, #e8b34b 55%, #f3c563);
+}
+
+.barValue {
+  font-weight: 700;
+  color: var(--purple-dark);
+  direction: ltr;
+  white-space: nowrap;
+}
+
+/* --- Withdrawal progress --- */
+.withdrawProgress {
+  margin-top: 1rem;
+  background: #f6f1fc;
+  border: 1px solid #e9ddf7;
+  border-radius: 0.9rem;
+  padding: 0.9rem 1rem;
+}
+
+.withdrawProgressLabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--purple-dark);
+  margin-bottom: 0.45rem;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.withdrawProgressLabel span:last-child {
+  color: #9a6a0a;
+}
+
+.progressTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: #e9ddf7;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a8740e, #e8b34b 55%, #f3c563);
+  transition: width 0.6s ease;
+}
+
+.withdrawHint {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.withdrawForm {
+  margin-top: 1rem;
+}
+
+.withdrawForm label {
+  display: block;
+  font-weight: 600;
+  margin: 0.6rem 0 0.25rem;
+}
+
+.withdrawForm input {
+  max-width: 260px;
+}
+
+/* --- Withdrawals table --- */
+.tableWrap {
+  overflow-x: auto;
+  margin-top: 0.6rem;
+}
+
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 420px;
+}
+
+.table th {
+  background: linear-gradient(135deg, #4c1d95, #6d28d9);
+  color: #fff;
+  padding: 0.6rem 0.75rem;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.table th:first-child {
+  border-radius: 0 0.6rem 0.6rem 0;
+}
+
+.table th:last-child {
+  border-radius: 0.6rem 0 0 0.6rem;
+}
+
+.table td {
+  border-bottom: 1px solid #f0e9f9;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.92rem;
+}
+
+.table td:first-child {
+  font-weight: 800;
+  color: var(--purple-dark);
+  direction: ltr;
+  text-align: right;
+}
+
+.statusPill {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.statusPending {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #d4af37;
+}
+
+.statusApproved {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.statusRejected {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+/* --- Referral --- */
+.referralCode {
+  display: inline-block;
+  background: #f6f1fc;
+  border: 1px dashed #6d28d9;
+  color: var(--purple-dark);
+  border-radius: 0.7rem;
+  padding: 0.35rem 1rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  direction: ltr;
+}
+
+.referralStats {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
+}
+
+.referralStat {
+  background: #fdf3e0;
+  border: 1px solid #d9c08a;
+  border-radius: 0.8rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #7c5a08;
+}
+
+.referralStat b {
+  color: var(--purple);
+}
+
+.sectionTitle {
+  color: var(--purple-dark);
+  font-size: 1.15rem;
+  margin: 0 0 0.2rem;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .statGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .barRow {
+    grid-template-columns: 90px 1fr auto;
+  }
+}

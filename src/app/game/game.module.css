@@ -1,0 +1,362 @@
+/* Guess-the-country game — game-show feel in royal purple + gold. */
+
+.hero {
+  background: linear-gradient(135deg, #2e1065, var(--purple) 60%, #7c3aed);
+  color: #fff;
+  border-radius: 1.2rem;
+  padding: 1.4rem 1.3rem 1.2rem;
+  margin: 1rem 0;
+  box-shadow: 0 12px 30px rgba(76, 29, 149, 0.35);
+}
+
+.hero h1 {
+  margin: 0 0 0.3rem;
+  font-size: 1.6rem;
+  line-height: 1.4;
+}
+
+.hero p {
+  margin: 0;
+  color: #ede9fe;
+  font-size: 0.95rem;
+}
+
+.statRow {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.stat {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0.8rem;
+  padding: 0.5rem 0.9rem;
+  min-width: 0;
+}
+
+.stat span {
+  display: block;
+  font-size: 0.75rem;
+  color: #ddd6fe;
+  font-weight: 700;
+}
+
+.stat b {
+  display: block;
+  font-size: 1.25rem;
+  color: #fcd34d;
+  line-height: 1.3;
+}
+
+.checkin {
+  border: 1.5px solid var(--gold);
+  background: linear-gradient(165deg, #fef3c7, #fff 62%);
+  margin: -1.1rem -1.2rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 1rem;
+}
+
+.checkin h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1.15rem;
+}
+
+.streakDots {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0.4rem;
+}
+
+.dot {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: 0.7rem;
+  padding: 0.45rem 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.dot b {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.dotDone {
+  border-color: var(--gold);
+  background: linear-gradient(160deg, #fde68a, #fef3c7);
+  color: #92400e;
+}
+
+.dotDone b {
+  color: #92400e;
+}
+
+.dotToday {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.18);
+}
+
+.checkinMsg {
+  margin: 0.6rem 0 0;
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.coverWrap {
+  position: relative;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  box-shadow: 0 10px 26px rgba(76, 29, 149, 0.28);
+  margin: 0.4rem 0 0.6rem;
+}
+
+.coverWrap img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+}
+
+.coverTag {
+  position: absolute;
+  top: 0.7rem;
+  inset-inline-start: 0.7rem;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fde9bd;
+  font-size: 0.8rem;
+  font-weight: 800;
+  border: 1px solid rgba(232, 179, 75, 0.7);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+}
+
+.coverCaption {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  margin: 0;
+  padding: 1.6rem 0.9rem 0.6rem;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72));
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.dateLine {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0.6rem;
+}
+
+.dateLine .dateBadge {
+  background: var(--purple-light);
+  color: var(--purple-dark);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 480px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
+}
+
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-align: start;
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 0.8rem 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+  min-height: 56px;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.06);
+}
+
+.opt:hover {
+  border-color: var(--purple);
+}
+
+.opt .letter {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--purple-light);
+  color: var(--purple-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+
+.optPicked {
+  border-color: var(--gold);
+  background: linear-gradient(160deg, #fef3c7, #fff 70%);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.3);
+}
+
+.optPicked .letter {
+  background: linear-gradient(120deg, #f3c563, #c07f13);
+  color: #231a02;
+}
+
+.submitRow {
+  margin-top: 1rem;
+}
+
+.submitRow .btn {
+  width: 100%;
+  min-height: 50px;
+  font-size: 1.05rem;
+}
+
+.result {
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.resultOk {
+  background: linear-gradient(160deg, #dcfce7, #f0fdf4);
+  border: 1.5px solid #86efac;
+}
+
+.resultBad {
+  background: linear-gradient(160deg, #fee2e2, #fef2f2);
+  border: 1.5px solid #fca5a5;
+}
+
+.result .big {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.resultOk .big {
+  color: var(--ok);
+}
+
+.resultBad .big {
+  color: #b91c1c;
+}
+
+.result p {
+  margin: 0.3rem 0 0;
+}
+
+.result .answer {
+  font-size: 1.05rem;
+}
+
+.result .again {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.pointsPill {
+  display: inline-block;
+  background: linear-gradient(120deg, #f3c563, #c07f13);
+  color: #231a02;
+  border-radius: 999px;
+  padding: 0.25rem 0.9rem;
+  font-weight: 800;
+  margin-top: 0.5rem;
+}
+
+.lbTitle {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+}
+
+.lbRow {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lbRow:last-child {
+  border-bottom: 0;
+}
+
+.rank {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--purple-light);
+  color: var(--purple-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.rank1 {
+  background: linear-gradient(120deg, #f3c563, #c07f13);
+  color: #231a02;
+}
+
+.rank2 {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.rank3 {
+  background: #fcd9b8;
+  color: #7c2d12;
+}
+
+.lbName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.lbName small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.lbPts {
+  font-weight: 800;
+  color: #92400e;
+  white-space: nowrap;
+}
+
+.loading {
+  text-align: center;
+  padding: 2rem 0;
+  color: var(--muted);
+}

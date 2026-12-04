@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import styles from './trips.module.css';
 
 interface Trip {
   id: string;
@@ -161,8 +162,10 @@ export default function TripsPage() {
 
   return (
     <Shell>
-      <h1>👥 رحلات جماعية</h1>
-      <p className="muted">سافر مع مجموعة — المقاعد محدودة والسعر ثابت عند الحجز. وضع تجريبي: لا يوجد دفع حقيقي.</p>
+      <div className={styles.hero}>
+        <h1>👥 رحلات جماعية</h1>
+        <p>سافر مع مجموعة — المقاعد محدودة والسعر ثابت عند الحجز. وضع تجريبي: لا يوجد دفع حقيقي.</p>
+      </div>
       <ErrorBox msg={err} />
       {msg && <div className="notice">{msg}</div>}
 
@@ -171,24 +174,54 @@ export default function TripsPage() {
       ) : trips.length === 0 ? (
         <p className="muted">لا توجد رحلات جماعية حاليًا.</p>
       ) : (
-        <div className="grid">
+        <div className={styles.tripGrid}>
           {trips.map((t) => {
             const mine = myBookings.filter((b) => b.trip_id === t.id && b.status === 'active');
+            const takenPct = t.seats_total > 0 ? Math.round((t.seats_taken / t.seats_total) * 100) : 0;
             return (
-              <Card key={t.id}>
-                {t.poster_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.poster_url} alt={t.title} style={{ width: '100%', borderRadius: '0.8rem', marginBottom: '0.6rem' }} />
+              <article key={t.id} className={styles.tripCard}>
+                {t.poster_url ? (
+                  <div className={styles.poster} style={{ backgroundImage: `url(${t.poster_url})` }}>
+                    <span className={styles.posterShade} />
+                    <span className={styles.posterBrand}>✦ sfraa سفرة</span>
+                    <span className={styles.statusBadge}>{t.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>
+                    <div className={styles.posterTitle}>
+                      <b>{t.title}</b>
+                      <span>📍 {t.destination}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className={styles.posterFallback}>
+                    <span className={styles.posterBrand}>✦ sfraa سفرة</span>
+                    <span className={styles.statusBadge}>{t.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>
+                    <span aria-hidden>✈️</span>
+                    <div className={styles.posterTitle}>
+                      <b>{t.title}</b>
+                      <span>📍 {t.destination}</span>
+                    </div>
+                  </div>
                 )}
-                <b>{t.title}</b>{' '}
-                <span className="badge">{t.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>
-                <p className="muted">
-                  📍 {t.destination} · {t.start_date} → {t.end_date} · {t.days} أيام
+                <div className={styles.body}>
+                <div className={styles.facts}>
+                  <div className={styles.fact}>📅 من<b>{t.start_date}</b></div>
+                  <div className={styles.fact}>📅 إلى<b>{t.end_date}</b></div>
+                  <div className={styles.fact}>🗓️ المدة<b>{t.days} أيام</b></div>
+                  <div className={styles.fact}>💺 المقاعد<b>{t.remaining_seats} متبقٍ من {t.seats_total}</b></div>
+                </div>
+                <p className={styles.priceLine}>
+                  <span className={styles.price}>${(t.price_cents / 100).toFixed(2)}</span> للشخص
                 </p>
-                <p>
-                  <b>${(t.price_cents / 100).toFixed(2)}</b> للشخص · المقاعد المتبقية: <b>{t.remaining_seats}</b> من {t.seats_total}
-                </p>
-                {t.includes.length > 0 && <p className="muted">يشمل: {t.includes.join('، ')}</p>}
+                <div className={styles.seatsBar} role="progressbar" aria-valuenow={takenPct} aria-valuemin={0} aria-valuemax={100} aria-label="المقاعد المحجوزة">
+                  <div className={styles.seatsFill} style={{ width: `${takenPct}%` }} />
+                </div>
+                <p className={styles.seatsText}>تم حجز {t.seats_taken} من {t.seats_total} مقعدًا ({takenPct}%)</p>
+                {t.includes.length > 0 && (
+                  <p className={styles.includesChips}>
+                    {t.includes.map((inc) => (
+                      <span key={inc} className="badge badge-purple">✓ {inc}</span>
+                    ))}
+                  </p>
+                )}
                 {t.program && (
                   <details>
                     <summary>البرنامج</summary>
@@ -196,14 +229,13 @@ export default function TripsPage() {
                   </details>
                 )}
                 {me && t.status === 'open' && t.remaining_seats > 0 && (
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.6rem' }}>
+                  <div className={styles.bookRow}>
                     <input
                       type="number"
                       min={1}
                       max={t.remaining_seats}
                       value={seats[t.id] ?? 1}
                       onChange={(e) => setSeats((s) => ({ ...s, [t.id]: Number(e.target.value) }))}
-                      style={{ width: '90px' }}
                       aria-label="عدد المقاعد"
                     />
                     <button className="btn btn-gold" onClick={() => bookTrip(t)}>
@@ -213,7 +245,7 @@ export default function TripsPage() {
                 )}
                 {!me && <p className="muted">سجّل الدخول من <Link href="/auth">صفحة الدخول</Link> للحجز.</p>}
                 {mine.length > 0 && (
-                  <div style={{ marginTop: '0.6rem' }}>
+                  <div className={styles.mineBox}>
                     {mine.map((b) => (
                       <p key={b.id} className="muted">
                         ✅ حجزك: {b.seats} مقعد — ${(b.total_cents / 100).toFixed(2)}{' '}
@@ -223,12 +255,13 @@ export default function TripsPage() {
                   </div>
                 )}
                 {isAdmin && (
-                  <div style={{ marginTop: '0.6rem', display: 'flex', gap: '0.5rem' }}>
+                  <div className={styles.adminRow}>
                     <button className="btn" onClick={() => startEdit(t)}>تعديل الملصق</button>
                     <button className="btn btn-ghost" onClick={() => deleteTrip(t.id)}>حذف</button>
                   </div>
                 )}
-              </Card>
+                </div>
+              </article>
             );
           })}
         </div>
@@ -246,30 +279,30 @@ export default function TripsPage() {
             <input value={fDest} onChange={(e) => setFDest(e.target.value)} placeholder="اليونان — أثينا وسانتوريني" required />
             <label>عنوان الرحلة</label>
             <input value={fTitle} onChange={(e) => setFTitle(e.target.value)} placeholder="أثينا وسانتوريني" required />
-            <div style={{ display: 'flex', gap: '0.7rem' }}>
-              <div style={{ flex: 1 }}>
+            <div className={styles.formRow}>
+              <div>
                 <label>من</label>
                 <input type="date" value={fStart} onChange={(e) => setFStart(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>إلى</label>
                 <input type="date" value={fEnd} onChange={(e) => setFEnd(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>الأيام</label>
                 <input type="number" min={1} value={fDays} onChange={(e) => setFDays(e.target.value)} required />
               </div>
             </div>
-            <div style={{ display: 'flex', gap: '0.7rem' }}>
-              <div style={{ flex: 1 }}>
+            <div className={styles.formRow}>
+              <div>
                 <label>السعر للشخص ($)</label>
                 <input type="number" min={0} step="0.01" value={fPrice} onChange={(e) => setFPrice(e.target.value)} placeholder="1450" required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>إجمالي المقاعد</label>
                 <input type="number" min={1} value={fSeatsTotal} onChange={(e) => setFSeatsTotal(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>الحالة</label>
                 <select value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
                   <option value="open">مفتوحة</option>

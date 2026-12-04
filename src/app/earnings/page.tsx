@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import styles from './earnings.module.css';
 
 interface EarningsData {
   views: number;
@@ -28,6 +29,12 @@ const STATUS_AR: Record<string, string> = {
   pending: 'قيد المراجعة',
   approved: 'تمت الموافقة',
   rejected: 'مرفوض',
+};
+
+const STATUS_CLASS: Record<string, string> = {
+  pending: styles.statusPending,
+  approved: styles.statusApproved,
+  rejected: styles.statusRejected,
 };
 
 export default function EarningsPage() {
@@ -82,10 +89,17 @@ export default function EarningsPage() {
     }
   };
 
+  const withdrawPct = data
+    ? Math.min(100, Math.round((data.balance_cents / Math.max(1, data.min_withdrawal_cents)) * 100))
+    : 0;
+  const totalEarnedCents = data
+    ? data.view_revenue_cents + data.tips_cents + data.referral_rewards_cents
+    : 0;
+
   return (
     <Shell>
-      <h1>💰 أرباحي</h1>
-      <p className="muted">
+      <h1 className={styles.pageTitle}>💰 أرباحي</h1>
+      <p className={styles.subtitle}>
         أرباح المشاهدات والهدايا — <b>وضع تجريبي</b>: لا يوجد دفع حقيقي، وكل المبالغ تُسجَّل في دفتر الأرباح فقط.
       </p>
       <ErrorBox msg={error} />
@@ -94,82 +108,153 @@ export default function EarningsPage() {
         <p className="muted">جارٍ التحميل…</p>
       ) : (
         <>
-          <div className="stat-row">
-            <div className="card" style={{ flex: 1, minWidth: 180 }}>
-              <b style={{ fontSize: '1.4rem', color: '#6d28d9' }}>{data.views.toLocaleString('ar-EG')}</b>
-              <div className="muted">مشاهدة فريدة لتجاربك</div>
+          <div className={styles.statGrid}>
+            <div className={styles.statCard}>
+              <span className={styles.statIcon}>👁️</span>
+              <b>{data.views.toLocaleString('ar-EG')}</b>
+              <span>مشاهدة فريدة لتجاربك</span>
             </div>
-            <div className="card" style={{ flex: 1, minWidth: 180 }}>
-              <b style={{ fontSize: '1.4rem', color: '#6d28d9' }}>{data.view_revenue}</b>
-              <div className="muted">أرباح المشاهدات (5$ لكل 1000 مشاهدة)</div>
+            <div className={styles.statCard}>
+              <span className={styles.statIcon}>📈</span>
+              <b>{data.view_revenue}</b>
+              <span>أرباح المشاهدات (5$ لكل 1000 مشاهدة)</span>
             </div>
-            <div className="card" style={{ flex: 1, minWidth: 180 }}>
-              <b style={{ fontSize: '1.4rem', color: '#6d28d9' }}>{data.tips}</b>
-              <div className="muted">هدايا وإكراميات مستلمة</div>
+            <div className={styles.statCard}>
+              <span className={styles.statIcon}>🎁</span>
+              <b>{data.tips}</b>
+              <span>هدايا وإكراميات مستلمة</span>
             </div>
-            <div className="card" style={{ flex: 1, minWidth: 180, background: '#fef3c7' }}>
-              <b style={{ fontSize: '1.4rem', color: '#92400e' }}>{data.balance}</b>
-              <div className="muted">رصيدك الحالي</div>
+            <div className={`${styles.statCard} ${styles.balanceCard}`}>
+              <span className={styles.statIcon}>💰</span>
+              <b>{data.balance}</b>
+              <span>رصيدك الحالي</span>
             </div>
           </div>
 
           <Card>
-            <h2>طلب سحب</h2>
-            <p className="muted">
-              الحد الأدنى للسحب {data.min_withdrawal}. يُخصم المبلغ من رصيدك فقط عند موافقة المشرف — لا يُخصم عند الطلب.
-            </p>
-            <label>المبلغ بالدولار</label>
-            <input
-              type="number"
-              min={data.min_withdrawal_cents / 100}
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="مثال: 25"
-            />
-            <div style={{ marginTop: '0.8rem' }}>
-              <button className="btn btn-gold" onClick={requestWithdrawal} disabled={busy}>
-                {busy ? 'جارٍ الإرسال…' : 'إرسال طلب السحب'}
-              </button>
+            <h2 className={styles.sectionTitle}>📊 من أين تأتي أرباحك؟</h2>
+            <div className={styles.breakdown}>
+              <div className={styles.barRow}>
+                <span className={styles.barLabel}>المشاهدات</span>
+                <div className={styles.barTrack}>
+                  <div
+                    className={styles.barFill}
+                    style={{ width: `${totalEarnedCents > 0 ? Math.round((data.view_revenue_cents / totalEarnedCents) * 100) : 0}%` }}
+                  />
+                </div>
+                <span className={styles.barValue}>{data.view_revenue}</span>
+              </div>
+              <div className={styles.barRow}>
+                <span className={styles.barLabel}>الهدايا</span>
+                <div className={styles.barTrack}>
+                  <div
+                    className={styles.barFillGold}
+                    style={{ width: `${totalEarnedCents > 0 ? Math.round((data.tips_cents / totalEarnedCents) * 100) : 0}%` }}
+                  />
+                </div>
+                <span className={styles.barValue}>{data.tips}</span>
+              </div>
+              <div className={styles.barRow}>
+                <span className={styles.barLabel}>الإحالات</span>
+                <div className={styles.barTrack}>
+                  <div
+                    className={styles.barFillGold}
+                    style={{ width: `${totalEarnedCents > 0 ? Math.round((data.referral_rewards_cents / totalEarnedCents) * 100) : 0}%` }}
+                  />
+                </div>
+                <span className={styles.barValue}>${(data.referral_rewards_cents / 100).toFixed(2)}</span>
+              </div>
             </div>
           </Card>
 
           <Card>
-            <h2>سجل السحوبات</h2>
+            <h2 className={styles.sectionTitle}>طلب سحب</h2>
+            <p className="muted">
+              الحد الأدنى للسحب {data.min_withdrawal}. يُخصم المبلغ من رصيدك فقط عند موافقة المشرف — لا يُخصم عند الطلب.
+            </p>
+            <div className={styles.withdrawProgress}>
+              <div className={styles.withdrawProgressLabel}>
+                <span>تقدّمك نحو الحد الأدنى للسحب</span>
+                <span>
+                  {data.balance} / {data.min_withdrawal}
+                </span>
+              </div>
+              <div className={styles.progressTrack}>
+                <div className={styles.progressFill} style={{ width: `${withdrawPct}%` }} />
+              </div>
+              <p className={styles.withdrawHint}>
+                {data.balance_cents >= data.min_withdrawal_cents
+                  ? '🎉 وصلت للحد الأدنى — يمكنك طلب السحب الآن.'
+                  : `باقي $${((data.min_withdrawal_cents - data.balance_cents) / 100).toFixed(2)} لتصل إلى الحد الأدنى للسحب.`}
+              </p>
+            </div>
+            <div className={styles.withdrawForm}>
+              <label>المبلغ بالدولار</label>
+              <input
+                type="number"
+                min={data.min_withdrawal_cents / 100}
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="مثال: 25"
+              />
+              <div style={{ marginTop: '0.8rem' }}>
+                <button className="btn btn-gold" onClick={requestWithdrawal} disabled={busy}>
+                  {busy ? 'جارٍ الإرسال…' : 'إرسال طلب السحب'}
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <h2 className={styles.sectionTitle}>🧾 سجل السحوبات</h2>
             {data.withdrawals.length === 0 ? (
-              <p className="muted">لا توجد طلبات سحب بعد.</p>
+              <p className={styles.empty}>لا توجد طلبات سحب بعد.</p>
             ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>المبلغ</th>
-                    <th>الحالة</th>
-                    <th>التاريخ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.withdrawals.map((w) => (
-                    <tr key={w.id}>
-                      <td>${(w.amount_cents / 100).toFixed(2)}</td>
-                      <td>{STATUS_AR[w.status] ?? w.status}</td>
-                      <td>{new Date(w.created_at).toLocaleDateString('ar-EG')}</td>
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>المبلغ</th>
+                      <th>الحالة</th>
+                      <th>التاريخ</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {data.withdrawals.map((w) => (
+                      <tr key={w.id}>
+                        <td>${(w.amount_cents / 100).toFixed(2)}</td>
+                        <td>
+                          <span className={`${styles.statusPill} ${STATUS_CLASS[w.status] ?? styles.statusPending}`}>
+                            {STATUS_AR[w.status] ?? w.status}
+                          </span>
+                        </td>
+                        <td>{new Date(w.created_at).toLocaleDateString('ar-EG')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Card>
 
           {ref && (
             <Card>
-              <h2>🎁 دعوة الأصدقاء</h2>
+              <h2 className={styles.sectionTitle}>🎁 دعوة الأصدقاء</h2>
               <p>
-                كود الدعوة الخاص بك: <b style={{ color: '#6d28d9', fontSize: '1.2rem' }}>{ref.referral_code}</b>
+                كود الدعوة الخاص بك: <span className={styles.referralCode}>{ref.referral_code}</span>
               </p>
-              <p className="muted">
-                دعوت {ref.invited_count} عضواً — تكسب {ref.reward_per_first_payment} (10%) من أول دفعة لكل عضو تدعوه.
-                مكافآتك المضافة حتى الآن: <b>{ref.rewards_earned}</b>
-              </p>
+              <div className={styles.referralStats}>
+                <span className={styles.referralStat}>
+                  دعوت <b>{ref.invited_count}</b> عضواً
+                </span>
+                <span className={styles.referralStat}>
+                  تكسب <b>{ref.reward_per_first_payment}</b> (10%) من أول دفعة لكل عضو
+                </span>
+                <span className={styles.referralStat}>
+                  مكافآتك حتى الآن: <b>{ref.rewards_earned}</b>
+                </span>
+              </div>
             </Card>
           )}
         </>

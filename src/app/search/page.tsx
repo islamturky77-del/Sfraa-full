@@ -3,7 +3,9 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Shell, Card, ErrorBox } from '@/components/ui';
+import { Shell, ErrorBox } from '@/components/ui';
+import { coverFor } from '@/lib/images';
+import s from './search.module.css';
 
 type Results = {
   countries: { code: string; name_ar: string; name_en: string }[];
@@ -30,40 +32,58 @@ function SearchInner() {
 
   return (
     <Shell>
-      <h1>🔍 بحث</h1>
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') run(q); }} placeholder="ابحث عن دولة، مدينة، تجربة، أو مسافر…" />
-        <button className="btn" onClick={() => run(q)} style={{ width: 'auto' }}>ابحث</button>
+      <div className={s.hero}>
+        <h1>🔍 ابحث في سفرة</h1>
+        <p>دولة، مدينة، تجربة، أو مسافر — كل رحلات العالم في مكان واحد.</p>
+        <div className={s.searchBar}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') run(q); }} placeholder="ابحث عن دولة، مدينة، تجربة، أو مسافر…" />
+          <button className="btn btn-gold" onClick={() => run(q)}>ابحث</button>
+        </div>
       </div>
       <ErrorBox msg={err} />
       {results && (
         <>
-          <h2>🌍 دول</h2>
+          <h2 className={s.secTitle}>🌍 دول</h2>
           {results.countries.length === 0 && <p className="muted">لا توجد دول مطابقة.</p>}
-          <div className="grid">
-            {results.countries.map((c) => (
-              <Card key={c.code}><Link href={`/country/${c.code}`}><b>{c.name_ar}</b></Link><p className="muted">{c.name_en}</p></Card>
-            ))}
+          <div className={s.grid}>
+            {results.countries.map((c) => {
+              const cover = coverFor(c.code, null);
+              return (
+                <div key={c.code} className={s.photoCard}>
+                  {cover && <Link href={`/country/${c.code}`}><img src={cover} alt={c.name_ar} className={s.thumb} /></Link>}
+                  <div className={s.cardBody}><Link href={`/country/${c.code}`}><b>{c.name_ar}</b></Link><p className="muted">{c.name_en}</p></div>
+                </div>
+              );
+            })}
           </div>
-          <h2>🏙️ مدن (عواصم)</h2>
+          <h2 className={s.secTitle}>🏙️ مدن (عواصم)</h2>
           {results.cities.length === 0 ? <p className="muted">لا توجد مدن مطابقة.</p> : (
-            <ul>{results.cities.map((c, i) => <li key={i}>{c.name_ar ?? c.name_en} <span className="muted">— {c.country_ar}</span></li>)}</ul>
+            <ul className={s.cityList}>{results.cities.map((c, i) => <li key={i} className={s.cityItem}>{c.name_ar ?? c.name_en} <span className="muted">— {c.country_ar}</span></li>)}</ul>
           )}
-          <h2>✈️ تجارب</h2>
+          <h2 className={s.secTitle}>✈️ تجارب</h2>
           {results.experiences.length === 0 && <p className="muted">لا توجد تجارب مطابقة.</p>}
-          <div className="grid">
-            {results.experiences.map((e) => (
-              <Card key={e.id}>
-                <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
-                <p className="muted">{e.country_code} · ⭐ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}</p>
-              </Card>
-            ))}
+          <div className={s.grid}>
+            {results.experiences.map((e) => {
+              const cover = coverFor(e.country_code, null);
+              return (
+                <div key={e.id} className={s.photoCard}>
+                  {cover && <Link href={`/experience/${e.id}`}><img src={cover} alt={e.title} className={s.thumb} /></Link>}
+                  <div className={s.cardBody}>
+                    <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
+                    <p className="muted">{e.country_code} · ⭐ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <h2>🧳 مسافرون</h2>
+          <h2 className={s.secTitle}>🧳 مسافرون</h2>
           {results.travelers.length === 0 && <p className="muted">لا يوجد مسافرون مطابقون.</p>}
-          <div className="grid">
+          <div className={s.grid}>
             {results.travelers.map((t) => (
-              <Card key={t.id}><b>{t.name}</b><p className="muted">@{t.username}{t.nationality ? ` · ${t.nationality}` : ''}</p></Card>
+              <div key={t.id} className={s.travelerCard}>
+                <span className={s.avatar}>{t.name.charAt(0)}</span>
+                <div><b>{t.name}</b><p className="muted">@{t.username}{t.nationality ? ` · ${t.nationality}` : ''}</p></div>
+              </div>
             ))}
           </div>
         </>

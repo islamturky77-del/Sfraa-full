@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import styles from './admin.module.css';
 
 interface AdminUser {
   id: string;
@@ -134,77 +135,84 @@ export default function AdminPage() {
 
   return (
     <Shell>
-      <h1>🛡️ لوحة المشرف</h1>
-      <p className="muted">إحصاءات المنصة وإدارة المستخدمين والسحوبات والبيانات الأولية.</p>
+      <h1 className={styles.pageTitle}>🛡️ لوحة المشرف</h1>
+      <p className={styles.subtitle}>إحصاءات المنصة وإدارة المستخدمين والسحوبات والبيانات الأولية.</p>
       <ErrorBox msg={error} />
       {msg && <div className="notice">{msg}</div>}
 
-      <div className="stat-row">
-        <div className="card" style={{ flex: 1, minWidth: 150 }}>
-          <b style={{ fontSize: '1.4rem', color: '#6d28d9' }}>{total}</b>
-          <div className="muted">حساب</div>
+      <div className={styles.statGrid}>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon}>👥</span>
+          <b>{total}</b>
+          <span>حساب</span>
         </div>
-        <div className="card" style={{ flex: 1, minWidth: 150 }}>
-          <b style={{ fontSize: '1.4rem', color: '#6d28d9' }}>{totalExperiences}</b>
-          <div className="muted">تجربة منشورة</div>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon}>✈️</span>
+          <b>{totalExperiences}</b>
+          <span>تجربة منشورة</span>
         </div>
-        <div className="card" style={{ flex: 1, minWidth: 150 }}>
-          <b style={{ fontSize: '1.4rem', color: '#6d28d9' }}>{totalViews.toLocaleString('ar-EG')}</b>
-          <div className="muted">إجمالي المشاهدات</div>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon}>👁️</span>
+          <b>{totalViews.toLocaleString('ar-EG')}</b>
+          <span>إجمالي المشاهدات</span>
         </div>
-        <div className="card" style={{ flex: 1, minWidth: 150 }}>
-          <b style={{ fontSize: '1.4rem', color: '#6d28d9' }}>{pending.length}</b>
-          <div className="muted">طلب سحب معلّق</div>
+        <div className={`${styles.statCard} ${styles.statCardAlert}`}>
+          <span className={styles.statIcon}>💰</span>
+          <b>{pending.length}</b>
+          <span>طلب سحب معلّق</span>
         </div>
       </div>
 
       <Card>
-        <h2>طلبات السحب المعلّقة</h2>
+        <h2 className={styles.sectionTitle}>💰 طلبات السحب المعلّقة</h2>
         {pending.length === 0 ? (
-          <p className="muted">لا توجد طلبات سحب معلّقة.</p>
+          <p className={styles.empty}>لا توجد طلبات سحب معلّقة.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>المستخدم</th>
-                <th>المبلغ</th>
-                <th>التاريخ</th>
-                <th>الإجراء</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pending.map((w) => (
-                <tr key={w.id}>
-                  <td>
-                    {w.user_name} <span className="muted">({w.user_email})</span>
-                  </td>
-                  <td>{w.amount}</td>
-                  <td>{new Date(w.created_at).toLocaleDateString('ar-EG')}</td>
-                  <td>
-                    <button className="btn" style={{ marginInlineEnd: '0.4rem' }} onClick={() => decideWithdrawal(w.id, 'approve')}>
-                      موافقة
-                    </button>
-                    <button className="btn btn-ghost" onClick={() => decideWithdrawal(w.id, 'reject')}>
-                      رفض
-                    </button>
-                  </td>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>المستخدم</th>
+                  <th>المبلغ</th>
+                  <th>التاريخ</th>
+                  <th>الإجراء</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {pending.map((w) => (
+                  <tr key={w.id}>
+                    <td className={styles.userCell}>
+                      <b>{w.user_name}</b> <span className="muted">({w.user_email})</span>
+                    </td>
+                    <td className={styles.amountCell}>{w.amount}</td>
+                    <td>{new Date(w.created_at).toLocaleDateString('ar-EG')}</td>
+                    <td>
+                      <div className={styles.rowActions}>
+                        <button className="btn" onClick={() => decideWithdrawal(w.id, 'approve')}>
+                          موافقة ✓
+                        </button>
+                        <button className="btn btn-ghost" onClick={() => decideWithdrawal(w.id, 'reject')}>
+                          رفض
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-        <p className="muted">الموافقة تخصم المبلغ من رصيد المستخدم عبر دفتر الأرباح — وضع تجريبي، لا يوجد تحويل حقيقي.</p>
+        <p className={styles.note}>الموافقة تخصم المبلغ من رصيد المستخدم عبر دفتر الأرباح — وضع تجريبي، لا يوجد تحويل حقيقي.</p>
       </Card>
 
       <Card>
-        <h2>المستخدمون</h2>
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.8rem' }}>
+        <h2 className={styles.sectionTitle}>👥 المستخدمون</h2>
+        <div className={styles.adminForm}>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="بريد المستخدم لمنحه/سحب صلاحية المشرف"
-            style={{ flex: 1 }}
           />
           <button className="btn" onClick={() => setAdmin(email, true)}>
             منح مشرف
@@ -213,48 +221,52 @@ export default function AdminPage() {
             سحب مشرف
           </button>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>الاسم</th>
-              <th>البريد</th>
-              <th>الدور</th>
-              <th>تجارب / مشاهدات</th>
-              <th>مشرف</th>
-              <th>الإجراء</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  {u.name} <span className="muted">@{u.username}</span>
-                  {u.is_verified && <span className="badge" style={{ marginInlineStart: '0.3rem' }}>موثّق ✓</span>}
-                </td>
-                <td>{u.email}</td>
-                <td>{u.role === 'traveler' ? 'مسافر' : 'مستكشف'}</td>
-                <td>
-                  {u.experiences} / {u.total_views.toLocaleString('ar-EG')}
-                </td>
-                <td>{u.is_admin ? 'نعم' : 'لا'}</td>
-                <td>
-                  <button className="btn btn-ghost" onClick={() => setAdmin(u.email, !u.is_admin)}>
-                    {u.is_admin ? 'سحب مشرف' : 'منح مشرف'}
-                  </button>
-                </td>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>البريد</th>
+                <th>الدور</th>
+                <th>تجارب / مشاهدات</th>
+                <th>مشرف</th>
+                <th>الإجراء</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id}>
+                  <td className={styles.userCell}>
+                    <b>{u.name}</b> <span className="muted">@{u.username}</span>
+                    {u.is_verified && <span className={styles.verifiedBadge}>موثّق ✓</span>}
+                  </td>
+                  <td>{u.email}</td>
+                  <td>{u.role === 'traveler' ? 'مسافر' : 'مستكشف'}</td>
+                  <td>
+                    {u.experiences} / {u.total_views.toLocaleString('ar-EG')}
+                  </td>
+                  <td>{u.is_admin ? <span className={styles.adminYes}>نعم 🛡️</span> : <span className={styles.adminNo}>لا</span>}</td>
+                  <td>
+                    <div className={styles.rowActions}>
+                      <button className="btn btn-ghost" onClick={() => setAdmin(u.email, !u.is_admin)}>
+                        {u.is_admin ? 'سحب مشرف' : 'منح مشرف'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Card>
-        <h2>البيانات الأولية والأماكن</h2>
-        <p className="muted">
+        <h2 className={styles.sectionTitle}>🗄️ البيانات الأولية والأماكن</h2>
+        <p className={styles.note}>
           أزرار التهيئة تعمل فقط على الجداول الفارغة (ما عدا المرشدين: تكمّل الناقص فقط). البيانات الكاملة في
           supabase/seed.sql — هذه الأزرار للتشغيل السريع من اللوحة.
         </p>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className={styles.seedButtons}>
           <button className="btn" disabled={busy} onClick={() => runSeed('seeddemo')}>
             تهيئة المستخدمين التجريبيين
           </button>
@@ -271,12 +283,8 @@ export default function AdminPage() {
             إحصاء الأماكن المحفوظة
           </button>
         </div>
-        {seedResult && (
-          <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: '#f9fafb', padding: '0.8rem', borderRadius: '0.6rem', marginTop: '0.8rem', fontSize: '0.9rem' }}>
-            {seedResult}
-          </pre>
-        )}
-        <p className="muted">
+        {seedResult && <pre className={styles.seedResult}>{seedResult}</pre>}
+        <p className={styles.note}>
           زر «إحصاء الأماكن المحفوظة» يعدّ الصفوف الموجودة في places_cache فقط — لا يوجد جلب حي من OpenStreetMap في
           هذه النسخة.
         </p>

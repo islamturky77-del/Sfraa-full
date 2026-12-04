@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import { coverFor } from '@/lib/images';
+import styles from './country.module.css';
 
-type Exp = { id: string; title: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; users?: { name: string } | null };
+type Exp = { id: string; title: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null; users?: { name: string } | null };
 
 export default function CountryPage() {
   const params = useParams();
@@ -19,6 +21,9 @@ export default function CountryPage() {
   const [budget, setBudget] = useState('');
   const [season, setSeason] = useState('');
   const [sort, setSort] = useState('latest');
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeCat, setPlaceCat] = useState('');
+  const [placeSort, setPlaceSort] = useState<'rating' | 'name'>('rating');
 
   const load = () => {
     const qs = new URLSearchParams();
@@ -48,73 +53,217 @@ export default function CountryPage() {
     else setErr(d.error ?? 'تعذر المتابعة — سجّل الدخول أولاً');
   };
 
+  const placeCats = useMemo(
+    () => Array.from(new Set((places ?? []).map((p) => p.category).filter(Boolean))),
+    [places],
+  );
+  const visiblePlaces = useMemo(() => {
+    const list = (places ?? []).filter((p) =>
+      (!placeCat || p.category === placeCat) &&
+      (!placeQuery.trim() || p.name.includes(placeQuery.trim())),
+    );
+    return [...list].sort((a, b) =>
+      placeSort === 'name'
+        ? a.name.localeCompare(b.name, 'ar')
+        : (b.rating ?? 0) - (a.rating ?? 0),
+    );
+  }, [places, placeCat, placeQuery, placeSort]);
+
   if (err && !data) return <Shell><ErrorBox msg={err} /></Shell>;
   if (!data) return <Shell><p className="muted">جارٍ تحميل الدولة…</p></Shell>;
   const facts = data.extras?.facts ?? {};
+  const heroImg = coverFor(code, null);
+  const stats: { label: string; value: string }[] = [
+    ...(data.country.capital_ar ? [{ label: 'العاصمة', value: data.country.capital_ar }] : []),
+    ...(data.country.currency ? [{ label: 'العملة', value: data.country.currency }] : []),
+    ...(data.country.population ? [{ label: 'السكان', value: Number(data.country.population).toLocaleString('en-US') }] : []),
+    ...(data.country.region ? [{ label: 'المنطقة', value: data.country.region }] : []),
+    { label: 'متابع', value: String(data.followersCount) },
+    { label: 'تجربة', value: String(data.experiences.length) },
+  ];
   return (
     <Shell>
-      <h1>🌍 {data.country.name_ar} <span className="muted">({data.country.name_en})</span></h1>
-      <p className="muted">
-        {data.country.capital_ar ? `العاصمة: ${data.country.capital_ar} · ` : ''}
-        {data.country.currency ? `العملة: ${data.country.currency} · ` : ''}
-        {data.country.population ? `السكان: ${Number(data.country.population).toLocaleString('en-US')} · ` : ''}
-        {data.country.region ?? ''}
-      </p>
-      <p>
-        <button className="btn" onClick={toggleFollow}>{data.following ? '✓ تتابع هذه الدولة' : '＋ تابع الدولة'}</button>
-        <span className="muted"> {data.followersCount} متابع</span>
-      </p>
+      {/* ===== Hero ===== */}
+      <section className={styles.hero}>
+        {heroImg ? (
+          <img src={heroImg} alt={data.country.name_ar} className={styles.heroImg} />
+        ) : (
+          <div className={styles.heroFallback} aria-hidden="true">🌍</div>
+        )}
+        <div className={styles.heroOverlay} />
+        <div className={styles.heroContent}>
+          <span className={styles.heroCode}>{code}</span>
+          <h1 className={styles.heroTitle}>{data.country.name_ar}</h1>
+          <p className={styles.heroSub}>{data.country.name_en}</p>
+          <div className={styles.heroActions}>
+            <button className={`btn btn-gold ${styles.followBtn}`} onClick={toggleFollow}>
+              {data.following ? '✓ تتابع هذه الدولة' : '＋ تابع الدولة'}
+            </button>
+            <span className={styles.followers}>👥 {data.followersCount} متابع</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== Stat chips ===== */}
+      <div className={styles.stats}>
+        {stats.map((s) => (
+          <div key={s.label} className={styles.stat}>
+            <span className={styles.statLabel}>{s.label}</span>
+            <b className={styles.statValue}>{s.value}</b>
+          </div>
+        ))}
+      </div>
       <ErrorBox msg={err} />
 
+      {/* ===== Famous places ===== */}
       <Card>
-        <h3>🗺️ أماكن مشهورة</h3>
-        <p className="muted">{placesNote}</p>
+        <h3 className={styles.sectionTitle}>🗺️ أماكن مشهورة</h3>
+        {placesNote && <p className="muted">{placesNote}</p>}
         {places && places.length > 0 ? (
-          <ul>{places.map((p, i) => <li key={i}>{p.name} <span className="muted">— {p.category}{p.rating ? ` · ⭐ ${p.rating}` : ''}</span></li>)}</ul>
+          <>
+            <div className={styles.placesToolbar}>
+              <input
+                className={styles.search}
+                type="search"
+                placeholder="ابحث عن مكان…"
+                value={placeQuery}
+                onChange={(e) => setPlaceQuery(e.target.value)}
+              />
+              <select
+                className={styles.placesSort}
+                value={placeSort}
+                onChange={(e) => setPlaceSort(e.target.value as 'rating' | 'name')}
+                aria-label="ترتيب الأماكن"
+              >
+                <option value="rating">★ الأعلى تقييماً</option>
+                <option value="name">أبجدياً</option>
+              </select>
+            </div>
+            <div className={styles.chips}>
+              <button
+                className={`${styles.chip} ${!placeCat ? styles.chipActive : ''}`}
+                onClick={() => setPlaceCat('')}
+              >الكل</button>
+              {placeCats.map((c) => (
+                <button
+                  key={c}
+                  className={`${styles.chip} ${placeCat === c ? styles.chipActive : ''}`}
+                  onClick={() => setPlaceCat(c)}
+                >{c}</button>
+              ))}
+            </div>
+            {visiblePlaces.length > 0 ? (
+              <div className={styles.placesGrid}>
+                {visiblePlaces.map((p, i) => (
+                  <article key={i} className={styles.placeCard}>
+                    <div className={styles.placeImgWrap}>
+                      {heroImg ? (
+                        <img src={heroImg} alt={p.name} className={styles.placeImg} loading="lazy" />
+                      ) : (
+                        <div className={styles.placeImgFallback} aria-hidden="true">📍</div>
+                      )}
+                      <span className={styles.placeCat}>{p.category}</span>
+                    </div>
+                    <div className={styles.placeBody}>
+                      <b className={styles.placeName}>{p.name}</b>
+                      {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">لا توجد أماكن مطابقة لبحثك.</p>
+            )}
+          </>
         ) : <p className="muted">لا توجد أماكن محفوظة لهذه الدولة بعد.</p>}
       </Card>
 
+      {/* ===== Phrases ===== */}
       {phrases.length > 0 && (
-        <Card>
-          <h3>💬 عبارات المسافر</h3>
-          <ul>{phrases.slice(0, 8).map((p, i) => <li key={i}>{p.phrase} <span className="muted">— {p.meaning_ar ?? ''} · 👍 {p.votes}</span></li>)}</ul>
-        </Card>
+        <section>
+          <h3 className={styles.sectionTitle}>💬 عبارات المسافر</h3>
+          <div className={styles.phrasesStrip}>
+            {phrases.slice(0, 8).map((p, i) => (
+              <article key={i} className={styles.phraseCard}>
+                <b className={styles.phraseText}>{p.phrase}</b>
+                {p.meaning_ar ? <span className={styles.phraseMeaning}>{p.meaning_ar}</span> : null}
+                <span className={styles.votes}>👍 {p.votes}</span>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
 
+      {/* ===== Apps ===== */}
       <Card>
-        <h3>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
+        <h3 className={styles.sectionTitle}>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
         <p className="muted">قائمة ثابتة — ليست نتائج بحث حية</p>
-        <ul>{(data.extras?.apps ?? []).map((a) => <li key={a.name}><a href={a.url} target="_blank" rel="noreferrer">{a.name}</a> <span className="muted">— {a.purpose_ar}</span></li>)}</ul>
+        {(data.extras?.apps ?? []).length > 0 ? (
+          <div className={styles.appsGrid}>
+            {(data.extras?.apps ?? []).map((a) => (
+              <article key={a.name} className={styles.appCard}>
+                <span className={styles.appIcon} aria-hidden="true">{a.name.trim().charAt(0)}</span>
+                <div className={styles.appInfo}>
+                  <b className={styles.appName}>{a.name}</b>
+                  <span className={styles.appPurpose}>{a.purpose_ar}</span>
+                </div>
+                <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">لا توجد تطبيقات مسجلة لهذه الدولة بعد.</p>
+        )}
       </Card>
 
-      <h2>✈️ تجارب {data.country.name_ar}</h2>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-        <select value={tripType} onChange={(e) => setTripType(e.target.value)} style={{ width: 'auto' }}>
+      {/* ===== Experiences ===== */}
+      <h2 className={styles.sectionTitle}>✈️ تجارب {data.country.name_ar}</h2>
+      <div className={styles.filterBar}>
+        <select value={tripType} onChange={(e) => setTripType(e.target.value)} aria-label="نوع الرحلة">
           <option value="">كل الأنواع</option>
           <option value="عائلي">عائلي</option><option value="مغامرة">مغامرة</option><option value="ثقافي">ثقافي</option>
           <option value="شاطئ">شاطئ</option><option value="طعام">طعام</option><option value="تاريخي">تاريخي</option>
         </select>
-        <select value={budget} onChange={(e) => setBudget(e.target.value)} style={{ width: 'auto' }}>
+        <select value={budget} onChange={(e) => setBudget(e.target.value)} aria-label="الميزانية">
           <option value="">كل الميزانيات</option>
           <option value="اقتصادي">اقتصادي</option><option value="متوسط">متوسط</option><option value="فاخر">فاخر</option>
         </select>
-        <select value={season} onChange={(e) => setSeason(e.target.value)} style={{ width: 'auto' }}>
+        <select value={season} onChange={(e) => setSeason(e.target.value)} aria-label="الفصل">
           <option value="">كل الفصول</option>
           <option value="شتاء">شتاء</option><option value="ربيع">ربيع</option><option value="صيف">صيف</option><option value="خريف">خريف</option>
         </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ width: 'auto' }}>
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="الترتيب">
           <option value="latest">الأحدث</option><option value="popular">الأكثر مشاهدة</option>
           <option value="top-rated">الأعلى تقييماً</option><option value="cheapest">الأرخص</option>
         </select>
       </div>
       <div className="grid">
-        {data.experiences.map((e) => (
-          <Card key={e.id}>
-            <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
-            <p className="muted">{e.users?.name ?? ''} · ⭐ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}</p>
-            <p>اقتصادي: ${e.economy_total ?? '—'} · فاخر: ${e.luxury_total ?? '—'}{e.days ? ` · ${e.days} أيام` : ''}</p>
-          </Card>
-        ))}
+        {data.experiences.map((e) => {
+          const cover = coverFor(code, e.cover_image_url);
+          return (
+            <article key={e.id} className={styles.expCard}>
+              <Link href={`/experience/${e.id}`} className={styles.expImgLink}>
+                {cover ? (
+                  <img src={cover} alt={e.title} className={styles.expImg} loading="lazy" />
+                ) : (
+                  <div className={styles.expImgFallback} aria-hidden="true">✈️</div>
+                )}
+                {e.days ? <span className={styles.daysBadge}>{e.days} أيام</span> : null}
+                {e.trip_type ? <span className={styles.typeBadge}>{e.trip_type}</span> : null}
+              </Link>
+              <div className={styles.expBody}>
+                <Link href={`/experience/${e.id}`} className={styles.expTitle}>{e.title}</Link>
+                <p className={styles.expMeta}>
+                  {e.users?.name ? `${e.users.name} · ` : ''}★ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}
+                </p>
+                <p className={styles.expPrices}>
+                  <span>اقتصادي: <b>${e.economy_total ?? '—'}</b></span>
+                  <span>فاخر: <b>${e.luxury_total ?? '—'}</b></span>
+                </p>
+              </div>
+            </article>
+          );
+        })}
         {data.experiences.length === 0 && <p className="muted">لا توجد تجارب مطابقة للفلاتر بعد.</p>}
       </div>
       <p><Link href="/publish" className="btn btn-gold">＋ انشر تجربتك في {data.country.name_ar}</Link></p>

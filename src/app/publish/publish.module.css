@@ -1,0 +1,20 @@
+/* Publish experience form — clean cards with gold section headers, mobile-first. */
+.hero { background: linear-gradient(135deg, #2e1065, #6d28d9 60%, #7c3aed); color: #fff; border-radius: 1.2rem; padding: 1.6rem 1.4rem; margin: 1rem 0; }
+.hero h1 { margin: 0 0 .3rem; color: #fff; font-size: 1.6rem; }
+.hero p { margin: 0; color: #ede9fe; }
+.section { background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: 1.1rem 1.2rem; margin: 1rem 0; box-shadow: 0 2px 10px rgba(109,40,217,.06); }
+.secHead { display: flex; align-items: center; gap: .6rem; margin: 0 0 .6rem; padding-bottom: .6rem; border-bottom: 2px solid #d4af37; }
+.secHead h2, .secHead h3 { margin: 0; }
+.step { width: 30px; height: 30px; border-radius: 50%; background: #d4af37; color: #1f2937; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.fieldRow { display: flex; gap: .6rem; flex-wrap: wrap; }
+.fieldRow > div { flex: 1; min-width: 140px; }
+.plansGrid { display: grid; gap: 1rem; margin: 1rem 0; }
+@media (min-width: 820px) { .plansGrid { grid-template-columns: 1fr 1fr; } }
+.planEditor { background: #fff; border: 1px solid var(--border); border-top: 4px solid #6d28d9; border-radius: 1rem; padding: 1.1rem 1.2rem; box-shadow: 0 2px 10px rgba(109,40,217,.06); }
+.planEditor h3 { margin: 0 0 .6rem; }
+.planLux { border-top-color: #d4af37; background: linear-gradient(180deg, #fffbeb, #fff 30%); }
+.dayCard { border: 1px solid #e5e7eb; border-radius: .8rem; padding: .8rem; margin-bottom: .8rem; background: #faf7ff; }
+.dayCard b { color: #4c1d95; }
+.submitRow { margin: 1rem 0; }
+.submitRow button { width: 100%; padding: .8rem 1.2rem; font-size: 1.05rem; }
+@media (min-width: 720px) { .submitRow button { width: auto; min-width: 220px; } }

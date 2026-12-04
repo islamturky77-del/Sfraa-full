@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import styles from './guides.module.css';
 
 interface Guide {
   user_id: string;
@@ -194,14 +195,16 @@ export default function GuidesPage() {
 
   return (
     <Shell>
-      <h1>🧭 مرشد محلي بالساعة</h1>
-      <p className="muted">جولات مع مقيمين يعرفون مدينتهم — بالساعة، والسعر ثابت عند الحجز. وضع تجريبي: لا يوجد دفع حقيقي.</p>
+      <div className={styles.hero}>
+        <h1>🧭 مرشد محلي بالساعة</h1>
+        <p>جولات مع مقيمين يعرفون مدينتهم — بالساعة، والسعر ثابت عند الحجز. وضع تجريبي: لا يوجد دفع حقيقي.</p>
+      </div>
       <ErrorBox msg={err} />
       {msg && <div className="notice">{msg}</div>}
 
       <Card>
         <h3>🔎 ابحث عن مرشد</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: '0.7rem' }}>
+        <div className={styles.filterGrid}>
           <div>
             <label>الدولة (رمز)</label>
             <input value={fCountry} onChange={(e) => setFCountry(e.target.value)} placeholder="مثال: EG" />
@@ -236,24 +239,38 @@ export default function GuidesPage() {
       ) : guides.length === 0 ? (
         <p className="muted">لا يوجد مرشدون مطابقون للبحث.</p>
       ) : (
-        <div className="grid">
+        <div className={styles.guideGrid}>
           {guides.map((g) => (
-            <Card key={g.user_id}>
-              <b>{g.user?.name ?? 'مرشد'} {g.user?.is_verified ? '✓' : ''}</b>{' '}
-              <span className="badge">⭐ {g.rating_count > 0 ? Number(g.rating_avg).toFixed(1) : 'جديد'} ({g.rating_count})</span>
-              <p className="muted">{g.city} · {g.country_code} · مقيم منذ {g.years_residence} سنة · مجموعة حتى {g.max_group}</p>
-              <p>{g.bio ?? ''}</p>
-              <p>
+            <article key={g.user_id} className={styles.guideCard}>
+              <div className={styles.guideHead}>
+                {g.user?.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={g.user.avatar_url} alt={g.user?.name ?? 'مرشد'} className={styles.avatar} />
+                ) : (
+                  <span className={styles.avatarFallback} aria-hidden>{(g.user?.name ?? 'م')[0]}</span>
+                )}
+                <div>
+                  <span className={styles.guideName}>{g.user?.name ?? 'مرشد'} {g.user?.is_verified ? <span className={styles.verified}>✓</span> : ''}</span>
+                  <br />
+                  <span className={styles.rating}>⭐ {g.rating_count > 0 ? Number(g.rating_avg).toFixed(1) : 'جديد'} ({g.rating_count})</span>
+                </div>
+              </div>
+              <p className={styles.meta}>{g.city} · {g.country_code} · مقيم منذ {g.years_residence} سنة · مجموعة حتى {g.max_group}</p>
+              {g.bio && <p className={styles.bio}>{g.bio}</p>}
+              <p className={styles.chips}>
                 {g.tour_types.map((t) => (
-                  <span key={t} className="badge badge-purple" style={{ marginInlineEnd: '0.3rem' }}>{t}</span>
+                  <span key={t} className="badge badge-purple">{t}</span>
                 ))}
               </p>
-              <p>اللغات: {g.languages.join('، ')} · <b>${g.hourly_rate}/ساعة</b></p>
-              <button className="btn" onClick={() => { setBookGuide(g.user_id); setBookType(g.tour_types[0] ?? 'مشي'); }}>
-                احجز مع {g.user?.name ?? 'المرشد'}
-              </button>{' '}
-              <Link href={`/api/guides/${g.user_id}`} className="btn btn-ghost">التفاصيل</Link>
-            </Card>
+              <p className={styles.langs}>اللغات: {g.languages.join('، ')}</p>
+              <div className={styles.guideFoot}>
+                <span className={styles.price}>${g.hourly_rate} <small>/ ساعة</small></span>
+                <button className={styles.bookBtn} onClick={() => { setBookGuide(g.user_id); setBookType(g.tour_types[0] ?? 'مشي'); }}>
+                  ✦ احجز مع {g.user?.name ?? 'المرشد'}
+                </button>{' '}
+                <Link href={`/api/guides/${g.user_id}`} className="btn btn-ghost">التفاصيل</Link>
+              </div>
+            </article>
           ))}
         </div>
       )}
@@ -277,22 +294,22 @@ export default function GuidesPage() {
                 <option key={t} value={t}>{t}</option>
               ))}
             </select>
-            <div style={{ display: 'flex', gap: '0.7rem' }}>
-              <div style={{ flex: 1 }}>
+            <div className={styles.formRow}>
+              <div>
                 <label>التاريخ</label>
                 <input type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>وقت البدء</label>
                 <input type="time" value={bookTime} onChange={(e) => setBookTime(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>الساعات (1–8)</label>
                 <input type="number" min={1} max={8} value={bookHours} onChange={(e) => setBookHours(Number(e.target.value))} required />
               </div>
             </div>
             {selectedGuide && (
-              <p className="muted">الإجمالي عند الحجز: <b>${(selectedGuide.hourly_rate * bookHours).toFixed(2)}</b> ({bookHours} ساعة × ${selectedGuide.hourly_rate})</p>
+              <p className={styles.total}>الإجمالي عند الحجز: <b>${(selectedGuide.hourly_rate * bookHours).toFixed(2)}</b> ({bookHours} ساعة × ${selectedGuide.hourly_rate})</p>
             )}
             <button className="btn btn-gold" type="submit" disabled={!bookGuide}>أرسل طلب الحجز</button>
           </form>
@@ -303,11 +320,11 @@ export default function GuidesPage() {
         <Card>
           <h3>🧾 حجوزاتي</h3>
           {bookings.map((b) => (
-            <div key={b.id} style={{ borderBottom: '1px solid var(--border)', padding: '0.6rem 0' }}>
+            <div key={b.id} className={styles.bookingRow}>
               <b>{b.tour_type}</b> · {b.tour_date} {b.start_time} · {b.hours} ساعة · ${(b.total_cents / 100).toFixed(2)} ·{' '}
               <span className="badge">{STATUS_AR[b.status] ?? b.status}</span>{' '}
               <span className="muted">{b.role === 'client' ? 'مع المرشد' : 'مع العميل'} {b.other?.name ?? ''}</span>
-              <div style={{ marginTop: '0.4rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div className={styles.bookingActions}>
                 {b.role === 'guide' && b.status === 'pending' && (
                   <>
                     <button className="btn" onClick={() => bookingAction(b.id, 'respondguidebooking', { decision: 'accept' })}>قبول</button>
@@ -325,7 +342,7 @@ export default function GuidesPage() {
                 )}
               </div>
               {rateFor === b.id && (
-                <div style={{ marginTop: '0.5rem' }}>
+                <div className={styles.rateBox}>
                   <label>التقييم (1–5)</label>
                   <input type="number" min={1} max={5} value={rateVal} onChange={(e) => setRateVal(Number(e.target.value))} />
                   <label>تعليق</label>
@@ -342,12 +359,12 @@ export default function GuidesPage() {
         <Card>
           <h3>✏️ ملفي كمرشد {myProfile ? '(لديك ملف — عدّله هنا)' : '(أنشئ ملفك)'}</h3>
           <form onSubmit={saveProfile}>
-            <div style={{ display: 'flex', gap: '0.7rem' }}>
-              <div style={{ flex: 1 }}>
+            <div className={styles.formRow}>
+              <div>
                 <label>المدينة</label>
                 <input value={pCity} onChange={(e) => setPCity(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>رمز الدولة</label>
                 <input value={pCountry} onChange={(e) => setPCountry(e.target.value.toUpperCase())} placeholder="EG" required />
               </div>
@@ -356,16 +373,16 @@ export default function GuidesPage() {
             <input value={pTypes} onChange={(e) => setPTypes(e.target.value)} placeholder="مشي,طعام,تاريخ" />
             <label>اللغات (رموز مفصولة بفاصلة)</label>
             <input value={pLangs} onChange={(e) => setPLangs(e.target.value)} placeholder="ar,en" />
-            <div style={{ display: 'flex', gap: '0.7rem' }}>
-              <div style={{ flex: 1 }}>
+            <div className={styles.formRow}>
+              <div>
                 <label>السعر/ساعة ($)</label>
                 <input type="number" min={1} step="0.5" value={pRate} onChange={(e) => setPRate(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>سنوات الإقامة</label>
                 <input type="number" min={0} value={pYears} onChange={(e) => setPYears(e.target.value)} required />
               </div>
-              <div style={{ flex: 1 }}>
+              <div>
                 <label>أقصى حجم مجموعة</label>
                 <input type="number" min={1} value={pMaxGroup} onChange={(e) => setPMaxGroup(e.target.value)} required />
               </div>

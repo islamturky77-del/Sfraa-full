@@ -1,0 +1,222 @@
+/* Group trips — rich preview-style hero cards, royal purple + gold. Mobile-first, RTL. */
+
+.hero {
+  background: linear-gradient(135deg, #2e1065, #6d28d9 60%, #7c3aed);
+  color: #fff;
+  border-radius: 1.2rem;
+  padding: 1.6rem 1.4rem;
+  margin: 1rem 0;
+  box-shadow: 0 12px 30px rgba(42, 10, 74, 0.35);
+  border: 1px solid rgba(232, 179, 75, 0.5);
+}
+
+.hero h1 {
+  margin: 0 0 0.3rem;
+  font-size: 1.6rem;
+}
+
+.hero p {
+  margin: 0;
+  color: #ede9fe;
+  font-size: 0.95rem;
+}
+
+.tripGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.tripCard {
+  background: var(--card);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  box-shadow: 0 16px 38px rgba(42, 10, 74, 0.25);
+  display: flex;
+  flex-direction: column;
+}
+
+.poster {
+  position: relative;
+  height: 210px;
+  background-size: cover;
+  background-position: center;
+  background-color: #2e1065;
+  color: #fff;
+}
+
+.posterFallback {
+  position: relative;
+  height: 210px;
+  background: linear-gradient(135deg, #2e1065, #6d28d9 60%, #7c3aed);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+}
+
+.posterShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(24, 8, 48, 0.85), rgba(24, 8, 48, 0.15) 55%, transparent);
+}
+
+.posterBrand {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(2, 12, 20, 0.55);
+  border: 1px solid rgba(232, 179, 75, 0.6);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: #ffe6ad;
+}
+
+.statusBadge {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 14px;
+  z-index: 2;
+  background: #e8b34b;
+  color: #231a02;
+  font-weight: 800;
+  font-size: 0.8rem;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.posterTitle {
+  position: absolute;
+  bottom: 12px;
+  inset-inline: 14px;
+  z-index: 2;
+}
+
+.posterTitle b {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.posterTitle span {
+  font-size: 0.88rem;
+  color: #ede9fe;
+}
+
+.body {
+  padding: 1rem 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.fact {
+  background: #faf7ff;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.88rem;
+}
+
+.fact b {
+  display: block;
+  font-size: 1rem;
+  color: var(--purple-dark);
+}
+
+.priceLine {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.price {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #92400e;
+}
+
+.seatsBar {
+  height: 10px;
+  border-radius: 99px;
+  background: #ede9fe;
+  overflow: hidden;
+}
+
+.seatsFill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #6d28d9, #d4af37);
+}
+
+.seatsText {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.includes {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.includesChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.bookRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.bookRow input {
+  width: 90px;
+  flex: 0 0 90px;
+}
+
+.bookRow :global(.btn) {
+  flex: 1;
+}
+
+.mineBox {
+  margin-top: 0.6rem;
+}
+
+.adminRow {
+  margin-top: 0.6rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.formRow {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.formRow > div {
+  flex: 1;
+  min-width: 120px;
+}

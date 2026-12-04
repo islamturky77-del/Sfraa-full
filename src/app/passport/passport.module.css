@@ -1,0 +1,385 @@
+/* Passport — digital passport book, royal purple + gold (preview style) */
+
+.pageTitle {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.6rem;
+  color: var(--purple-dark);
+}
+
+.subtitle {
+  color: var(--muted);
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+/* --- Passport book --- */
+.book {
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 164, 74, 0.6);
+  box-shadow: 0 12px 34px rgba(42, 10, 74, 0.14);
+  background: #fff;
+  margin: 1rem 0;
+}
+
+.cover {
+  background: linear-gradient(150deg, #341060, #4c1d95 55%, #2a0a4a);
+  color: #fff;
+  padding: 1.25rem 1.4rem 1.4rem;
+  position: relative;
+}
+
+.cover::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(232, 179, 75, 0.45);
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.coverTop {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  position: relative;
+  z-index: 1;
+}
+
+.coverWord {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.coverWord b {
+  letter-spacing: 0.14em;
+  font-size: 0.95rem;
+  color: #e8b34b;
+}
+
+.coverWord span {
+  font-size: 0.8rem;
+  color: #d8c9f5;
+}
+
+.chipIcon {
+  margin-inline-start: auto;
+  font-size: 1.6rem;
+}
+
+.holder {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.1rem;
+  position: relative;
+  z-index: 1;
+  flex-wrap: wrap;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #e8b34b;
+  background: #6d28d9;
+  flex-shrink: 0;
+}
+
+.avatarFallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.holderName {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.holderUser {
+  color: #d8c9f5;
+  font-size: 0.9rem;
+}
+
+.rankPill {
+  margin-inline-start: auto;
+  background: linear-gradient(135deg, #a8740e, #e8b34b 55%, #f3c563);
+  color: #231a02;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+/* --- Stats + progress --- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  padding: 1rem 1.2rem 0.4rem;
+}
+
+.stat {
+  background: #f6f1fc;
+  border: 1px solid #e9ddf7;
+  border-radius: 0.9rem;
+  padding: 0.7rem 0.5rem;
+  text-align: center;
+}
+
+.stat b {
+  display: block;
+  font-size: 1.35rem;
+  color: var(--purple);
+  line-height: 1.2;
+}
+
+.stat span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.progressWrap {
+  padding: 0.8rem 1.2rem 1.2rem;
+}
+
+.progressLabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--purple-dark);
+  margin-bottom: 0.4rem;
+}
+
+.progressLabel span:last-child {
+  color: #9a6a0a;
+}
+
+.progressTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: #efe7fa;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a8740e, #e8b34b 55%, #f3c563);
+  transition: width 0.6s ease;
+}
+
+/* --- Badges --- */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.badgeEarned,
+.badgeLocked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.badgeEarned {
+  background: linear-gradient(135deg, #a8740e, #e8b34b 55%, #f3c563);
+  color: #231a02;
+  box-shadow: 0 3px 10px rgba(192, 127, 19, 0.35);
+}
+
+.badgeLocked {
+  background: #f3f4f6;
+  color: #9ca3af;
+  border: 1px dashed #d1d5db;
+}
+
+.continentsNote {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* --- Stamp cards --- */
+.stampsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.stamp {
+  border: 1px solid rgba(201, 164, 74, 0.55);
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(35, 15, 61, 0.06);
+  position: relative;
+}
+
+.stampPhoto {
+  position: relative;
+  height: 104px;
+  background: linear-gradient(150deg, #341060, #6d28d9);
+  background-size: cover;
+  background-position: center;
+}
+
+.stampPhoto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(42, 10, 74, 0.55));
+}
+
+.stampSeal {
+  position: absolute;
+  top: 0.55rem;
+  inset-inline-start: 0.55rem;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #e8b34b;
+  background: rgba(35, 15, 61, 0.55);
+  color: #f3c563;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  transform: rotate(-12deg);
+}
+
+.stampCode {
+  position: absolute;
+  bottom: 0.4rem;
+  inset-inline-end: 0.6rem;
+  z-index: 1;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-size: 0.85rem;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.stampBody {
+  padding: 0.7rem 0.8rem 0.85rem;
+}
+
+.stampBody strong {
+  font-size: 1.05rem;
+  color: var(--purple-dark);
+  display: block;
+  line-height: 1.35;
+}
+
+.stampMeta {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 0.15rem 0 0.5rem;
+}
+
+.stampBody a {
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty {
+  color: var(--muted);
+  padding: 0.5rem 0;
+}
+
+/* --- Leaderboard --- */
+.lbRow {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.4rem;
+  border-bottom: 1px solid #f0e9f9;
+}
+
+.lbRow:last-child {
+  border-bottom: none;
+}
+
+.lbRank {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  background: #f6f1fc;
+  color: var(--purple-dark);
+}
+
+.lbRank1 {
+  background: linear-gradient(135deg, #a8740e, #e8b34b 55%, #f3c563);
+  color: #231a02;
+}
+
+.lbRank2 {
+  background: linear-gradient(135deg, #9ca3af, #e5e7eb);
+  color: #374151;
+}
+
+.lbRank3 {
+  background: linear-gradient(135deg, #b45309, #d97706);
+  color: #fff;
+}
+
+.lbName {
+  font-weight: 700;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lbStats {
+  color: var(--muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.lbStats b {
+  color: var(--purple);
+}
+
+@media (max-width: 480px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stampsGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.7rem;
+  }
+
+  .rankPill {
+    margin-inline-start: 0;
+  }
+}

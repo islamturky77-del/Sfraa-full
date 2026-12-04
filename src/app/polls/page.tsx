@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Shell, Card, ErrorBox } from '@/components/ui';
+import { Shell, ErrorBox } from '@/components/ui';
+import s from './polls.module.css';
 
 interface PollOption {
   index: number;
@@ -106,11 +107,13 @@ export default function PollsPage() {
 
   return (
     <Shell>
-      <h1>🗳️ تصويتات الرحلات</h1>
-      <p className="muted">المسافرون يسألون أين يذهبون بعد ذلك — صوّت وشارك في القرار.</p>
+      <div className={s.hero}>
+        <h1>🗳️ تصويتات الرحلات</h1>
+        <p>المسافرون يسألون أين يذهبون بعد ذلك — صوّت وشارك في القرار.</p>
+      </div>
       <ErrorBox msg={error} />
 
-      <Card>
+      <div className={s.createCard}>
         <h2>أنشئ تصويتاً جديداً</h2>
         <form onSubmit={createPoll}>
           <label>سؤال التصويت</label>
@@ -132,18 +135,18 @@ export default function PollsPage() {
           </div>
           <p className="muted">من خيارين إلى 4 خيارات — متاح للمسافرين فقط.</p>
         </form>
-      </Card>
+      </div>
 
       {loading ? (
         <p>جارٍ التحميل…</p>
       ) : polls.length === 0 ? (
-        <Card>
+        <div className={s.pollCard}>
           <p>لا توجد تصويتات بعد — كن أول من يسأل.</p>
-        </Card>
+        </div>
       ) : (
         polls.map((p) => (
-          <Card key={p.id}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+          <div key={p.id} className={s.pollCard}>
+            <div className={s.pollHead}>
               <strong>{p.question}</strong>
               <span className={p.status === 'open' ? 'badge badge-purple' : 'badge'}>{p.status === 'open' ? 'مفتوح' : 'مغلق'}</span>
             </div>
@@ -154,17 +157,20 @@ export default function PollsPage() {
             {p.options.map((o) => {
               const pct = p.total_votes > 0 ? Math.round((o.votes / p.total_votes) * 100) : 0;
               const isWinner = p.status === 'closed' && p.winning_option === o.index;
+              const isMine = p.my_vote === o.index;
               return (
-                <div key={o.index} style={{ margin: '0.5rem 0' }}>
-                  <button
-                    className="btn btn-ghost"
-                    style={{ width: '100%', textAlign: 'right', borderColor: p.my_vote === o.index ? '#d4af37' : undefined, background: isWinner ? '#fef3c7' : undefined }}
-                    disabled={p.status !== 'open'}
-                    onClick={() => vote(p.id, o.index)}
-                  >
-                    {o.text} — {o.votes} صوت ({pct}%){p.my_vote === o.index ? ' ✓ صوتك' : ''}
-                  </button>
-                </div>
+                <button
+                  key={o.index}
+                  className={`${s.optBtn} ${isMine ? s.myVote : ''} ${isWinner ? s.winner : ''}`}
+                  disabled={p.status !== 'open'}
+                  onClick={() => vote(p.id, o.index)}
+                >
+                  <span className={`${s.barFill} ${isMine || isWinner ? s.barGold : ''}`} style={{ width: `${pct}%` }} />
+                  <span className={s.optText}>
+                    {o.text} — {o.votes} صوت ({pct}%){isMine ? ' ✓ صوتك' : ''}
+                    {isWinner && <span className={s.winnerBadge}>🏆 الفائز</span>}
+                  </span>
+                </button>
               );
             })}
             {p.linked_experience_id && (
@@ -178,7 +184,7 @@ export default function PollsPage() {
               </button>
             )}
             {meId && p.author?.id === meId && p.status === 'closed' && !p.linked_experience_id && (
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+              <div className={s.linkRow}>
                 <input
                   value={linkExp[p.id] || ''}
                   onChange={(e) => setLinkExp({ ...linkExp, [p.id]: e.target.value })}
@@ -189,7 +195,7 @@ export default function PollsPage() {
                 </button>
               </div>
             )}
-          </Card>
+          </div>
         ))
       )}
     </Shell>

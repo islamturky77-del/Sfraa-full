@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import { coverFor } from '@/lib/images';
+import styles from './profile.module.css';
 
 interface ProfileExperience {
   id: string;
@@ -120,61 +122,48 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
 
   return (
     <Shell>
-      {u.cover_url && (
+      {u.cover_url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={u.cover_url}
-          alt=""
-          style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: '1rem', marginTop: '1rem' }}
-        />
+        <img src={u.cover_url} alt="" className={styles.cover} />
+      ) : (
+        <div className={styles.coverFallback} aria-hidden="true" />
       )}
-      <Card>
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className={`card ${styles.headerCard}`}>
+        <div className={styles.headerTop}>
           {u.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={u.avatar_url}
-              alt={u.name}
-              style={{ width: 96, height: 96, borderRadius: '50%', objectFit: 'cover', border: '3px solid #d4af37' }}
-            />
+            <img src={u.avatar_url} alt={u.name} className={styles.avatar} />
           ) : (
-            <div
-              style={{
-                width: 96,
-                height: 96,
-                borderRadius: '50%',
-                background: '#6d28d9',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '2.5rem',
-                fontWeight: 700,
-                border: '3px solid #d4af37',
-              }}
-            >
-              {u.name.charAt(0)}
-            </div>
+            <div className={`${styles.avatar} ${styles.avatarFallback}`}>{u.name.charAt(0)}</div>
           )}
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <h1 style={{ margin: 0 }}>
-              {u.name} {u.is_verified && '✓'} {u.is_admin && <span style={{ color: '#d4af37', fontSize: '0.9rem' }}>· مشرف</span>}
-            </h1>
-            <p style={{ color: '#6b7280', margin: '0.25rem 0' }}>
+          <div className={styles.identity}>
+            <div className={styles.nameRow}>
+              <h1>{u.name}</h1>
+              {u.is_verified && (
+                <span className={styles.verified} title="حساب موثّق">✓</span>
+              )}
+              {u.is_admin && <span className={styles.adminTag}>· مشرف</span>}
+            </div>
+            <p className={styles.meta}>
               @{u.username} · {u.role === 'traveler' ? 'مسافر' : 'مستكشف'}
               {u.city ? ` · ${u.city}` : ''}
             </p>
-            {u.bio && <p>{u.bio}</p>}
+            {u.bio && <p className={styles.bio}>{u.bio}</p>}
             {u.website && (
-              <a href={u.website} target="_blank" rel="noreferrer" style={{ color: '#6d28d9' }}>
+              <a href={u.website} target="_blank" rel="noreferrer" className={styles.website}>
                 {u.website}
               </a>
             )}
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className={styles.actions}>
             {!data.is_self && (
-              <button type="button" className={data.is_following ? 'btn btn-ghost' : 'btn'} onClick={toggleFollow} disabled={followBusy}>
-                {followBusy ? '…' : data.is_following ? 'أتابعه ✓' : 'تابِع'}
+              <button
+                type="button"
+                className={data.is_following ? 'btn btn-ghost' : `btn ${styles.followBtn}`}
+                onClick={toggleFollow}
+                disabled={followBusy}
+              >
+                {followBusy ? '…' : data.is_following ? 'أتابعه ✓' : '✦ تابِع'}
               </button>
             )}
             {data.is_self && (
@@ -190,23 +179,41 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '1.5rem', marginTop: '1rem', flexWrap: 'wrap', fontWeight: 700 }}>
-          <span>{data.stats.experiences} تجربة</span>
-          <span>{data.stats.followers} متابع</span>
-          <span>{data.stats.following} يتابعهم</span>
-          <span>{data.stats.countries_visited} دولة زارها</span>
-          <span>{data.stats.total_views.toLocaleString('ar-EG')} مشاهدة</span>
-          <span style={{ color: '#d4af37' }}>⭐ {u.points} نقطة</span>
+        <div className={styles.statsRow}>
+          <div className={styles.stat}>
+            <b>{data.stats.experiences}</b>
+            <span>تجربة</span>
+          </div>
+          <div className={styles.stat}>
+            <b>{data.stats.followers}</b>
+            <span>متابع</span>
+          </div>
+          <div className={styles.stat}>
+            <b>{data.stats.following}</b>
+            <span>يتابعهم</span>
+          </div>
+          <div className={styles.stat}>
+            <b>{data.stats.countries_visited}</b>
+            <span>دولة زارها</span>
+          </div>
+          <div className={styles.stat}>
+            <b>{data.stats.total_views.toLocaleString('ar-EG')}</b>
+            <span>مشاهدة</span>
+          </div>
+          <div className={`${styles.stat} ${styles.statGold}`}>
+            <b>⭐ {u.points}</b>
+            <span>نقطة</span>
+          </div>
         </div>
-      </Card>
+      </div>
 
       {data.visited_countries.length > 0 && (
         <Card>
-          <h2>الدول التي زارها</h2>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <h2 className={styles.sectionTitle}>🌍 الدول التي زارها</h2>
+          <div className={styles.countryChips}>
             {data.visited_countries.map((c) => (
-              <Link key={c.code} href={`/country/${c.code}`} className="btn btn-ghost">
-                {c.name_ar || c.name_en || c.code} · {c.count} {c.count === 1 ? 'تجربة' : 'تجارب'}
+              <Link key={c.code} href={`/country/${c.code}`} className={styles.countryChip}>
+                {c.name_ar || c.name_en || c.code} · <b>{c.count}</b> {c.count === 1 ? 'تجربة' : 'تجارب'}
               </Link>
             ))}
           </div>
@@ -214,27 +221,32 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
       )}
 
       <Card>
-        <h2>تجاربه</h2>
+        <h2 className={styles.sectionTitle}>✈️ تجاربه</h2>
         {data.experiences.length === 0 ? (
-          <p style={{ color: '#6b7280' }}>لا توجد تجارب منشورة بعد.</p>
+          <p className={styles.empty}>لا توجد تجارب منشورة بعد.</p>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1rem' }}>
-            {data.experiences.map((e) => (
-              <Link key={e.id} href={`/experience/${e.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-                <div style={{ border: '1px solid #e5e7eb', borderRadius: '0.8rem', overflow: 'hidden' }}>
-                  {e.cover_image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={e.cover_image_url} alt={e.title} style={{ width: '100%', height: 130, objectFit: 'cover' }} />
-                  )}
-                  <div style={{ padding: '0.75rem' }}>
-                    <strong>{e.title}</strong>
-                    <p style={{ color: '#6b7280', fontSize: '0.85rem', margin: '0.4rem 0 0' }}>
-                      👁 {e.views_count.toLocaleString('ar-EG')} · ❤️ {e.likes_count} · ★ {Number(e.rating_avg).toFixed(1)}
-                    </p>
+          <div className={styles.expGrid}>
+            {data.experiences.map((e) => {
+              const photo = coverFor(e.country_code, e.cover_image_url);
+              return (
+                <Link key={e.id} href={`/experience/${e.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <div className={styles.expCard}>
+                    {photo && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={photo} alt={e.title} className={styles.expPhoto} />
+                    )}
+                    <div className={styles.expBody}>
+                      <strong>{e.title}</strong>
+                      <p className={styles.expMeta}>
+                        <span>👁 <b>{e.views_count.toLocaleString('ar-EG')}</b></span>
+                        <span>❤️ <b>{e.likes_count}</b></span>
+                        <span>★ <b>{Number(e.rating_avg).toFixed(1)}</b></span>
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         )}
       </Card>

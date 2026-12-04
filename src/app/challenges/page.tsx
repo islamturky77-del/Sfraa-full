@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import { coverFor } from '@/lib/images';
+import styles from './challenges.module.css';
 
 interface Entry {
   id: string;
@@ -84,71 +86,113 @@ export default function ChallengesPage() {
     }
   }
 
+  const sortedEntries = current ? [...current.entries].sort((a, b) => b.votes - a.votes) : [];
+  const maxVotes = sortedEntries.length ? Math.max(...sortedEntries.map((e) => e.votes)) : 0;
+
   return (
     <Shell>
-      <h1>🏆 التحدي الأسبوعي</h1>
-      <p className="muted">تحدٍّ جديد كل أسبوع — شارك بتجربة من تجاربك وصوّت لأفضل مشاركة.</p>
+      <div className={styles.hero}>
+        <h1>🏆 التحدي الأسبوعي</h1>
+        <p>تحدٍّ جديد كل أسبوع — شارك بتجربة من تجاربك وصوّت لأفضل مشاركة. أعلى مشاركة بالإعجاب تكسب الشارة الذهبية.</p>
+        {current && (
+          <div className={styles.heroBadges}>
+            <span className={styles.heroBadge}>🎯 {current.challenge.title}</span>
+            <span className={styles.heroBadge}>👥 {current.entries.length} مشاركة</span>
+            <span className={styles.heroBadge}>📅 أسبوع يبدأ {weekStart}</span>
+          </div>
+        )}
+      </div>
       <ErrorBox msg={error} />
       {loading ? (
-        <p>جارٍ التحميل…</p>
+        <p className={styles.loading}>جارٍ التحميل…</p>
       ) : (
         <>
           {current ? (
             <Card>
-              <h2>{current.challenge.title}</h2>
-              <p className="muted">أسبوع يبدأ {weekStart}</p>
-              <div style={{ display: 'flex', gap: '0.5rem', margin: '0.75rem 0' }}>
+              <h2 style={{ margin: '0 0 0.2rem' }}>{current.challenge.title}</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                أسبوع يبدأ {weekStart} · مشاركة واحدة لكل مسافر في الأسبوع، وبتجربة من تجاربك فقط.
+              </p>
+              <div className={styles.enterRow}>
                 <input value={expId} onChange={(e) => setExpId(e.target.value)} placeholder="معرّف تجربتي (ID) للمشاركة" />
-                <button className="btn" onClick={enter}>
-                  شارك بتجربتي
+                <button className="btn btn-gold" onClick={enter}>
+                  🏆 شارك بتجربتي
                 </button>
               </div>
-              <p className="muted">مشاركة واحدة لكل مسافر في الأسبوع، وبتجربة من تجاربك فقط.</p>
-              {current.entries.length === 0 ? (
-                <p>لا توجد مشاركات بعد — كن أول مشارك.</p>
+              {sortedEntries.length === 0 ? (
+                <div className={styles.empty}>
+                  <span className={styles.icon}>🏆</span>
+                  <p>
+                    <b>لا توجد مشاركات بعد — كن أول مشارك.</b>
+                  </p>
+                  <p className={styles.hint}>شارك بتجربة من تجاربك واجمع أصوات المجتمع.</p>
+                </div>
               ) : (
-                <div className="grid">
-                  {[...current.entries]
-                    .sort((a, b) => b.votes - a.votes)
-                    .map((e) => (
-                      <div key={e.id} className="card" style={{ margin: 0 }}>
-                        {e.experience?.cover_image_url && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={e.experience.cover_image_url} alt={e.experience.title} style={{ width: '100%', borderRadius: '0.6rem' }} />
-                        )}
-                        <h3 style={{ margin: '0.5rem 0' }}>{e.experience?.title ?? 'تجربة'}</h3>
-                        <p className="muted">بواسطة {e.traveler?.name ?? 'مسافر'}</p>
-                        <p>
-                          ❤️ {e.votes} صوت
-                        </p>
-                        <button className="btn btn-gold" onClick={() => vote(e.id)}>
-                          {e.my_voted ? 'إلغاء صوتي' : 'صوّت لهذه المشاركة'}
-                        </button>
-                      </div>
-                    ))}
+                <div className={styles.grid}>
+                  {sortedEntries.map((e, i) => {
+                    const cover = coverFor(e.experience?.country_code, e.experience?.cover_image_url);
+                    return (
+                      <article key={e.id} className={`${styles.entry} ${i === 0 && e.votes > 0 ? styles.leader : ''}`}>
+                        <div className={styles.cover}>
+                          {cover ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={cover} alt={e.experience?.title ?? 'تجربة'} />
+                          ) : (
+                            <div className={styles.coverFallback}>✈️</div>
+                          )}
+                          {i === 0 && e.votes > 0 && <span className={styles.rankBadge}>👑 المتصدر</span>}
+                          <span className={styles.votesBadge}>❤️ {e.votes} صوت</span>
+                        </div>
+                        <div className={styles.body}>
+                          <h3>{e.experience?.title ?? 'تجربة'}</h3>
+                          <p className={styles.by}>بواسطة {e.traveler?.name ?? 'مسافر'}</p>
+                          {maxVotes > 0 && (
+                            <div className={styles.progress} aria-label="نسبة الأصوات">
+                              <i style={{ width: `${Math.round((e.votes / maxVotes) * 100)}%` }} />
+                            </div>
+                          )}
+                          <div className={styles.voteRow}>
+                            <button className={`${styles.vote} ${e.my_voted ? styles.voted : ''}`} onClick={() => vote(e.id)}>
+                              {e.my_voted ? '♥ إلغاء صوتي' : '♥ صوّت لهذه المشاركة'}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </Card>
           ) : (
             <Card>
-              <p>لا يوجد تحدٍّ مفتوح هذا الأسبوع بعد.</p>
+              <div className={styles.empty}>
+                <span className={styles.icon}>🏆</span>
+                <p>
+                  <b>لا يوجد تحدٍّ مفتوح هذا الأسبوع بعد.</b>
+                </p>
+                <p className={styles.hint}>عُد قريبًا — تحدٍّ جديد يبدأ كل أسبوع.</p>
+              </div>
             </Card>
           )}
 
           {past.length > 0 && (
             <Card>
-              <h2>الفائزون السابقون</h2>
+              <h2 className={styles.pastTitle}>🏅 الفائزون السابقون</h2>
               {past.map((p) => (
-                <p key={p.challenge.id}>
-                  <b>{p.challenge.title}</b> ({p.challenge.week_start}) —{' '}
-                  {p.winner ? (
-                    <>
-                      🏅 {p.winner.traveler?.name ?? 'مسافر'} عن «{p.winner.experience?.title ?? 'تجربة'}» ({p.winner_votes} صوت)
-                    </>
-                  ) : (
-                    'لا يوجد فائز'
-                  )}
-                </p>
+                <div key={p.challenge.id} className={styles.winner}>
+                  <span className={styles.medal}>🏅</span>
+                  <div>
+                    <b>{p.challenge.title}</b>
+                    {p.winner ? (
+                      <span>
+                        {p.winner.traveler?.name ?? 'مسافر'} عن «{p.winner.experience?.title ?? 'تجربة'}» · {p.challenge.week_start}
+                      </span>
+                    ) : (
+                      <span>لا يوجد فائز · {p.challenge.week_start}</span>
+                    )}
+                  </div>
+                  {p.winner && <span className={styles.votes}>❤️ {p.winner_votes} صوت</span>}
+                </div>
               ))}
             </Card>
           )}

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Shell, Card, ErrorBox } from '@/components/ui';
+import { Shell, ErrorBox } from '@/components/ui';
+import s from './planner.module.css';
 
 type BuiltPlan = {
   country_code: string; days: number; budget_usd: number | null; tier: string; total_usd: number | null;
@@ -67,57 +68,84 @@ export default function PlannerPage() {
 
   return (
     <Shell>
-      <h1>🧭 خطّط رحلتك</h1>
-      <p className="muted">نختار لك التجربة الأنسب لميزانيتك وعدد أيامك، ونبني لك برنامجاً يوماً بيوم من خطتها الاقتصادية أو الفاخرة.</p>
+      <div className={s.hero}>
+        <h1>🧭 خطّط رحلتك</h1>
+        <p>نختار لك التجربة الأنسب لميزانيتك وعدد أيامك، ونبني لك برنامجاً يوماً بيوم من خطتها الاقتصادية أو الفاخرة.</p>
+      </div>
       <ErrorBox msg={err} />
       {msg && <div className="notice">{msg}</div>}
-      <Card>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 140 }}><label>رمز الدولة</label><input value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} maxLength={2} /></div>
-          <div style={{ flex: 1, minWidth: 140 }}><label>عدد الأيام</label><input type="number" min={1} max={30} value={days} onChange={(e) => setDays(e.target.value)} /></div>
-          <div style={{ flex: 1, minWidth: 140 }}><label>الميزانية ($)</label><input type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} /></div>
-          <div style={{ flex: 1, minWidth: 140 }}>
+      <div className={s.formCard}>
+        <div className={s.fieldRow}>
+          <div><label>رمز الدولة</label><input value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} maxLength={2} /></div>
+          <div><label>عدد الأيام</label><input type="number" min={1} max={30} value={days} onChange={(e) => setDays(e.target.value)} /></div>
+          <div><label>الميزانية ($)</label><input type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} /></div>
+          <div>
             <label>الفئة</label>
             <select value={tier} onChange={(e) => setTier(e.target.value)}>
               <option value="">الأنسب لميزانيتي</option><option value="economy">اقتصادية</option><option value="luxury">فاخرة</option>
             </select>
           </div>
         </div>
-        <p><button className="btn" onClick={build}>ابنِ خطتي</button></p>
-      </Card>
+        <p><button className="btn btn-gold" onClick={build}>ابنِ خطتي</button></p>
+      </div>
 
       {built && (
-        <Card>
-          <h3>خطة {built.country_code} — {built.days} أيام · {built.tier === 'luxury' ? 'فاخرة' : 'اقتصادية'} {built.total_usd !== null ? `· $${built.total_usd}` : ''}</h3>
-          <p className="muted">مبنية على تجربة: <Link href={`/experience/${built.source_experience_id}`}>{built.source_experience_title}</Link></p>
-          {built.itinerary.map((d) => (
-            <div key={d.day}><b>اليوم {d.day}: {d.title}</b><p className="muted">{d.places.join(' · ')}{d.notes ? ` — ${d.notes}` : ''}</p></div>
-          ))}
-          <p><button className="btn btn-gold" onClick={save}>💾 احفظ هذه الخطة</button></p>
-        </Card>
+        <>
+          <div className={s.budget}>
+            <div className={s.budgetItem}><span>الوجهة</span><b>{built.country_code}</b></div>
+            <div className={s.budgetItem}><span>المدة</span><b>{built.days} أيام</b></div>
+            <div className={s.budgetItem}><span>الفئة</span><b>{built.tier === 'luxury' ? 'فاخرة 👑' : 'اقتصادية 💰'}</b></div>
+            {built.total_usd !== null && (
+              <>
+                <div className={s.budgetItem}><span>التكلفة الإجمالية</span><b>${built.total_usd}</b></div>
+                <div className={s.budgetItem}><span>متوسط اليوم</span><b>${(built.total_usd / built.days).toFixed(0)}</b></div>
+              </>
+            )}
+          </div>
+          <div className={s.planCard}>
+            <h3>خطة {built.country_code} — {built.days} أيام · {built.tier === 'luxury' ? 'فاخرة' : 'اقتصادية'} {built.total_usd !== null ? `· $${built.total_usd}` : ''}</h3>
+            <p className="muted">مبنية على تجربة: <Link href={`/experience/${built.source_experience_id}`}>{built.source_experience_title}</Link></p>
+            <div className={s.timeline}>
+              {built.itinerary.map((d) => (
+                <div key={d.day} className={s.dayCard}>
+                  <span className={s.dayBadge}>اليوم {d.day}</span>
+                  <b> {d.title}</b>
+                  <p className="muted">{d.places.join(' · ')}{d.notes ? ` — ${d.notes}` : ''}</p>
+                </div>
+              ))}
+            </div>
+            <p><button className="btn btn-gold" onClick={save}>💾 احفظ هذه الخطة</button></p>
+          </div>
+        </>
       )}
 
-      <h2>📋 خططي المحفوظة</h2>
+      <h2 className={s.secTitle}>📋 خططي المحفوظة</h2>
       {mine.length === 0 && <p className="muted">لا توجد خطط محفوظة بعد — سجّل الدخول وابنِ خطتك الأولى.</p>}
-      <div className="grid">
+      <div className={s.savedGrid}>
         {mine.map((p) => (
-          <Card key={p.id}>
+          <div key={p.id} className={s.savedCard}>
             <b>{p.title ?? `رحلة ${p.country_code}`}</b>
             <p className="muted">{p.country_code} · {p.days} أيام · ${(p.budget_cents / 100).toFixed(0)} · {p.tier ?? ''}</p>
             <p>
               <button className="btn btn-ghost" onClick={() => setViewing(p)}>عرض</button>{' '}
               <button className="btn btn-ghost" onClick={() => remove(p.id)}>حذف</button>
             </p>
-          </Card>
+          </div>
         ))}
       </div>
       {viewing && viewing.plan_json && (
-        <Card>
+        <div className={s.planCard}>
           <h3>{viewing.title ?? `رحلة ${viewing.country_code}`}</h3>
-          {viewing.plan_json.itinerary?.map((d) => (
-            <div key={d.day}><b>اليوم {d.day}: {d.title}</b><p className="muted">{(d.places ?? []).join(' · ')}</p></div>
-          ))}
-        </Card>
+          <div className={s.timeline}>
+            {viewing.plan_json.itinerary?.map((d) => (
+              <div key={d.day} className={s.dayCard}>
+                <span className={s.dayBadge}>اليوم {d.day}</span>
+                <b> {d.title}</b>
+                <p className="muted">{(d.places ?? []).join(' · ')}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </Shell>
   );
