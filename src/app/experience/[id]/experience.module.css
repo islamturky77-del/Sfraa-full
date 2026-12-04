@@ -30,6 +30,8 @@
 .costChip { background: #f5f3ff; border: 1px solid #ddd6fe; color: #4c1d95; border-radius: 999px; padding: .15rem .6rem; font-size: .82rem; white-space: nowrap; }
 .planLux .costChip { background: #fffbeb; border-color: #fde68a; color: #78350f; }
 .estNote { background: #fffbeb; border: 1px dashed #d4af37; border-radius: .6rem; padding: .45rem .7rem; font-size: .85rem; color: #78350f; margin: .6rem 0 .2rem; }
+.planDetails { margin: .55rem 0 .2rem; display: grid; gap: .3rem; }
+.planDetails p { margin: 0; font-size: .92rem; }
 .day:last-child { padding-bottom: 0; }
 .secTitle { margin: 1.6rem 0 .4rem; padding-bottom: .4rem; border-bottom: 2px solid #d4af37; display: inline-block; }
 .composer { background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: 1rem 1.1rem; margin: .8rem 0; box-shadow: 0 2px 10px rgba(109,40,217,.06); }

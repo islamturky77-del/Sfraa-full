@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
-import { speakPhraseText, noSpeechMessage } from '@/lib/speak';
+import { playPhrase, noSpeechMessage, deviceVoiceNote } from '@/lib/speak';
 import styles from './phrases.module.css';
 
 interface Phrase {
@@ -15,6 +15,7 @@ interface Phrase {
   category: string | null;
   votes: number;
   my_voted: boolean;
+  audio_url?: string | null;
 }
 
 export default function PhrasesPage() {
@@ -30,6 +31,9 @@ export default function PhrasesPage() {
   // chips while the fetch is still in flight.
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState('');
+  // Shown only when the device-voice fallback plays instead of the natural
+  // recording — the user must never be misled about which voice they hear.
+  const [voiceNote, setVoiceNote] = useState('');
   const [form, setForm] = useState({ phrase: '', language: '', pronunciation_ar: '', meaning_ar: '', meaning_en: '', category: '' });
 
   const load = useCallback(async (lang: string, cat: string) => {
@@ -55,14 +59,15 @@ export default function PhrasesPage() {
     load(language, category);
   }, [load, language, category]);
 
-  // Audio pronunciation (original app feature): speak the phrase with the
-  // correct TTS locale for its language. Returns false when the browser
-  // has no speech support — show the graceful message instead of failing
-  // silently.
-  function speak(p: Phrase) {
-    if (!speakPhraseText(p.phrase, p.language, 'ar')) {
-      setError(noSpeechMessage('ar'));
-    }
+  // Audio pronunciation (original app feature): play the natural-voice
+  // recording first; device speech only as a labelled fallback when the
+  // recording is missing or fails to load.
+  async function speak(p: Phrase) {
+    setError('');
+    const res = await playPhrase({ phrase: p.phrase, language: p.language, audio_url: p.audio_url ?? null });
+    if (res === 'audio') setVoiceNote('');
+    else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
+    else setError(noSpeechMessage('ar'));
   }
 
   async function vote(phraseId: string) {
@@ -116,6 +121,11 @@ export default function PhrasesPage() {
         <p>عبارات مفيدة بلغات العالم — اتكلم لغة البلد من أول يوم. اختر اللغة، صوّت للأفضل، أو أضف عبارتك الخاصة.</p>
       </div>
       <ErrorBox msg={error} />
+      {voiceNote && (
+        <p role="status" style={{ background: '#fff7e0', border: '1px solid #e8c15a', color: '#7a5b00', borderRadius: 10, padding: '0.5rem 0.75rem', margin: '0 0 0.75rem' }}>
+          {voiceNote}
+        </p>
+      )}
 
       <div className={styles.chips} role="group" aria-label="اللغات">
         <button className={`${styles.chip} ${language === '' ? styles.chipOn : ''}`} onClick={() => setLanguage('')}>

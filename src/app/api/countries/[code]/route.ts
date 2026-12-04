@@ -4,7 +4,8 @@ export const dynamic = 'force-dynamic';
 import { getServerClient } from '@/lib/supabase';
 import { getSessionUser } from '@/lib/auth';
 import type { CountryRow, ExperienceRow, PlaceRow, PhraseRow } from '@/lib/types';
-import { countryAppsFor } from '@/lib/countryApps';
+import { audioUrlForPhrase } from '@/lib/phraseAudio';
+import { countryAppGroups } from '@/lib/countryApps';
 
 // The country page sends Arabic filter labels, but experiences store English
 // keys (see supabase/seed.sql: trip_type city/beach/family/culture,
@@ -18,6 +19,7 @@ import { countryAppsFor } from '@/lib/countryApps';
 const TRIP_TYPE_AR_TO_EN: Record<string, string> = {
   'عائلي': 'family', 'مغامرة': 'adventure', 'ثقافي': 'culture',
   'شاطئ': 'beach', 'طعام': 'food', 'تاريخي': 'history', 'مدينة': 'city',
+  'ثنائي': 'couple', 'شبابي': 'youth', 'أطفال': 'kids', 'فردي': 'solo',
 };
 const BUDGET_AR_TO_EN: Record<string, string> = {
   'اقتصادي': 'economy', 'متوسط': 'mixed', 'فاخر': 'luxury',
@@ -61,7 +63,13 @@ export async function GET(req: Request, { params }: { params: { code: string } }
     }
     if (section === 'phrases') {
       const { phrases, language } = await getCountryPhrases(db, c);
-      return Response.json({ ok: true, phrases, language });
+      // Attach the natural-voice recording URL per phrase (null when the
+      // phrase has no recording — client uses the labelled device fallback).
+      return Response.json({
+        ok: true,
+        phrases: phrases.map((p) => ({ ...p, audio_url: audioUrlForPhrase(p.language, p.phrase) })),
+        language,
+      });
     }
 
     // getcountry: country + experiences with filters
@@ -109,9 +117,13 @@ export async function GET(req: Request, { params }: { params: { code: string } }
   }
 }
 
-// Seeded facts straight from the countries row + a curated per-country
-// list of useful travel apps (labelled curated — not a live lookup).
+// Seeded facts straight from the countries row + the full curated per-country
+// apps system (grouped by category). `apps` stays as the flat legacy list so
+// old clients keep working; `appGroups` is the grouped shape the country page
+// renders. `appsCurated` is false when the country has no preview entry and
+// the regional/global fallback is served instead.
 function buildExtras(c: CountryRow) {
+  const apps = countryAppGroups(c.code, c.region);
   return {
     facts: {
       capital_ar: c.capital_ar,
@@ -127,7 +139,10 @@ function buildExtras(c: CountryRow) {
       lat: c.lat,
       lng: c.lng,
     },
-    apps: countryAppsFor(c.code, c.region),
+    apps: apps.apps,
+    appGroups: apps.groups,
+    appsCurated: apps.curated,
+    appsTotal: apps.total,
     appsNote: 'قائمة تطبيقات مختارة حسب الدولة — ليست نتائج بحث حية',
   };
 }

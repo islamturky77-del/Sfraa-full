@@ -89,6 +89,8 @@ export interface PhraseRow {
   votes: number;
   is_builtin: boolean;
   created_at: string;
+  /** Natural-voice recording URL (Supabase Storage) or null when the phrase has no recording. */
+  audio_url?: string | null;
 }
 
 export interface StoryRow {

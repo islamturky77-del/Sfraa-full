@@ -1,5 +1,9 @@
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+// Belt-and-braces with lib/supabase.ts (no-store fetch): force-no-store
+// disables the Next.js Data Cache for every fetch in this route, so rows
+// updated after first request are never served stale.
+export const fetchCache = 'force-no-store';
 
 import { getServerClient } from '@/lib/supabase';
 import { getSessionUser, requireUser } from '@/lib/auth';
@@ -40,7 +44,7 @@ export async function GET(req: Request) {
   }
 }
 
-const TRIP_TYPES = ['عائلي', 'مغامرة', 'ثقافي', 'شاطئ', 'طعام', 'تاريخي', 'رومانسي', 'اقتصادي', 'فاخر', 'solo', 'family', 'adventure', 'culture', 'beach', 'food', 'history', 'romantic', 'budget', 'luxury'];
+const TRIP_TYPES = ['عائلي', 'مغامرة', 'ثقافي', 'شاطئ', 'طعام', 'تاريخي', 'رومانسي', 'اقتصادي', 'فاخر', 'solo', 'family', 'adventure', 'culture', 'beach', 'food', 'history', 'romantic', 'budget', 'luxury', 'couple', 'youth', 'kids'];
 const SEASONS = ['شتاء', 'ربيع', 'صيف', 'خريف', 'winter', 'spring', 'summer', 'autumn'];
 const BUDGET_TIERS = ['اقتصادي', 'متوسط', 'فاخر', 'budget', 'mid', 'luxury'];
 

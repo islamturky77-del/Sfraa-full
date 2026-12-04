@@ -1,5 +1,9 @@
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+// Belt-and-braces with lib/supabase.ts (no-store fetch): force-no-store
+// disables the Next.js Data Cache for every fetch in this route, so a
+// Supabase row updated after first request is never served stale.
+export const fetchCache = 'force-no-store';
 
 import { createHash } from 'node:crypto';
 import { getServerClient } from '@/lib/supabase';

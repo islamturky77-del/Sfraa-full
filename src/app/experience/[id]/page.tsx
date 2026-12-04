@@ -59,11 +59,16 @@ export default function ExperiencePage() {
   // أولوية البيانات: خطة قاعدة البيانات إن احتوت مصفوفة أيام، وإلا الخطة
   // التقديرية الاحتياطية من experiencePlans.ts (موسومة بوضوح)، وإلا رسالة الفراغ.
   const renderPlan = (plan: unknown, fallback: ExperiencePlan | undefined, label: string, total: number | null, lux: boolean) => {
-    const db = (plan as { days?: { day: number; title: string; places: string[]; notes?: string }[]; costs?: { flights: number; hotels: number; food: number; transport: number; places: number; total: number } } | null);
+    const db = (plan as { days?: { day: number; title: string; places: string[]; notes?: string }[]; costs?: { flights: number; hotels: number; food: number; transport: number; places: number; total: number }; stay?: { ar: string; en: string }; move?: { ar: string; en: string }; perks?: { ar: string; en: string } } | null);
     const dbDays = db?.days ?? [];
     const isFallback = dbDays.length === 0 && !!fallback;
     const days = dbDays.length > 0 ? dbDays : (fallback?.days ?? []);
     const costs = db?.costs ?? fallback?.costs;
+    // Original preview per-tier details (stay/move/perks) — rendered when the
+    // DB plan carries them; the page ignores any other unknown plan keys.
+    const stay = db?.stay?.ar ?? null;
+    const move = db?.move?.ar ?? null;
+    const perks = db?.perks?.ar ?? null;
     const costItems: [string, string, number][] = costs ? [
       ['✈️', 'طيران', costs.flights],
       ['🏨', 'فنادق', costs.hotels],
@@ -82,6 +87,13 @@ export default function ExperiencePage() {
             {costItems.map(([icon, name, v]) => (
               <span key={name} className={s.costChip}>{icon} {name} <b>${v}</b></span>
             ))}
+          </div>
+        )}
+        {(stay || move || perks) && (
+          <div className={s.planDetails}>
+            {stay && <p>🏨 <b>الإقامة:</b> {stay}</p>}
+            {move && <p>🚌 <b>التنقل:</b> {move}</p>}
+            {perks && <p>✨ <b>مميزات:</b> {perks}</p>}
           </div>
         )}
         {isFallback && <p className={s.estNote}>📌 خطة تقديرية مقترحة من فريق sfraa بناءً على وصف التجربة — وليست خطة الكاتب الأصلية.</p>}

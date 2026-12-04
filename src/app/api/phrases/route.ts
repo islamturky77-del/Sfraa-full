@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { getServerClient } from '@/lib/supabase';
 import { getSessionUser, requireUser } from '@/lib/auth';
+import { audioUrlForPhrase } from '@/lib/phraseAudio';
 import type { PhraseRow } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -46,7 +47,13 @@ export async function GET(req: NextRequest) {
       ok: true,
       languages,
       categories,
-      phrases: filtered.map((p) => ({ ...p, my_voted: myVotes.has(p.id) })),
+      phrases: filtered.map((p) => ({
+        ...p,
+        // Natural-voice recording URL (null for user-added phrases with no
+        // recording — the client then uses the labelled device-voice fallback).
+        audio_url: audioUrlForPhrase(p.language, p.phrase),
+        my_voted: myVotes.has(p.id),
+      })),
       filter: { language, category },
     });
   } catch (e) {

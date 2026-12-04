@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor, experienceCoverFor } from '@/lib/images';
 import { placePhotoFor } from '@/lib/placePhotos';
-import { appStyleFor } from '@/lib/countryApps';
-import { speakPhraseText, noSpeechMessage } from '@/lib/speak';
+import { appInitials } from '@/lib/countryApps';
+import { playPhrase, noSpeechMessage, deviceVoiceNote } from '@/lib/speak';
 import styles from './country.module.css';
 
 type Exp = { id: string; title: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null; users?: { name: string } | null };
@@ -15,12 +15,14 @@ type Exp = { id: string; title: string; trip_type: string | null; season: string
 export default function CountryPage() {
   const params = useParams();
   const code = String(params.code ?? '').toUpperCase();
-  const [data, setData] = useState<{ country: { name_ar: string; name_en: string; capital_ar: string | null; currency: string | null; population: number | null; languages: string[]; region: string | null }; experiences: Exp[]; extras: { facts: Record<string, unknown>; apps: { name: string; purpose_ar: string; url: string }[] }; following: boolean; followersCount: number } | null>(null);
+  const [data, setData] = useState<{ country: { name_ar: string; name_en: string; capital_ar: string | null; currency: string | null; population: number | null; languages: string[]; region: string | null }; experiences: Exp[]; extras: { facts: Record<string, unknown>; apps: { name: string; purpose_ar: string; url: string }[]; appGroups?: { key: string; icon: string; label_ar: string; label_en: string; apps: { name: string; purpose_ar: string; purpose_en: string; color: string; local: boolean; url: string }[] }[]; appsCurated?: boolean; appsTotal?: number }; following: boolean; followersCount: number } | null>(null);
   const [places, setPlaces] = useState<{ name: string; name_en: string | null; category: string; rating: number | null }[] | null>(null);
   const [placesNote, setPlacesNote] = useState('');
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
-  const [phrases, setPhrases] = useState<{ phrase: string; language: string | null; meaning_ar: string | null; votes: number }[]>([]);
+  const [phrases, setPhrases] = useState<{ phrase: string; language: string | null; meaning_ar: string | null; votes: number; audio_url?: string | null }[]>([]);
   const [phrasesLoading, setPhrasesLoading] = useState(true);
+  // Shown only when the device-voice fallback plays instead of the natural recording.
+  const [voiceNote, setVoiceNote] = useState('');
   const [err, setErr] = useState('');
   const [tripType, setTripType] = useState('');
   const [budget, setBudget] = useState('');
@@ -219,8 +221,13 @@ export default function CountryPage() {
                     className={styles.speakBtn}
                     aria-label="استمع للنطق"
                     title="استمع للنطق"
-                    onClick={() => {
-                      if (!speakPhraseText(p.phrase, p.language ?? 'en')) setErr(noSpeechMessage('ar'));
+                    onClick={async () => {
+                      // Natural-voice recording first; device speech only as
+                      // a labelled fallback when the recording is unavailable.
+                      const res = await playPhrase({ phrase: p.phrase, language: p.language ?? 'en', audio_url: p.audio_url ?? null });
+                      if (res === 'audio') setVoiceNote('');
+                      else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
+                      else setErr(noSpeechMessage('ar'));
                     }}
                   >🔊</button>
                 </div>
@@ -229,6 +236,11 @@ export default function CountryPage() {
               </article>
             ))}
           </div>
+          {voiceNote && (
+            <p role="status" style={{ background: '#fff7e0', border: '1px solid #e8c15a', color: '#7a5b00', borderRadius: 10, padding: '0.5rem 0.75rem', marginTop: '0.5rem' }}>
+              {voiceNote}
+            </p>
+          )}
         </section>
       )}
 
@@ -236,25 +248,50 @@ export default function CountryPage() {
       <Card>
         <h3 className={styles.sectionTitle}>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
         <p className="muted">قائمة مختارة حسب الدولة — ليست نتائج بحث حية</p>
-        {(data.extras?.apps ?? []).length > 0 ? (
+        <p className={styles.appsBadge}>
+          {data.extras?.appsCurated
+            ? '✅ قائمة محلية لهذه الدولة'
+            : '🌍 تطبيقات عالمية وإقليمية شائعة لهذه المنطقة'}
+        </p>
+        {(data.extras?.appGroups ?? []).length > 0 ? (
+          (data.extras?.appGroups ?? []).map((g) => (
+            <div key={g.key}>
+              <h4 className={styles.appCatHead}>
+                {g.icon} {g.label_ar}
+                <span className={styles.appCatCount}>{g.apps.length} تطبيقات</span>
+              </h4>
+              <div className={styles.appsGrid}>
+                {g.apps.map((a) => (
+                  <article key={a.name} className={styles.appCard}>
+                    <span className={styles.appIcon} style={{ background: a.color }} aria-hidden="true">{appInitials(a.name)}</span>
+                    <div className={styles.appInfo}>
+                      <b className={styles.appName} dir="ltr">{a.name}</b>
+                      <span className={styles.appPurpose}>{a.purpose_ar}</span>
+                      <span className={styles.appTag}>{a.local ? '⭐ محلي' : '🌍 عالمي'}</span>
+                    </div>
+                    <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))
+        ) : (data.extras?.apps ?? []).length > 0 ? (
           <div className={styles.appsGrid}>
-            {(data.extras?.apps ?? []).map((a) => {
-              const st = appStyleFor(a.name);
-              return (
-                <article key={a.name} className={styles.appCard}>
-                  <span className={styles.appIcon} style={{ background: st.bg }} aria-hidden="true">{st.glyph}</span>
-                  <div className={styles.appInfo}>
-                    <b className={styles.appName}>{a.name}</b>
-                    <span className={styles.appPurpose}>{a.purpose_ar}</span>
-                  </div>
-                  <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
-                </article>
-              );
-            })}
+            {(data.extras?.apps ?? []).map((a) => (
+              <article key={a.name} className={styles.appCard}>
+                <span className={styles.appIcon} aria-hidden="true">{appInitials(a.name)}</span>
+                <div className={styles.appInfo}>
+                  <b className={styles.appName} dir="ltr">{a.name}</b>
+                  <span className={styles.appPurpose}>{a.purpose_ar}</span>
+                </div>
+                <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
+              </article>
+            ))}
           </div>
         ) : (
           <p className="muted">لا توجد تطبيقات مسجلة لهذه الدولة بعد.</p>
         )}
+        <p className="muted">⭐ «محلي» = تطبيق محلي أو الأشهر استخدامًا داخل هذه الدولة نفسها · 🌍 «عالمي» = تطبيق دولي أو إقليمي يعمل في دول كثيرة. توفر أي تطبيق قد يختلف من مدينة لأخرى داخل الدولة — تأكد قبل السفر.</p>
       </Card>
 
       {/* ===== Experiences ===== */}
@@ -264,6 +301,8 @@ export default function CountryPage() {
           <option value="">كل الأنواع</option>
           <option value="عائلي">عائلي</option><option value="ثقافي">ثقافي</option>
           <option value="شاطئ">شاطئ</option><option value="مدينة">مدينة</option>
+          <option value="ثنائي">ثنائي</option><option value="شبابي">شبابي</option>
+          <option value="أطفال">أطفال</option><option value="فردي">فردي</option>
         </select>
         <select value={budget} onChange={(e) => setBudget(e.target.value)} aria-label="الميزانية">
           <option value="">كل الميزانيات</option>

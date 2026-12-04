@@ -1,7 +1,6 @@
 // Experience cover photos, extracted from the sfraa public preview.
-// The live database seed has no image URLs, so pages fall back to these
-// local files (served from /public/images) whenever cover_image_url is null.
-// seed.sql also carries the same images as absolute URLs for fresh installs.
+// Pages fall back to these local files (served from /api/img) whenever
+// cover_image_url is null; seed.sql also carries absolute cover URLs.
 export const COUNTRY_IMAGES: Record<string, string> = {
   EG: '/api/img/cairo.jpg',
   MA: '/api/img/marrakech.jpg',
@@ -23,7 +22,7 @@ const W = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
 export const EXPERIENCE_COVERS: Record<string, string> = {
   // 'يومان مع الأطفال في الجيزة' (EG) — was cairo.jpg like its sibling.
   '10000000-0000-0000-0000-000000000002': `${W}Great%20Sphinx%20%28%D8%A3%D8%A8%D9%88%20%D8%A7%D9%84%D9%87%D9%88%D9%84%29.jpg`,
-  // 'إسطنبول بميزانية صغيرة' (TR) — was istanbul.jpg like its sibling.
+  // 'إسطنبول بـ٥٠ دولارًا في اليوم: دليل الشباب الاقتصادي' (TR) — was istanbul.jpg like its sibling.
   '10000000-0000-0000-0000-000000000006': `${W}Sultanahmet%20ferry%20on%20the%20Bosphorus%20in%20Istanbul%2C%20Turkey%20001.jpg`,
 };
 
