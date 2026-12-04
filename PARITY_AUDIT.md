@@ -9,6 +9,25 @@
 - **Severity:** high = user-visible missing feature or wrong data · medium = visual/polish or secondary feature · low = minor/cosmetic.
 - **Snapshot caveat:** verdicts reflect HEAD 9438a86e as observed 2026-12-04 ~15:38–15:40 UTC. A round-4 build was noted as starting during this audit (gifts system first) — work landing after this snapshot may change some GAPs.
 
+## Round 4 status (2026-12-04, deployed — HEAD `cdd07561`, Vercel `dpl_3rZZ9bPA` READY)
+
+Round 4 built the remaining gaps. Items below are now FIXED in code (live-verified by curl where noted); several need the user to run the listed SQL files before the DATA shows live — the app serves the same content from static fallbacks meanwhile.
+- **Gifts system (was GAP): FIXED** — live feed `GET /api/gifts`, luxury strip (5 gifts), gift modal, send buttons on experience/profile pages + home section. Needs `LIVE_DB_GIFTS.sql` for the 3 demo rows.
+- **360° tours (was GAP): FIXED** — `/tours` page, 8 tours × 3 hotspots, compass, labelled as panned photos (not real panoramas); nav link added.
+- **Emergency guide 55 countries + transport guides 18 countries (was GAP): FIXED** — country-page sections + API; needs `LIVE_DB_GUIDES.sql`.
+- **Famous places 36→325 (was GAP): FIXED** — all 325 places + full cards (desc/tip/city/price/hours/best time/Maps link) + generated places for other countries; verified live (EG 5 DB rows, MV 3 real + 22 generated = 25). Needs `LIVE_DB_PLACES_1.sql` + `LIVE_DB_PLACES_2.sql` for the full 325 in the DB.
+- **Stories UI (was GAP): FIXED** — rail + viewer on home, 3 stories × 8 segments verbatim. Needs `LIVE_DB_STORIES.sql`.
+- **Publish photo upload (was GAP): FIXED** — cover crop + gallery (12–30) via `/api/uploads`, 196-country picker, city/tip/best/avoid fields, Traveler gate; tip/best/avoid/city also render on the experience page. Needs `LIVE_DB_PUBLISH.sql` (columns) before new publishes with those fields work.
+- **English toggle (was GAP): FIXED** — language context + topbar toggle, home chrome + nav/footer translated, other pages show an honest Arabic-only banner.
+- **Trending + atlas + home feed filters + hero search + PWA install (were GAP): FIXED** — all on home; service worker added (`public/sw.js`, offline shell/audio/static, network-first API) and the PWA note updated.
+- **1v1 duels UI (was GAP): FIXED** — on the challenges page, wired to the duels API.
+- **Guide rates/years/reviews (was GAP): FIXED** — 6 guides corrected to preview values, 8 exact reviews seeded, ratings blended from baseline + real reviews. Needs `LIVE_DB_GUIDES_ADS.sql`.
+- **Sponsored ads (was GAP): FIXED** — 3 campaigns seeded, public `GET /api/ads?public=1`, 60/40 calculator, ad box + split on experiences. Needs `LIVE_DB_GUIDES_ADS.sql`.
+- **Passport stamps from check-ins (was PARTIAL): FIXED** — API returns check-in stamps/streaks; passport page renders them, labelled as non-country stamps.
+- **Plan compare (was PARTIAL): FIXED** — eco/lux/compare switch on experience pages, default compare.
+- **Profile stories/passport mini/badges (was PARTIAL): FIXED** — all three added, real data only.
+- **Still not live-verified in a browser:** gifts send flow end-to-end, stories viewer, tours rendering, EN toggle visual, SW registration/offline reload, publish upload end-to-end — all need a real browser check after the SQL files are run.
+
 ## Must-not-change (recorded, not audited as gaps)
 
 Money rules verified identical in `src/lib/money.ts:5-13` and matching the preview (`$5 / 1000` unique views, withdraw from `$20`, Gold `$9.99`/month, 30% consult discount, bring 10%, ads 60/40, referral 10%, one unique view per visitor per day): `VIEW_RATE_PER_1000 = 5`, `MIN_WITHDRAWAL_CENTS = 2000`, `GOLD_CLUB_MONTHLY_CENTS = 999`, `GOLD_CLUB_CONSULT_DISCOUNT = 0.3`, `BRING_COMMISSION = 0.1`, `AD_CREATOR_SHARE = 0.6`, `REFERRAL_REWARD_RATE = 0.1`. Demo accounts `layla@sfraa.demo` / `omar@sfraa.demo` / `demo1234` present in `supabase/seed.sql` and shown on the home page (`src/app/page.tsx:51`) and auth page (`src/app/auth/page.tsx:182-189`). Do not change any of these while fixing gaps.
