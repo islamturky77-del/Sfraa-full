@@ -29,6 +29,10 @@ Sfraa is an Arabic travel community where real travelers share real trips — ev
 ## كلمات مفتاحية (Apple ‏100 حرف)
 سفر,سياحة,تجارب سفر,رحلات,مخطط رحلات,عبارات سفر,أطلس,مسافر,travel,trip planner
 
+## بيانات المالك والدعم
+- الاسم القانوني/البائع: Islam mohmed
+- إيميل الدعم: islamturky@maisonforte.org
+
 ## روابط مطلوبة (بعد نشر فرع store-readiness على الإنتاج)
 - سياسة الخصوصية: https://sfraa-full-islamturky.vercel.app/privacy
 - الدعم: https://sfraa-full-islamturky.vercel.app/support
