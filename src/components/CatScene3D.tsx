@@ -70,10 +70,10 @@ export default function CatScene3D({ mood, progress, onTap, onFallback }: Props)
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-      camera.position.set(0, 2.6, 8.6);
-      camera.lookAt(0, 1.15, 0);
+      camera.position.set(0, 2.35, 7.1);
+      camera.lookAt(0, 1.25, 0);
 
-      scene.add(new THREE.HemisphereLight(0xfff2e0, 0x8a5a7a, 1.15));
+      scene.add(new THREE.HemisphereLight(0xfff6e8, 0xc9a0b8, 1.45));
       const sun = new THREE.DirectionalLight(0xffe3b3, 2.2);
       sun.position.set(4, 7, 5);
       sun.castShadow = true;
@@ -98,7 +98,7 @@ export default function CatScene3D({ mood, progress, onTap, onFallback }: Props)
       scene.add(world);
 
       // ---- room ----
-      const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 48), mat(0xe0a878, 0.95));
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 48), mat(0xf0c193, 0.95));
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       world.add(floor);
@@ -480,7 +480,7 @@ export default function CatScene3D({ mood, progress, onTap, onFallback }: Props)
         const progress = progressRef.current;
 
         // growth stage
-        const scale = progress >= 100 ? 1.14 : progress >= 95 ? 1.09 : progress >= 85 ? 1.04 : progress >= 50 ? 1 : progress >= 25 ? 0.93 : 0.85;
+        const scale = progress >= 100 ? 1.22 : progress >= 95 ? 1.17 : progress >= 85 ? 1.12 : progress >= 50 ? 1.08 : progress >= 25 ? 1.0 : 0.92;
         bow.visible = progress >= 50 && progress < 85;
         collar.visible = progress >= 85 && progress < 95;
         hat.visible = progress >= 95 && progress < 100;

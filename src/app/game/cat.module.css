@@ -112,9 +112,9 @@
 
 .room {
   position: relative;
-  background: linear-gradient(180deg, #ffe9d6 0%, #ffd9c0 62%, #e8b48c 62.2%, #d99a68 100%);
+  background: linear-gradient(180deg, #fff6e8 0%, #ffe4cf 60%, #f2c49b 60.2%, #e6ab7c 100%);
   border-radius: 24px;
-  height: 420px;
+  height: 470px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -372,7 +372,7 @@
   .actions { grid-template-columns: repeat(5, 1fr); gap: 0.35rem; }
   .actionBtn { font-size: 0.85rem; padding: 0.7rem 0.1rem; }
   .actionIcon { font-size: 1.55rem; }
-  .room { height: 380px; }
+  .room { height: 430px; }
   .stats { grid-template-columns: 1fr; }
 }
 
@@ -396,3 +396,36 @@
   pointer-events: none;
   text-shadow: 0 1px 0 rgba(255,255,255,0.7);
 }
+
+/* ---- SHEIN-loop rebuild ---- */
+.hud { display:grid; grid-template-columns:repeat(4,1fr); gap:.5rem; }
+.hudItem { display:flex; flex-direction:column; align-items:center; gap:.05rem; background:linear-gradient(180deg,#fff7fa,#ffe9f1); border:2px solid #ffd9e4; border-radius:16px; padding:.55rem .2rem; font-size:1.05rem; }
+.hudItem small { font-size:.72rem; opacity:.7; font-weight:700; }
+.helpBanner { display:flex; justify-content:space-between; align-items:center; gap:.8rem; background:linear-gradient(135deg,#e8fbe8,#fff3d6); border:2px solid #8fd694; border-radius:18px; padding:.9rem 1rem; }
+.feedRow { display:grid; grid-template-columns:2fr 1fr 1fr; gap:.55rem; }
+.feedMain { padding:1.05rem .4rem; border:none; border-radius:20px; background:linear-gradient(135deg,#e56b8c,#7c4dff); color:#fff; font:inherit; font-weight:900; font-size:1.35rem; cursor:pointer; box-shadow:0 8px 20px rgba(229,107,140,.35); transition:transform .12s ease; -webkit-tap-highlight-color:transparent; }
+.feedMain small { display:block; font-size:.8rem; opacity:.9; }
+.feedMain:active,.feedMulti:active { transform:scale(.94); }
+.feedMulti { padding:.8rem .2rem; border-radius:20px; border:2px solid #ffb3c1; background:linear-gradient(180deg,#fff,#ffe3ec); font:inherit; font-weight:900; font-size:1.2rem; color:#c94f73; cursor:pointer; transition:transform .12s ease; }
+.feedMulti small { display:block; font-size:.75rem; opacity:.8; }
+.actions4 { display:grid; grid-template-columns:repeat(4,1fr); gap:.55rem; }
+.floaterBig { font-size:2.4rem; font-weight:900; color:#c94f73; text-shadow:0 2px 0 #fff; }
+.floater { font-weight:900; color:#7c4dff; text-shadow:0 2px 0 rgba(255,255,255,.9); white-space:nowrap; }
+.equippedBadge { position:absolute; top:2.4rem; inset-inline-end:1rem; z-index:3; font-size:2.2rem; background:rgba(255,255,255,.85); border-radius:50%; padding:.35rem; }
+.streakRow { display:grid; grid-template-columns:repeat(7,1fr); gap:.35rem; margin:.6rem 0; }
+.streakDay { display:flex; flex-direction:column; align-items:center; gap:.1rem; font-size:.72rem; font-weight:700; background:#efe9fb; border-radius:12px; padding:.45rem .1rem; opacity:.75; }
+.streakDay b { font-size:.78rem; }
+.streakOn { background:linear-gradient(135deg,#ffd54f,#ff9e57); color:#5b3413; opacity:1; }
+.taskNote { opacity:.65; }
+.boxRow { display:grid; grid-template-columns:repeat(4,1fr); gap:.55rem; }
+.boxBtn { display:flex; flex-direction:column; align-items:center; gap:.15rem; padding:.8rem .2rem; border-radius:18px; border:2px solid var(--border,#e5ddf5); background:#faf7ff; font:inherit; font-weight:800; cursor:pointer; }
+.boxBtn span { font-size:1.8rem; }
+.boxBtn small { opacity:.75; font-size:.75rem; }
+.boxBtn:disabled { opacity:.55; cursor:default; }
+.boxReady { border-color:#ffd54f; background:linear-gradient(180deg,#fff8e1,#ffeec2); animation:boxPulse 1s ease-in-out infinite; }
+@keyframes boxPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+.inviteRow { display:flex; gap:.5rem; }
+.inviteRow input { flex:1; min-width:0; font:inherit; font-size:.85rem; padding:.6rem .8rem; border-radius:12px; border:2px solid var(--border,#e5ddf5); }
+.shareRow { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; margin-top:.6rem; }
+.shareBtn { text-align:center; padding:.75rem .4rem; border-radius:16px; background:#efe9fb; color:#5e35b1; font-weight:800; text-decoration:none; }
+@media (max-width:520px){ .boxRow{grid-template-columns:repeat(4,1fr);gap:.35rem} .boxBtn{font-size:.82rem} .streakDay{font-size:.62rem} }
