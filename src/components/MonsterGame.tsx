@@ -209,7 +209,7 @@ export default function MonsterGame() {
     }
     // Spawn in a ring around the player, inside the world.
     const a = Math.random() * Math.PI * 2;
-    const d = (kind === 'predator' ? 400 : 230) + Math.random() * 560;
+    const d = (kind === 'predator' ? 420 : 150) + Math.random() * 520;
     return {
       x: Math.min(WORLD - 40, Math.max(40, px + Math.cos(a) * d)),
       y: Math.min(WORLD - 40, Math.max(40, py + Math.sin(a) * d)),
@@ -253,7 +253,7 @@ export default function MonsterGame() {
     const px = WORLD / 2;
     const py = WORLD / 2;
     const entities: Entity[] = [];
-    for (let i = 0; i < 90; i++) entities.push(spawn(pr, px, py));
+    for (let i = 0; i < 150; i++) entities.push(spawn(pr, px, py));
     gameRef.current = {
       px, py, pr, score: 0, eaten: 0, timeLeft: ROUND_SECONDS,
       entities, counted, over: false, joyX: 0, joyY: 0,
