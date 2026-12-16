@@ -31,6 +31,7 @@
 .prizeBanner b { color: #fcd34d; font-size: 1.15rem; }
 .prizeBanner small { display: block; color: #ede9fe; margin-top: 0.2rem; font-size: 0.82rem; }
 .progressWrap {
+  direction: ltr;
   position: relative;
   height: 1.35rem;
   background: rgba(255, 255, 255, 0.18);
@@ -48,7 +49,7 @@
 .marker {
   position: absolute;
   top: -1.25rem;
-  transform: translateX(50%);
+  transform: translateX(-50%);
   font-size: 0.72rem;
   color: #fde68a;
   font-weight: 700;

@@ -209,7 +209,7 @@ export default function MonsterGame() {
     }
     // Spawn in a ring around the player, inside the world.
     const a = Math.random() * Math.PI * 2;
-    const d = 420 + Math.random() * 520;
+    const d = 230 + Math.random() * 560;
     return {
       x: Math.min(WORLD - 40, Math.max(40, px + Math.cos(a) * d)),
       y: Math.min(WORLD - 40, Math.max(40, py + Math.sin(a) * d)),
@@ -253,7 +253,7 @@ export default function MonsterGame() {
     const px = WORLD / 2;
     const py = WORLD / 2;
     const entities: Entity[] = [];
-    for (let i = 0; i < 70; i++) entities.push(spawn(pr, px, py));
+    for (let i = 0; i < 90; i++) entities.push(spawn(pr, px, py));
     gameRef.current = {
       px, py, pr, score: 0, eaten: 0, timeLeft: ROUND_SECONDS,
       entities, counted, over: false, joyX: 0, joyY: 0,
@@ -469,8 +469,8 @@ export default function MonsterGame() {
         </div>
         <div className={styles.progressWrap} aria-label={`تقدمك الشهري ${pct.toFixed(2)} بالمئة`}>
           <div className={styles.progressBar} style={{ width: `${Math.min(100, pct)}%` }} />
-          <span className={styles.marker} style={{ insetInlineStart: '85%' }}>85%</span>
-          <span className={styles.marker} style={{ insetInlineStart: '95%' }}>95%</span>
+          <span className={styles.marker} style={{ left: '85%' }}>85%</span>
+          <span className={styles.marker} style={{ left: '95%' }}>95%</span>
         </div>
         <div className={styles.statRow}>
           <div className={styles.stat}><span>تقدم الشهر</span><b>{pct.toFixed(2)}%</b></div>
