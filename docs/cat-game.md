@@ -6,9 +6,13 @@ for a SHEIN Puppy-Keep-style pet game: **no movement controls, taps and
 big buttons only.**
 
 ## Gameplay
-- Animated SVG cat in a warm room (blink, tail wag, jump/eat/sleep/hearts),
-  player-chosen name, visual growth stages: kitten → bow at 50% → bell
-  collar at 85% → hat at 95% → crown at 100%.
+- **3D cat (Three.js, `src/components/CatScene3D.tsx`)** built from
+  primitives in a warm room (floor, cushion, food bowl, yarn ball, window,
+  shelf), soft shadows, blink/tail-wag/breathing, eat/play/clean/sleep/pet
+  animations, light drag-to-rotate (scene only, not gameplay), tap to pet.
+  Capped pixel ratio (1.75), pauses when tab hidden, 2D SVG fallback if
+  WebGL unavailable. Player-chosen name, growth stages: kitten → bow at
+  50% → bell collar at 85% → hat at 95% → crown at 100%.
 - Big buttons: إطعام 🐟 / لعب 🧶 / تنظيف 🫧 / نوم 🌙 / مداعبة 💗 (or tap
   the cat). Stats: الشبع/السعادة/الطاقة/النظافة, gentle decay while away.
   Optional WebAudio sounds, no external files.

@@ -24,6 +24,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+
+const CatScene3D = dynamic(() => import('./CatScene3D'), { ssr: false });
 import styles from '@/app/game/cat.module.css';
 
 type ActionId = 'feed' | 'play' | 'clean' | 'sleep' | 'pet';
@@ -260,6 +263,7 @@ export default function CatGame() {
   const [mood, setMood] = useState<Mood>('idle');
   const [floaters, setFloaters] = useState<{ id: number; icon: string; x: number }[]>([]);
   const [msg, setMsg] = useState('');
+  const [use3d, setUse3d] = useState(true);
   const moodTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -376,8 +380,6 @@ export default function CatGame() {
         </div>
         <div className={styles.progressMarks} dir="ltr" aria-hidden>
           <span style={{ left: 0 }}>0%</span>
-          <span style={{ left: '85%' }}>85%</span>
-          <span style={{ left: '95%' }}>95%</span>
           <span style={{ right: 0 }}>100% 🎁</span>
         </div>
         <p className={styles.dailyLine}>بعد 85% أصعب، وبعد 95% أصعب جدًا</p>
@@ -387,33 +389,42 @@ export default function CatGame() {
       </div>
 
       <div className={styles.room}>
-        <div className={styles.window} aria-hidden>
-          <span>🌙</span>
-        </div>
-        <div className={styles.shelf} aria-hidden>
-          🧳 📸 🌍
-        </div>
-        <div className={styles.rug} aria-hidden />
+        {use3d ? (
+          <CatScene3D
+            mood={mood}
+            progress={state.progress}
+            onTap={() => act(ACTIONS[4])}
+            onFallback={() => setUse3d(false)}
+          />
+        ) : (
+          <>
+            <div className={styles.window} aria-hidden>
+              <span>🌙</span>
+            </div>
+            <div className={styles.shelf} aria-hidden>
+              🧳 📸 🌍
+            </div>
+            <div className={styles.rug} aria-hidden />
+            <button
+              type="button"
+              className={styles.catBtn}
+              onClick={() => act(ACTIONS[4])}
+              aria-label={`مداعبة ${state.name}`}
+            >
+              <CatSvg mood={mood} progress={state.progress} sad={sad && mood === 'idle'} />
+            </button>
+          </>
+        )}
         {floaters.map((f) => (
           <span key={f.id} className={styles.floater} style={{ insetInlineStart: `${f.x}%` }} aria-hidden>
             {f.icon}
           </span>
         ))}
         {mood === 'sleep' && <span className={styles.zzz} aria-hidden>💤</span>}
-        {mood === 'clean' && <span className={styles.bubbles} aria-hidden>🫧 🫧 🫧</span>}
-        {mood === 'play' && <span className={styles.yarn} aria-hidden>🧶</span>}
-        {mood === 'eat' && <span className={styles.fishBowl} aria-hidden>🐟</span>}
-        <button
-          type="button"
-          className={styles.catBtn}
-          onClick={() => act(ACTIONS[4])}
-          aria-label={`مداعبة ${state.name}`}
-        >
-          <CatSvg mood={mood} progress={state.progress} sad={sad && mood === 'idle'} />
-        </button>
         <p className={styles.catName}>
           {state.name} {sad && mood === 'idle' ? '🥺 محتاجة اهتمام' : '😻'}
         </p>
+        {use3d && <p className={styles.dragHint}>اسحب للتدوير · اضغط على القطة للمداعبة</p>}
       </div>
 
       <div className={styles.stats}>
