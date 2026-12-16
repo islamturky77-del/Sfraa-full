@@ -11,7 +11,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
     const db = getServerClient();
     const { data: exp } = await db.from('experiences').select('id').eq('id', params.id).maybeSingle();
     if (!exp) return Response.json({ ok: false, error: 'التجربة غير موجودة' }, { status: 404 });
-    const { data: existing } = await db.from('saves').select('id').eq('user_id', me.id).eq('experience_id', params.id).maybeSingle();
+    const { data: existing } = await db.from('saves').select('experience_id').eq('user_id', me.id).eq('experience_id', params.id).maybeSingle();
     let saved: boolean;
     if (existing) {
       await db.from('saves').delete().eq('user_id', me.id).eq('experience_id', params.id);

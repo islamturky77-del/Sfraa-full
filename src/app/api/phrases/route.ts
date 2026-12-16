@@ -94,10 +94,10 @@ export async function POST(req: NextRequest) {
       const { data: phrase } = await db.from('phrases').select('*').eq('id', phrase_id).maybeSingle();
       if (!phrase) return err('العبارة غير موجودة', 404);
       const p = phrase as PhraseRow;
-      const { data: existing } = await db.from('phrase_votes').select('id').eq('phrase_id', phrase_id).eq('user_id', user.id).maybeSingle();
+      const { data: existing } = await db.from('phrase_votes').select('phrase_id').eq('phrase_id', phrase_id).eq('user_id', user.id).maybeSingle();
       let voted: boolean;
       if (existing) {
-        const { error } = await db.from('phrase_votes').delete().eq('id', (existing as { id: string }).id);
+        const { error } = await db.from('phrase_votes').delete().eq('phrase_id', phrase_id).eq('user_id', user.id);
         if (error) throw new Error(error.message);
         voted = false;
       } else {

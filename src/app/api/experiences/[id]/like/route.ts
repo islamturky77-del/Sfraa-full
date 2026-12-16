@@ -13,7 +13,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
     if (expErr) throw new Error(expErr.message);
     if (!exp) return Response.json({ ok: false, error: 'التجربة غير موجودة' }, { status: 404 });
 
-    const { data: existing } = await db.from('likes').select('id').eq('user_id', me.id).eq('experience_id', params.id).maybeSingle();
+    const { data: existing } = await db.from('likes').select('experience_id').eq('user_id', me.id).eq('experience_id', params.id).maybeSingle();
     let liked: boolean;
     if (existing) {
       await db.from('likes').delete().eq('user_id', me.id).eq('experience_id', params.id);
@@ -32,7 +32,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
         });
       }
     }
-    const { count } = await db.from('likes').select('id', { count: 'exact', head: true }).eq('experience_id', params.id);
+    const { count } = await db.from('likes').select('experience_id', { count: 'exact', head: true }).eq('experience_id', params.id);
     const likesCount = count ?? Math.max(0, (exp.likes_count ?? 0) + (liked ? 1 : -1));
     await db.from('experiences').update({ likes_count: likesCount }).eq('id', params.id);
     return Response.json({ ok: true, liked, likes_count: likesCount });
