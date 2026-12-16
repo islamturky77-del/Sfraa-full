@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import styles from './game.module.css';
+import monsterStyles from './monster.module.css';
+import MonsterGame from '@/components/MonsterGame';
 
 interface Option {
   code: string;
@@ -32,7 +34,7 @@ interface GameData {
 const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
 const RANK_MEDAL = ['🥇', '🥈', '🥉'];
 
-export default function GamePage() {
+function GuessGame() {
   const [data, setData] = useState<GameData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -106,7 +108,7 @@ export default function GamePage() {
   const streakDays = data ? Math.min(data.streak, 7) : 0;
 
   return (
-    <Shell>
+    <>
       <div className={styles.hero}>
         <h1>🌍 خمّن الدولة</h1>
         <p>دولة جديدة كل يوم للجميع — خمّنها من الصورة. إجابة صحيحة = 100 نقطة + مكافأة الاستمرارية.</p>
@@ -240,6 +242,34 @@ export default function GamePage() {
           </Card>
         </>
       ) : null}
+    </>
+  );
+}
+
+
+export default function GamePage() {
+  const [tab, setTab] = useState<'monster' | 'guess'>('monster');
+  return (
+    <Shell>
+      <div className={monsterStyles.tabs} role="tablist" aria-label="ألعاب سفرة">
+        <button
+          role="tab"
+          aria-selected={tab === 'monster'}
+          className={`${monsterStyles.tab} ${tab === 'monster' ? monsterStyles.tabOn : ''}`}
+          onClick={() => setTab('monster')}
+        >
+          👹 وحش سفرة
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'guess'}
+          className={`${monsterStyles.tab} ${tab === 'guess' ? monsterStyles.tabOn : ''}`}
+          onClick={() => setTab('guess')}
+        >
+          🌍 خمّن الدولة
+        </button>
+      </div>
+      {tab === 'monster' ? <MonsterGame /> : <GuessGame />}
     </Shell>
   );
 }
