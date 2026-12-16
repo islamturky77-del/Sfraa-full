@@ -1,0 +1,44 @@
+/* Experiences map — SVG world from country lat/lng, purple + gold. */
+.hero { background: linear-gradient(135deg, #2e1065, #6d28d9 60%, #7c3aed); color: #fff; border-radius: 1.2rem; padding: 1.6rem 1.4rem; margin: 1rem 0; }
+.hero h1 { margin: 0 0 .3rem; color: #fff; font-size: 1.6rem; }
+.hero p { margin: 0; color: #ede9fe; }
+.heroLinks { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .9rem !important; }
+.heroLinks a { color: #fff; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: .3rem .9rem; font-weight: 700; font-size: .9rem; }
+.heroLinks a:hover { background: rgba(255,255,255,.16); text-decoration: none; }
+
+.toolbar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: .7rem .8rem; margin: 0 0 1rem; box-shadow: 0 2px 10px rgba(109,40,217,.06); }
+.searchInput { flex: 1 1 180px; width: auto; }
+.toolbar select { width: auto; flex: 0 1 180px; }
+.check { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; font-size: .9rem; margin: 0; cursor: pointer; }
+.check input { width: auto; }
+.zoomBtns { display: inline-flex; gap: .4rem; margin-inline-start: auto; }
+.zoomBtns button { padding: .45rem .8rem; }
+
+.layout { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+@media (min-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr) 320px; } }
+
+.mapWrap { background: #1e0845; border: 1px solid rgba(212,175,55,.5); border-radius: 1.2rem; overflow: hidden; box-shadow: 0 8px 30px rgba(76,29,149,.3); }
+.map { display: block; width: 100%; height: auto; }
+.point { cursor: pointer; outline: none; }
+.point:hover circle:last-of-type, .point:focus-visible circle:last-of-type { stroke: #fff; stroke-width: 2; }
+.pointLabel { fill: #fef3c7; font-weight: 800; paint-order: stroke; stroke: rgba(30,8,69,.85); stroke-width: 3px; pointer-events: none; }
+.regionLabel { fill: rgba(237,233,254,.4); font-weight: 800; letter-spacing: .04em; pointer-events: none; }
+.mapNote { color: #d8c9f5; font-size: .85rem; margin: 0; padding: .6rem .9rem .8rem; }
+
+.panel { background: #fff; border: 1px solid var(--border); border-radius: 1.2rem; padding: 1.1rem 1.2rem; box-shadow: 0 2px 10px rgba(109,40,217,.06); }
+.panel h2 { margin: 0 0 .4rem; font-size: 1.3rem; }
+.panel h2 .muted { font-size: .9rem; font-weight: 600; }
+.panel h3 { margin: 1rem 0 .4rem; }
+.topList { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+.topList li { display: flex; flex-direction: column; gap: .1rem; border-bottom: 1px dashed var(--border); padding-bottom: .6rem; }
+.topList li:last-child { border-bottom: none; }
+.panelActions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+
+.secTitle { margin: 1.6rem 0 .6rem; padding-bottom: .35rem; border-bottom: 2px solid #d4af37; display: inline-block; }
+.countryGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .6rem; }
+.countryChip { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; background: #fff; border: 1px solid var(--border); border-radius: .9rem; padding: .6rem .8rem; font: inherit; text-align: start; cursor: pointer; }
+.countryChip b { color: var(--purple-dark); }
+.countryChip span { color: var(--muted); font-size: .82rem; }
+.countryChip:hover { border-color: #d4af37; box-shadow: 0 4px 14px rgba(109,40,217,.12); }
+.countryChipActive { border-color: var(--purple); box-shadow: 0 0 0 2px #d4af37; background: var(--gold-light); }
+.empty { background: #fff; border: 1px dashed #d4af37; border-radius: 1rem; padding: 1.4rem 1.2rem; text-align: center; }

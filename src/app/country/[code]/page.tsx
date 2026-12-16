@@ -10,6 +10,8 @@ import { appInitials } from '@/lib/countryApps';
 import { PLACE_CATEGORIES, priceLabel } from '@/lib/placesData';
 import { SAFETY_TIPS_AR } from '@/lib/emergencyData';
 import { playPhrase, noSpeechMessage, deviceVoiceNote } from '@/lib/speak';
+import { COUNTRY_BY_CODE } from '@/data/countries';
+import { regionLabel } from '@/lib/travelFilters';
 import styles from './country.module.css';
 
 type EmergencyGuide = {
@@ -224,7 +226,39 @@ export default function CountryPage() {
     );
   }, [places, placeCat, placeQuery, placeSort]);
 
-  if (err && !data) return <Shell><ErrorBox msg={err} /></Shell>;
+  if (err && !data) {
+    const known = COUNTRY_BY_CODE[code];
+    return (
+      <Shell>
+        <section className={styles.hero}>
+          <div className={styles.heroFallback} aria-hidden="true">🌍</div>
+          <div className={styles.heroOverlay} />
+          <div className={styles.heroContent}>
+            <span className={styles.heroCode}>{code}</span>
+            <h1 className={styles.heroTitle}>{known ? known.name_ar : 'دولة غير معروفة'}</h1>
+            <p className={styles.heroSub}>
+              {known ? `${known.name_en} · ${regionLabel(known.region)}` : 'تأكد من رمز الدولة وحاول تاني'}
+            </p>
+          </div>
+        </section>
+        <ErrorBox msg={err} />
+        <Card>
+          <h3 className={styles.sectionTitle}>🧭 لسه مفيش محتوى منشور هنا</h3>
+          <p className="muted">
+            {known
+              ? `صفحة ${known.name_ar} الكاملة (تجارب وأماكن ومواصلات وعبارات) لسه بتتجهز. في الوقت ده تقدر تخطط رحلة، أو تشوفها على الخريطة، أو تنشر أول تجربة عنها.`
+              : 'الرمز ده مش في قائمة دول سفرة. اختر دولة من الخريطة أو البحث.'}
+          </p>
+          <p className={styles.fallbackActions}>
+            {known && <Link href={`/planner?country=${code}`} className="btn btn-gold">🧭 خطّط رحلة</Link>}
+            <Link href={known ? `/map?country=${code}` : '/map'} className="btn btn-ghost">🗺️ خريطة التجارب</Link>
+            <Link href="/search" className="btn btn-ghost">🔍 ابحث عن دولة</Link>
+            {known && <Link href="/publish" className="btn btn-ghost">＋ انشر أول تجربة</Link>}
+          </p>
+        </Card>
+      </Shell>
+    );
+  }
   if (!data) return <Shell><p className="muted">جارٍ تحميل الدولة…</p></Shell>;
   const facts = data.extras?.facts ?? {};
   const heroImg = coverFor(code, null);
@@ -232,7 +266,7 @@ export default function CountryPage() {
     ...(data.country.capital_ar ? [{ label: 'العاصمة', value: data.country.capital_ar }] : []),
     ...(data.country.currency ? [{ label: 'العملة', value: data.country.currency }] : []),
     ...(data.country.population ? [{ label: 'السكان', value: Number(data.country.population).toLocaleString('en-US') }] : []),
-    ...(data.country.region ? [{ label: 'المنطقة', value: data.country.region }] : []),
+    ...(data.country.region ? [{ label: 'المنطقة', value: regionLabel(data.country.region) }] : []),
     { label: 'متابع', value: String(data.followersCount) },
     { label: 'تجربة', value: String(data.experiences.length) },
   ];
@@ -264,6 +298,9 @@ export default function CountryPage() {
               {data.following ? '✓ تتابع هذه الدولة' : '＋ تابع الدولة'}
             </button>
             <span className={styles.followers}>👥 {data.followersCount} متابع</span>
+            <Link href={`/planner?country=${code}`} className={styles.heroLink}>🧭 خطّط رحلة</Link>
+            <Link href={`/map?country=${code}`} className={styles.heroLink}>🗺️ على الخريطة</Link>
+            <Link href={`/search?country=${code}&sort=top-rated`} className={styles.heroLink}>⭐ الأعلى تقييمًا</Link>
           </div>
         </div>
       </section>
@@ -318,6 +355,18 @@ export default function CountryPage() {
               ))}
             </div>
             <ErrorBox msg={err} />
+            {(() => {
+              const langs = Array.isArray(facts.languages) ? (facts.languages as string[]) : data.country.languages;
+              const bits = [
+                langs?.length ? `🗣️ اللغات: ${langs.join('، ')}` : null,
+                typeof facts.area_km2 === 'number' ? `📐 المساحة: ${Number(facts.area_km2).toLocaleString('en-US')} كم²` : null,
+                facts.calling_code ? `📞 كود الاتصال: ${String(facts.calling_code)}` : null,
+                data.country.currency ? `💱 العملة: ${data.country.currency}` : null,
+              ].filter(Boolean) as string[];
+              return bits.length > 0 ? (
+                <p className={styles.factsLine}>{bits.join(' · ')}</p>
+              ) : null;
+            })()}
 
             {/* ===== Experiences ===== */}
             <h2 className={styles.sectionTitle}>✈️ تجارب {data.country.name_ar}</h2>
@@ -369,8 +418,29 @@ export default function CountryPage() {
                   </article>
                 );
               })}
-              {data.experiences.length === 0 && <p className="muted">لا توجد تجارب مطابقة للفلاتر بعد.</p>}
             </div>
+            {data.experiences.length === 0 && (
+              <div className={styles.emptyBox}>
+                <p>
+                  {(tripType || budget || season)
+                    ? '🧭 لا توجد تجارب مطابقة للفلاتر الحالية في ' + data.country.name_ar + '.'
+                    : '🧭 لا توجد تجارب منشورة عن ' + data.country.name_ar + ' بعد — كن أول من يشارك، أو استكشف دليل الأماكن والمواصلات من التبويبات فوق.'}
+                </p>
+                <p className={styles.fallbackActions}>
+                  {(tripType || budget || season) && (
+                    <button
+                      type="button"
+                      className="btn btn-gold"
+                      onClick={() => { setTripType(''); setBudget(''); setSeason(''); }}
+                    >
+                      عرض كل تجارب {data.country.name_ar}
+                    </button>
+                  )}
+                  <Link href={`/planner?country=${code}`} className="btn btn-ghost">🧭 خطّط رحلة لها</Link>
+                  <Link href="/map" className="btn btn-ghost">🗺️ دول عليها تجارب</Link>
+                </p>
+              </div>
+            )}
             <p><Link href="/publish" className="btn btn-gold">＋ انشر تجربتك في {data.country.name_ar}</Link></p>
           </>
         )}

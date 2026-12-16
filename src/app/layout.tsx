@@ -11,10 +11,49 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 import { LanguageProvider, NO_FLASH_SCRIPT } from '@/lib/i18n';
 import { LangNotice } from '@/components/LanguageToggle';
 import { SwRegister } from '@/components/SwRegister';
+import { ClientErrorReporter } from '@/components/ClientErrorReporter';
+import { Analytics } from '@vercel/analytics/next';
+import { SITE_URL } from '@/lib/images';
+
+const SITE_NAME = 'سفرة sfraa';
+const SITE_TITLE = 'sfraa — سفرة | تجارب سفر حقيقية';
+const SITE_DESCRIPTION =
+  'منصة سفر اجتماعية: تجارب مسافرين حقيقية لكل دولة، مرشدون محليون بالساعة، سوق تذكارات، ورحلات جماعية.';
 
 export const metadata: Metadata = {
-  title: 'sfraa — سفرة | تجارب سفر حقيقية',
-  description: 'منصة سفر اجتماعية: تجارب مسافرين حقيقية لكل دولة، مرشدون محليون بالساعة، سوق تذكارات، ورحلات جماعية.',
+  // Absolute base for canonical/OG URLs. Override per deployment with
+  // NEXT_PUBLIC_SITE_URL; defaults to the production Vercel domain.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: '%s | سفرة sfraa',
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: ['سفر', 'تجارب سفر', 'سفرة', 'sfraa', 'رحلات', 'مرشد محلي', 'travel experiences'],
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    locale: 'ar_EG',
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: '/',
+    images: [
+      {
+        url: '/api/icon/512',
+        width: 512,
+        height: 512,
+        alt: 'سفرة sfraa — تجارب سفر حقيقية',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ['/api/icon/512'],
+  },
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
@@ -52,7 +91,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Service worker registration (Worker H): production-only,
               silent on failure; see src/components/SwRegister.tsx. */}
           <SwRegister />
+          {/* Client error reporting: window.onerror/unhandledrejection ->
+              POST /api/client-errors (server console log only). */}
+          <ClientErrorReporter />
           {children}
+          {/* Vercel Web Analytics: no keys needed; collects only when the
+              deployment runs on Vercel with Analytics enabled in the
+              project dashboard, and is inert elsewhere (local/Capacitor). */}
+          <Analytics />
           {/* The language toggle now lives in the Shell topbar
               (src/components/ui.tsx, <LanguageToggle fixed={false} />),
               so the fixed bottom-corner pill is no longer mounted here. */}
