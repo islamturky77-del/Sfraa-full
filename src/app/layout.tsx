@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { IBM_Plex_Sans_Arabic } from 'next/font/google';
+
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-plex-arabic',
+  display: 'swap',
+});
 import { LanguageProvider, NO_FLASH_SCRIPT } from '@/lib/i18n';
 import { LangNotice } from '@/components/LanguageToggle';
 import { SwRegister } from '@/components/SwRegister';
@@ -32,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // suppressHydrationWarning: the no-flash script below sets <html>
     // lang/dir from localStorage before hydration, so the server-rendered
     // ar/rtl attributes may legitimately differ on first paint.
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className={plexArabic.variable} suppressHydrationWarning>
       <head>
         {/* No-flash language boot: applies the stored language (ar/en)
             to <html> before first paint. See src/lib/i18n.ts. */}
