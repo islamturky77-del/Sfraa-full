@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { getServerClient } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
+import { notifyUser } from '@/lib/notifications';
 
 // POST /api/experiences/[id]/comment — addcomment (incl. parentCommentId replies).
 // Notifies the experience author (and the parent comment author on a reply).
@@ -19,9 +20,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const db = getServerClient();
     const { data: exp } = await db.from('experiences').select('id,author_id,title').eq('id', params.id).maybeSingle();
     if (!exp) return Response.json({ ok: false, error: 'التجربة غير موجودة' }, { status: 404 });
+    let parentAuthor: string | null = null;
     if (parent) {
-      const { data: parentRow } = await db.from('comments').select('id,experience_id').eq('id', parent).eq('experience_id', params.id).maybeSingle();
+      const { data: parentRow } = await db.from('comments').select('id,experience_id,author_id').eq('id', parent).eq('experience_id', params.id).maybeSingle();
       if (!parentRow) return Response.json({ ok: false, error: 'التعليق الأصلي غير موجود' }, { status: 400 });
+      parentAuthor = (parentRow as { author_id: string }).author_id;
     }
     const { data: comment, error } = await db
       .from('comments')
@@ -30,27 +33,27 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       .single();
     if (error) throw new Error(error.message);
 
+    // Best-effort notifications (notifyUser never throws, e.g. if the
+    // notifications table is not in the live DB yet) — a comment must
+    // succeed regardless of notification delivery.
+    const expTitle = (exp as { title?: string }).title;
     if (exp.author_id !== me.id) {
-      await db.from('notifications').insert({
-        user_id: exp.author_id,
+      await notifyUser(db, {
+        userId: exp.author_id,
         kind: 'comment',
         title: 'تعليق جديد على تجربتك',
-        body: `${me.name}: ${text.slice(0, 120)}`,
-        ref_id: params.id,
+        body: `${me.name} علّق على «${expTitle ?? 'تجربتك'}»: ${text.slice(0, 120)}`,
+        refId: params.id,
       });
     }
-    if (parent) {
-      const { data: parentRow } = await db.from('comments').select('author_id').eq('id', parent).maybeSingle();
-      const parentAuthor = (parentRow as { author_id: string } | null)?.author_id;
-      if (parentAuthor && parentAuthor !== me.id && parentAuthor !== exp.author_id) {
-        await db.from('notifications').insert({
-          user_id: parentAuthor,
-          kind: 'comment_reply',
-          title: 'رد جديد على تعليقك',
-          body: `${me.name}: ${text.slice(0, 120)}`,
-          ref_id: params.id,
-        });
-      }
+    if (parentAuthor && parentAuthor !== me.id && parentAuthor !== exp.author_id) {
+      await notifyUser(db, {
+        userId: parentAuthor,
+        kind: 'comment_reply',
+        title: 'رد جديد على تعليقك',
+        body: `${me.name}: ${text.slice(0, 120)}`,
+        refId: params.id,
+      });
     }
     return Response.json({ ok: true, comment: { ...comment, author: { id: me.id, name: me.name, username: me.username, avatar_url: me.avatar_url } } });
   } catch (err) {

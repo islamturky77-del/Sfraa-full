@@ -7,7 +7,9 @@ export const fetchCache = 'force-no-store';
 
 import { getServerClient } from '@/lib/supabase';
 import { getSessionUser, requireUser } from '@/lib/auth';
+import { notifyCountryFollowers } from '@/lib/notifications';
 import type { ExperienceRow } from '@/lib/types';
+import { TRIP_TYPE_AR_TO_EN, BUDGET_AR_TO_EN, SEASON_AR_TO_EN, mapFilterParam, normalizeSort } from '@/lib/travelFilters';
 
 // GET /api/experiences — list with filters country/trip_type/budget/season/sort
 // POST /api/experiences — publishexperience (traveler role only)
@@ -16,10 +18,15 @@ export async function GET(req: Request) {
     const db = getServerClient();
     const url = new URL(req.url);
     const country = url.searchParams.get('country');
-    const tripType = url.searchParams.get('trip_type');
-    const budget = url.searchParams.get('budget');
-    const season = url.searchParams.get('season');
-    const sort = url.searchParams.get('sort') ?? 'latest';
+    // UI sends Arabic labels; experiences store English keys — translate
+    // (exact eq on the Arabic label matched nothing). English passes through.
+    const tripType = mapFilterParam(url.searchParams.get('trip_type'), TRIP_TYPE_AR_TO_EN);
+    const budget = mapFilterParam(url.searchParams.get('budget'), BUDGET_AR_TO_EN);
+    const season = mapFilterParam(url.searchParams.get('season'), SEASON_AR_TO_EN);
+    const sort = normalizeSort(url.searchParams.get('sort'));
+    const budgetMaxRaw = Number(url.searchParams.get('budget_max'));
+    const budgetMax = Number.isFinite(budgetMaxRaw) && budgetMaxRaw > 0 ? budgetMaxRaw : null;
+    const text = (url.searchParams.get('q') ?? '').replace(/[,()*%_\\"]/g, ' ').trim().slice(0, 80);
     const authorId = url.searchParams.get('author_id');
     const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') ?? '30', 10) || 30, 1), 100);
 
@@ -29,9 +36,11 @@ export async function GET(req: Request) {
     if (budget) q = q.eq('budget_tier', budget);
     if (season) q = q.eq('season', season);
     if (authorId) q = q.eq('author_id', authorId);
-    if (sort === 'popular') q = q.order('views_count', { ascending: false });
-    else if (sort === 'top-rated') q = q.order('rating_avg', { ascending: false });
-    else if (sort === 'cheapest') q = q.order('economy_total', { ascending: true, nullsFirst: false });
+    if (budgetMax !== null) q = q.lte(budget === 'luxury' ? 'luxury_total' : 'economy_total', budgetMax);
+    if (text.length >= 2) q = q.or(`title.ilike.%${text}%,title_en.ilike.%${text}%,city.ilike.%${text}%`);
+    if (sort === 'popular') q = q.order('views_count', { ascending: false }).order('created_at', { ascending: false });
+    else if (sort === 'top-rated') q = q.order('rating_avg', { ascending: false }).order('rating_count', { ascending: false }).order('created_at', { ascending: false });
+    else if (sort === 'cheapest') q = q.order('economy_total', { ascending: true, nullsFirst: false }).order('rating_avg', { ascending: false });
     else q = q.order('created_at', { ascending: false });
     q = q.limit(limit);
 
@@ -113,6 +122,13 @@ export async function POST(req: Request) {
     const db = getServerClient();
     const { data, error } = await db.from('experiences').insert(insert).select().single();
     if (error) throw new Error(error.message);
+    // Best-effort: notify followers of this country (never blocks publishing;
+    // the notifications center also backfills/dedupes on open).
+    await notifyCountryFollowers(
+      db,
+      { id: (data as ExperienceRow).id, author_id: me.id, country_code: countryCode, title },
+      me.name,
+    );
     return Response.json({ ok: true, experience: data as ExperienceRow });
   } catch (err) {
     if (err instanceof Error && err.message === 'UNAUTHENTICATED') {

@@ -21,7 +21,7 @@ type PlanDay = { day: number; title: string; places: string[]; notes?: string; c
 //   { days: [{ day, title, places: [...], notes }] }
 //   { days: [{ title, places }] } | [{ places: [...] }] (array of days)
 //   { places: [...] } (flat list — split across days)
-function extractPlanDays(plan: unknown, days: number): PlanDay[] {
+function extractPlanDays(plan: unknown, days: number, pad = true): PlanDay[] {
   const out: PlanDay[] = [];
   if (!plan) return out;
   const asDay = (raw: unknown, i: number): PlanDay => {
@@ -55,9 +55,12 @@ function extractPlanDays(plan: unknown, days: number): PlanDay[] {
       }
     }
   }
+  // Drop content-free days (no title beyond the placeholder, no places).
+  const real = out.filter((d) => d.places.length > 0 || !/^اليوم \d+$/.test(d.title.trim()));
+  if (!pad) return real;
   // Pad / trim to the requested number of days.
-  while (out.length < days) out.push({ day: out.length + 1, title: `اليوم ${out.length + 1}`, places: [] });
-  return out.slice(0, Math.max(1, days));
+  while (real.length < days) real.push({ day: real.length + 1, title: `اليوم ${real.length + 1}`, places: [] });
+  return real.slice(0, Math.max(1, days));
 }
 
 function pickTier(exp: ExperienceRow, budgetUsd: number | null): 'economy' | 'luxury' {
@@ -72,12 +75,23 @@ function pickTier(exp: ExperienceRow, budgetUsd: number | null): 'economy' | 'lu
 
 function scoreFit(exp: ExperienceRow, days: number, budgetUsd: number | null, tier: 'economy' | 'luxury'): number {
   const total = tier === 'luxury' ? exp.luxury_total : exp.economy_total;
-  let score = Math.abs((exp.days ?? days) - days) * 10;
-  if (budgetUsd !== null && total !== null) {
-    score += total > budgetUsd ? (total - budgetUsd) * 2 : (budgetUsd - total) * 0.2;
+  let score = Math.abs((exp.days ?? days) - days) * 8;
+  if (budgetUsd !== null && budgetUsd > 0 && total !== null) {
+    // Over budget hurts far more than under budget (relative, scale-free).
+    score += total > budgetUsd ? ((total - budgetUsd) / budgetUsd) * 100 : ((budgetUsd - total) / budgetUsd) * 10;
+  } else if (budgetUsd !== null && total === null) {
+    score += 5; // unknown cost is a mild risk when a budget was given
   }
+  score -= (exp.rating_avg ?? 0) * 4;
+  score -= Math.min(exp.views_count ?? 0, 10000) / 10000 * 2;
   return score;
 }
+
+type PooledDay = PlanDay & {
+  source_experience_id: string;
+  source_experience_title: string;
+  tier: 'economy' | 'luxury';
+};
 
 export async function POST(req: Request) {
   try {
@@ -94,37 +108,143 @@ export async function POST(req: Request) {
         : body.budget_cents !== undefined && body.budget_cents !== null
           ? Number(body.budget_cents) / 100
           : null;
+      const budget = Number.isFinite(budgetUsd) ? budgetUsd : null;
       const tierReq = body.tier === 'luxury' ? 'luxury' : body.tier === 'economy' ? 'economy' : null;
       if (!/^[A-Z]{2}$/.test(countryCode)) return Response.json({ ok: false, error: 'رمز الدولة غير صالح' }, { status: 400 });
-      const { data: exps, error } = await db.from('experiences').select('*').eq('country_code', countryCode);
+
+      const [{ data: exps, error }, { data: countryRow }] = await Promise.all([
+        db.from('experiences').select('*').eq('country_code', countryCode),
+        db.from('countries').select('code,name_ar,name_en').eq('code', countryCode).maybeSingle(),
+      ]);
       if (error) throw new Error(error.message);
       const list = (exps ?? []) as ExperienceRow[];
+      const countryName = (countryRow as { name_ar?: string } | null)?.name_ar ?? countryCode;
+
       if (list.length === 0) {
-        return Response.json({ ok: false, error: 'لا توجد تجارب منشورة لهذه الدولة بعد — جرّب دولة أخرى' }, { status: 404 });
+        // Honest empty state + deterministic suggestions (countries that DO
+        // have experiences, most first, code as tiebreak) instead of a dead
+        // 404 — the planner page renders these as one-tap alternatives.
+        const { data: all } = await db.from('experiences').select('country_code');
+        const counts = new Map<string, number>();
+        for (const r of (all ?? []) as { country_code: string }[]) {
+          counts.set(r.country_code, (counts.get(r.country_code) ?? 0) + 1);
+        }
+        const topCodes = [...counts.entries()]
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .slice(0, 6);
+        const { data: sugCountries } = topCodes.length
+          ? await db.from('countries').select('code,name_ar,name_en').in('code', topCodes.map(([c]) => c))
+          : { data: [] };
+        const nameByCode = new Map(
+          ((sugCountries ?? []) as { code: string; name_ar: string; name_en: string }[]).map((c) => [c.code, c]),
+        );
+        return Response.json({
+          ok: true,
+          plan: null,
+          empty: true,
+          message: `لا توجد تجارب منشورة عن ${countryName} بعد — جرّب دولة من اللي عليها تجارب حقيقية:`,
+          suggestions: topCodes.map(([code, count]) => ({
+            code,
+            name_ar: nameByCode.get(code)?.name_ar ?? code,
+            name_en: nameByCode.get(code)?.name_en ?? code,
+            experience_count: count,
+          })),
+        });
       }
+
+      // Deterministic ranking: same inputs -> same plan, always.
       const ranked = list
         .map((e) => {
-          const tier = tierReq ?? pickTier(e, Number.isFinite(budgetUsd) ? budgetUsd : null);
-          return { exp: e, tier, score: scoreFit(e, days, Number.isFinite(budgetUsd) ? budgetUsd : null, tier) };
+          const tier = tierReq ?? pickTier(e, budget);
+          return { exp: e, tier, score: scoreFit(e, days, budget, tier) };
         })
-        .sort((a, b) => a.score - b.score);
+        .sort((a, b) => a.score - b.score || a.exp.id.localeCompare(b.exp.id));
       const best = ranked[0];
-      const plan = best.tier === 'luxury' ? best.exp.luxury_plan : best.exp.economy_plan;
-      const total = best.tier === 'luxury' ? best.exp.luxury_total : best.exp.economy_total;
-      const itinerary = extractPlanDays(plan, days);
+
+      // Pool real day entries from the ranked experiences (best first).
+      // A coherent single-experience plan wins when it covers all days;
+      // otherwise later experiences fill the remaining days. Places are
+      // de-duplicated so the same sight never appears twice.
+      const seenPlaces = new Set<string>();
+      const pool: PooledDay[] = [];
+      for (const r of ranked) {
+        const planJson = r.tier === 'luxury' ? r.exp.luxury_plan : r.exp.economy_plan;
+        const total = r.tier === 'luxury' ? r.exp.luxury_total : r.exp.economy_total;
+        const realDays = extractPlanDays(planJson, r.exp.days ?? days, false);
+        const perDay = total !== null
+          ? Math.round(total / Math.max(1, r.exp.days ?? realDays.length ?? days))
+          : null;
+        const entries: PlanDay[] = realDays.length > 0
+          ? realDays
+          : [{
+              day: 1,
+              title: r.exp.city ? `استكشاف ${r.exp.city}` : r.exp.title,
+              places: [r.exp.city ?? r.exp.title].filter(Boolean) as string[],
+              notes: r.exp.tip ?? r.exp.best_time ?? undefined,
+              cost_usd: perDay,
+            }];
+        for (const d of entries) {
+          const key = d.places.map((x) => x.trim().toLowerCase()).sort().join('|') || d.title.trim().toLowerCase();
+          if (seenPlaces.has(key)) continue;
+          seenPlaces.add(key);
+          pool.push({
+            ...d,
+            cost_usd: d.cost_usd ?? perDay,
+            source_experience_id: r.exp.id,
+            source_experience_title: r.exp.title,
+            tier: r.tier,
+          });
+        }
+        if (pool.length >= days && r === best) break;
+      }
+
+      const itinerary: PooledDay[] = [];
+      for (let i = 0; i < days; i++) {
+        if (i < pool.length) {
+          itinerary.push({ ...pool[i], day: i + 1 });
+        } else {
+          // More days requested than real plan-days exist: revisit the best
+          // source's area as a free-exploration day, clearly labelled —
+          // never invent sights.
+          const src = pool[i % pool.length];
+          itinerary.push({
+            ...src,
+            day: i + 1,
+            title: `يوم حر حول: ${src.title}`,
+            notes: [src.notes, 'يوم إضافي للاستكشاف الحر وإعادة زيارة ما أعجبك — من نفس التجربة المصدر.']
+              .filter(Boolean).join(' '),
+          });
+        }
+      }
+
+      const knownCosts = itinerary.map((d) => d.cost_usd).filter((c): c is number => typeof c === 'number');
+      const totalUsd = knownCosts.length ? knownCosts.reduce((s, c) => s + c, 0) : null;
+      const sources = [...new Map(
+        itinerary.map((d) => [d.source_experience_id, { id: d.source_experience_id, title: d.source_experience_title }]),
+      ).values()];
+
       return Response.json({
         ok: true,
+        empty: false,
         plan: {
           country_code: countryCode,
+          country_name: countryName,
           days,
-          budget_usd: Number.isFinite(budgetUsd) ? budgetUsd : null,
+          budget_usd: budget,
           tier: best.tier,
-          total_usd: total,
+          total_usd: totalUsd,
+          estimate_partial: knownCosts.length < itinerary.length,
+          within_budget: budget !== null && totalUsd !== null ? totalUsd <= budget : null,
           source_experience_id: best.exp.id,
           source_experience_title: best.exp.title,
+          sources,
           itinerary,
         },
-        alternatives: ranked.slice(1, 4).map((r) => ({ id: r.exp.id, title: r.exp.title, tier: r.tier, total_usd: r.tier === 'luxury' ? r.exp.luxury_total : r.exp.economy_total })),
+        alternatives: ranked.slice(1, 4).map((r) => ({
+          id: r.exp.id, title: r.exp.title, tier: r.tier,
+          days: r.exp.days, rating_avg: r.exp.rating_avg,
+          total_usd: r.tier === 'luxury' ? r.exp.luxury_total : r.exp.economy_total,
+        })),
       });
     }
 
