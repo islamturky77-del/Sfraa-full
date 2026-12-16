@@ -194,7 +194,7 @@ export default function MonsterGame() {
 
   const spawn = useCallback((pr: number, px: number, py: number): Entity => {
     const roll = Math.random();
-    const kind: Entity['kind'] = roll < 0.42 ? 'food' : roll < 0.86 ? 'prey' : 'predator';
+    const kind: Entity['kind'] = roll < 0.45 ? 'food' : roll < 0.91 ? 'prey' : 'predator';
     let r: number;
     let emoji: string;
     if (kind === 'food') {
@@ -209,7 +209,7 @@ export default function MonsterGame() {
     }
     // Spawn in a ring around the player, inside the world.
     const a = Math.random() * Math.PI * 2;
-    const d = 230 + Math.random() * 560;
+    const d = (kind === 'predator' ? 400 : 230) + Math.random() * 560;
     return {
       x: Math.min(WORLD - 40, Math.max(40, px + Math.cos(a) * d)),
       y: Math.min(WORLD - 40, Math.max(40, py + Math.sin(a) * d)),
@@ -339,8 +339,8 @@ export default function MonsterGame() {
         let vx = Math.cos(e.wander) * 26;
         let vy = Math.sin(e.wander) * 26;
         if (e.kind === 'predator' && dist < 380) {
-          vx = (dx / dist) * 118;
-          vy = (dy / dist) * 118;
+          vx = (dx / dist) * 104;
+          vy = (dy / dist) * 104;
         } else if (e.kind === 'prey' && dist < 240 && e.r < g.pr) {
           vx = -(dx / dist) * 105;
           vy = -(dy / dist) * 105;
@@ -349,7 +349,7 @@ export default function MonsterGame() {
         e.y = Math.min(WORLD - e.r, Math.max(e.r, e.y + vy * dt));
 
         if (dist < g.pr * 0.85 + e.r * 0.4) {
-          if (e.kind === 'predator' && e.r > g.pr * 1.15) {
+          if (e.kind === 'predator' && e.r > g.pr * 1.15 && g.timeLeft < ROUND_SECONDS - 3) {
             endRound(true);
             return;
           }
