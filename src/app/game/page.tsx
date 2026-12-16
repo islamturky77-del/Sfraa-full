@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import styles from './game.module.css';
-import monsterStyles from './monster.module.css';
-import MonsterGame from '@/components/MonsterGame';
+import catStyles from './cat.module.css';
+import CatGame from '@/components/CatGame';
 
 interface Option {
   code: string;
@@ -248,28 +248,28 @@ function GuessGame() {
 
 
 export default function GamePage() {
-  const [tab, setTab] = useState<'monster' | 'guess'>('monster');
+  const [tab, setTab] = useState<'cat' | 'guess'>('cat');
   return (
     <Shell>
-      <div className={monsterStyles.tabs} role="tablist" aria-label="ألعاب سفرة">
+      <div className={catStyles.tabs} role="tablist" aria-label="ألعاب سفرة">
         <button
           role="tab"
-          aria-selected={tab === 'monster'}
-          className={`${monsterStyles.tab} ${tab === 'monster' ? monsterStyles.tabOn : ''}`}
-          onClick={() => setTab('monster')}
+          aria-selected={tab === 'cat'}
+          className={`${catStyles.tab} ${tab === 'cat' ? catStyles.tabOn : ''}`}
+          onClick={() => setTab('cat')}
         >
-          👹 وحش سفرة
+          🐱 قطة سفرة
         </button>
         <button
           role="tab"
           aria-selected={tab === 'guess'}
-          className={`${monsterStyles.tab} ${tab === 'guess' ? monsterStyles.tabOn : ''}`}
+          className={`${catStyles.tab} ${tab === 'guess' ? catStyles.tabOn : ''}`}
           onClick={() => setTab('guess')}
         >
           🌍 خمّن الدولة
         </button>
       </div>
-      {tab === 'monster' ? <MonsterGame /> : <GuessGame />}
+      {tab === 'cat' ? <CatGame /> : <GuessGame />}
     </Shell>
   );
 }
