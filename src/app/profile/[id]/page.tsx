@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, ErrorBox, Shell } from '@/components/ui';
 import { GiftButton } from '@/components/GiftModal';
+import { MONEY_FEATURES } from '@/lib/features';
+import { ReportButton, BlockButton } from '@/components/ReportBlock';
 import { StoriesRail } from '@/components/StoriesRail';
 import { coverFor } from '@/lib/images';
 import styles from './profile.module.css';
@@ -203,14 +205,13 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
                 تعديل حسابي
               </Link>
             )}
-            {consultEnabled && !data.is_self && (
+            {MONEY_FEATURES && consultEnabled && !data.is_self && (
               <Link href={`/consultations/new?traveler=${u.id}`} className="btn btn-gold">
                 استشارة ${(u.consult_price_cents / 100).toFixed(0)}
               </Link>
             )}
-            {!data.is_self && (
-              <GiftButton recipient={{ id: u.id, name: u.name }} label="🎁 أرسل هدية دعم" className="btn btn-gold" />
-            )}
+            {!data.is_self && (<><ReportButton targetType="user" targetId={u.id} /><BlockButton userId={u.id} userName={u.name} /></>)}
+            {!data.is_self && MONEY_FEATURES && (<GiftButton recipient={{ id: u.id, name: u.name }} label="🎁 أرسل هدية دعم" className="btn btn-gold" />)}
           </div>
         </div>
 

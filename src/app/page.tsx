@@ -18,6 +18,7 @@ import {
 } from '@/components/StoriesRail';
 import type { FeedExp, AtlasCountry, HeroCountry, HeroPlace, TopCountry } from '@/components/StoriesRail';
 import type { GiftRecipient } from '@/components/GiftModal';
+import { MONEY_FEATURES } from '@/lib/features';
 import type { LitCountry } from '@/components/Globe';
 
 // Fresh data on every request, like the old no-store self-fetch — but read
@@ -194,14 +195,13 @@ export default async function HomePage() {
 
       <div className="notice">
         <b><T k="home.noticeTitle" /></b> <T k="home.noticeBody" />
-        <T k="home.noticeDemo" />
       </div>
 
       <StoriesRail />
 
       <TrendingSection topCountry={topCountry} />
 
-      <HomeGiftSection recipients={giftRecipients} />
+      {MONEY_FEATURES && <HomeGiftSection recipients={giftRecipients} />}
 
       <h2><T k="home.featuredTitle" /></h2>
       <div className="grid">
@@ -253,7 +253,7 @@ export default async function HomePage() {
           })}
       </div>
 
-      <div className="grid">
+      {MONEY_FEATURES && (<div className="grid">
         <Card>
           <h3><T k="home.guideTitle" /></h3>
           <p className="muted"><T k="home.guideText" /></p>
@@ -269,7 +269,7 @@ export default async function HomePage() {
           <p className="muted"><T k="home.marketText" /></p>
           <Link href="/market" className="btn"><T k="home.marketBtn" /></Link>
         </Card>
-      </div>
+      </div>)}
     </Shell>
   );
 }

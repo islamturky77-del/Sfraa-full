@@ -267,9 +267,6 @@ export default function AdminPage() {
           supabase/seed.sql — هذه الأزرار للتشغيل السريع من اللوحة.
         </p>
         <div className={styles.seedButtons}>
-          <button className="btn" disabled={busy} onClick={() => runSeed('seeddemo')}>
-            تهيئة المستخدمين التجريبيين
-          </button>
           <button className="btn" disabled={busy} onClick={() => runSeed('seedguides')}>
             تهيئة المرشدين
           </button>

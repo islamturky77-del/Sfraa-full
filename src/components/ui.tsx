@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { MONEY_FEATURES } from '@/lib/features';
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const t = useT();
@@ -25,18 +26,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Link>
           <nav className="nav">
             <Link href="/">{t('nav.home')}</Link>
-            <Link href="/guides">{t('nav.guides')}</Link>
             <Link href="/tours">{t('nav.tours')}</Link>
-            <Link href="/trips">{t('nav.trips')}</Link>
-            <Link href="/market">{t('nav.market')}</Link>
-            <Link href="/bring">{t('nav.bring')}</Link>
             <Link href="/challenges">{t('nav.challenges')}</Link>
             <Link href="/game">{t('nav.game')}</Link>
             <Link href="/phrases">{t('nav.phrases')}</Link>
             <Link href="/passport">{t('nav.passport')}</Link>
             <Link href="/planner">{t('nav.planner')}</Link>
-            <Link href="/earnings">{t('nav.earnings')}</Link>
-            <Link href="/gold">{t('nav.gold')}</Link>
+            {MONEY_FEATURES && (
+              <>
+                <Link href="/guides">{t('nav.guides')}</Link>
+                <Link href="/trips">{t('nav.trips')}</Link>
+                <Link href="/market">{t('nav.market')}</Link>
+                <Link href="/bring">{t('nav.bring')}</Link>
+                <Link href="/earnings">{t('nav.earnings')}</Link>
+                <Link href="/gold">{t('nav.gold')}</Link>
+              </>
+            )}
           </nav>
           <span style={{ flex: 1 }} />
           <LanguageToggle fixed={false} />
@@ -59,6 +64,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="container">{children}</main>
       <footer style={{ textAlign: 'center', color: '#6b7280', padding: '1.5rem', fontSize: '0.9rem' }}>
         {t('footer.tagline')}
+        <div style={{ marginTop: '0.5rem', display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <Link href="/privacy">سياسة الخصوصية</Link>
+          <Link href="/terms">شروط الاستخدام</Link>
+          <Link href="/support">الدعم والتواصل</Link>
+          <Link href="/delete-account">حذف الحساب</Link>
+        </div>
       </footer>
     </>
   );

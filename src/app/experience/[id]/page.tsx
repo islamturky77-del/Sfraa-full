@@ -5,6 +5,9 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { GiftButton } from '@/components/GiftModal';
+import { MONEY_FEATURES } from '@/lib/features';
+import { ReportButton, BlockButton } from '@/components/ReportBlock';
+import { shareContent } from '@/lib/native';
 import { coverFor } from '@/lib/images';
 import { experiencePlans, type ExperiencePlan } from '@/lib/experiencePlans';
 import s from './experience.module.css';
@@ -182,7 +185,7 @@ export default function ExperiencePage() {
           )}
         </div>
       )}
-      <p className="muted">{data.viewEarningsNote}</p>
+      {MONEY_FEATURES && <p className="muted">{data.viewEarningsNote}</p>}
       <div className={s.actions}>
         <button className="btn" onClick={toggleLike}>{data.viewer.liked ? '❤️ أعجبتك' : '🤍 أعجبني'}</button>
         <button className="btn btn-ghost" onClick={toggleSave}>{data.viewer.saved ? '🔖 محفوظة' : '🔖 احفظها'}</button>
@@ -190,12 +193,14 @@ export default function ExperiencePage() {
           {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} نجوم</option>)}
         </select>
         <button className="btn btn-gold" onClick={submitRating}>قيّم التجربة</button>
-        {e.users && (
-          <GiftButton recipient={{ id: e.users.id, name: e.users.name }} label="🎁 أرسل هدية دعم" className="btn btn-gold" />
-        )}
+        <button className="btn btn-ghost" onClick={() => shareContent(e.title, 'تجربة سفر على سفرة', window.location.href).catch(() => undefined)}>📤 شارك</button>
+        <ReportButton targetType="experience" targetId={id} />
+        {e.users && <BlockButton userId={e.users.id} userName={e.users.name} />}
+        <button className="btn btn-ghost" onClick={async () => { if (!window.confirm('حذف تجربتك نهائيًا؟')) return; const r = await fetch(`/api/experiences/${id}`, { method: 'DELETE' }); const d = await r.json().catch(() => ({})); if (d.ok) window.location.href = '/'; else setErr(d.error || 'تعذّر الحذف (تقدر تحذف تجاربك بس)'); }}>🗑 حذف تجربتي</button>
+        {e.users && MONEY_FEATURES && (<GiftButton recipient={{ id: e.users.id, name: e.users.name }} label="🎁 أرسل هدية دعم" className="btn btn-gold" />)}
       </div>
       <ErrorBox msg={err} />
-      {ad && (
+      {MONEY_FEATURES && ad && (
         <div className={s.adCard}>
           <span className="badge">إعلان ممول</span>
           <h3>{ad.title ?? 'إعلان'}</h3>
@@ -260,7 +265,7 @@ export default function ExperiencePage() {
       </div>
       {data.comments.filter((c) => !c.parent_id).map((c) => (
         <div key={c.id} className={s.commentCard}>
-          <b>{c.author?.name ?? 'مسافر'}</b> <span className="muted">{new Date(c.created_at).toLocaleDateString('ar-EG')}</span>
+          <b>{c.author?.name ?? 'مسافر'}</b> <ReportButton targetType="comment" targetId={c.id} /> <span className="muted">{new Date(c.created_at).toLocaleDateString('ar-EG')}</span>
           <p>{c.body}</p>
           <button className="btn btn-ghost" onClick={() => setReplyTo(c.id)}>↩ رد</button>
           {data.comments.filter((r) => r.parent_id === c.id).map((r) => (

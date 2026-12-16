@@ -155,3 +155,18 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     return Response.json({ ok: false, error: err instanceof Error ? err.message : 'getexperience failed' }, { status: 500 });
   }
 }
+
+// Delete own experience (UGC self-moderation). Admins may delete any.
+export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+  const { getSessionUser } = await import('@/lib/auth');
+  const { getServerClient } = await import('@/lib/supabase');
+  const user = await getSessionUser();
+  if (!user) return Response.json({ ok: false, error: 'يجب تسجيل الدخول أولاً' }, { status: 401 });
+  const db = getServerClient();
+  const { data: exp } = await db.from('experiences').select('author_id').eq('id', params.id).maybeSingle();
+  if (!exp) return Response.json({ ok: false, error: 'التجربة غير موجودة' }, { status: 404 });
+  if (exp.author_id !== user.id && !user.is_admin) return Response.json({ ok: false, error: 'تقدر تحذف تجاربك بس' }, { status: 403 });
+  const { error } = await db.from('experiences').delete().eq('id', params.id);
+  if (error) return Response.json({ ok: false, error: 'تعذّر الحذف' }, { status: 500 });
+  return Response.json({ ok: true });
+}

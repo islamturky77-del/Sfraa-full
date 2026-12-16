@@ -31,11 +31,13 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'traveler' | 'explorer'>('traveler');
   const [referralCode, setReferralCode] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === 'register' && !acceptTerms) { setError('لازم توافق على شروط الاستخدام وقواعد المجتمع الأول'); return; }
     setError('');
     setBusy(true);
     try {
@@ -56,23 +58,6 @@ export default function AuthPage() {
     }
   }
 
-  async function demo(email: string) {
-    setError('');
-    setBusy(true);
-    try {
-      const res = await postAuth('login', { email, password: 'demo1234' });
-      if (!res.ok) {
-        setError(res.error || 'تعذّر الدخول بالحساب التجريبي');
-        return;
-      }
-      router.push('/');
-      router.refresh();
-    } catch {
-      setError('تعذّر الاتصال بالخادم');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <Shell>
@@ -151,7 +136,7 @@ export default function AuthPage() {
                     <legend>أنا…</legend>
                     <label className={s.roleOption}>
                       <input type="radio" name="role" checked={role === 'traveler'} onChange={() => setRole('traveler')} />
-                      مسافر — أشارك تجاربي وأكسب منها
+                      مسافر — أشارك تجاربي مع المسافرين
                     </label>
                     <label className={s.roleOption}>
                       <input type="radio" name="role" checked={role === 'explorer'} onChange={() => setRole('explorer')} />
@@ -173,24 +158,16 @@ export default function AuthPage() {
                   </label>
                 </>
               )}
+              {mode === 'register' && (
+                <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', fontSize: '0.9rem' }}>
+                  <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
+                  <span>أوافق على <a href="/terms" target="_blank" rel="noreferrer">شروط الاستخدام وقواعد المجتمع</a> و<a href="/privacy" target="_blank" rel="noreferrer">سياسة الخصوصية</a>، وأتعهد بعدم نشر محتوى مسيء.</span>
+                </label>
+              )}
               <button type="submit" className={`btn btn-gold ${s.submit}`} disabled={busy}>
-                {busy ? 'جارٍ التنفيذ…' : mode === 'login' ? 'دخول' : 'إنشاء الحساب'}
+              {busy ? 'جارٍ التنفيذ…' : mode === 'login' ? 'دخول' : 'إنشاء الحساب'}
               </button>
             </form>
-
-            <hr className={s.divider} />
-            <div className={s.demoBox}>
-              <h3>✨ جرّب بحساب تجريبي</h3>
-              <p>كلمة المرور للحسابين التجريبيين: <code>demo1234</code><br />البريد التجريبي: <code>layla@sfraa.demo</code></p>
-              <div className={s.demoBtns}>
-                <button type="button" className="btn btn-ghost" onClick={() => demo('layla@sfraa.demo')} disabled={busy}>
-                  دخول كـ ليلى (مسافرة)
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={() => demo('omar@sfraa.demo')} disabled={busy}>
-                  دخول كـ عمر (مرشد)
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </div>

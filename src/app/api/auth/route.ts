@@ -192,6 +192,9 @@ async function login(body: Record<string, unknown>): Promise<Response> {
   const email = str(body.email).toLowerCase();
   const password = typeof body.password === 'string' ? body.password : '';
   if (!email || !password) return fail('البريد وكلمة المرور مطلوبان');
+  // Seeded demo accounts are content authors only; login is disabled for
+  // them in production (their old shared password was public in the repo).
+  if (email.endsWith('@sfraa.demo')) return fail('البريد أو كلمة المرور غير صحيحة', 401);
   const db = getServerClient();
   const { data: user } = await db.from('users').select('*').eq('email', email).maybeSingle();
   if (!user || !verifyPassword(password, (user as UserRow).password_hash)) {

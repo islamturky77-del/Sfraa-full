@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import { MONEY_FEATURES } from '@/lib/features';
+import { cacheSavedExperiences, readCachedSavedExperiences } from '@/lib/native';
 import { coverFor } from '@/lib/images';
 import styles from './account.module.css';
 
@@ -67,6 +69,8 @@ export default function AccountPage() {
   const [savedError, setSavedError] = useState('');
   const [referral, setReferral] = useState<ReferralInfo | null>(null);
   const [referralError, setReferralError] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   async function loadMe() {
     const r = await fetch('/api/auth/me');
@@ -89,13 +93,13 @@ export default function AccountPage() {
     // Saved experiences — owned by the experiences batch; call, don't reimplement.
     fetch('/api/experiences/saved')
       .then((r) => r.json())
-      .then((d) => {
-        if (d.ok) setSaved((d.experiences ?? d.saved ?? []) as SavedExperience[]);
-        else setSavedError(d.error || 'التجارب المحفوظة غير متاحة بعد');
+      .then(async (d) => {
+        if (d.ok) { const items = (d.experiences ?? d.saved ?? []) as SavedExperience[]; setSaved(items); void cacheSavedExperiences(items); }
+        else { const cached = await readCachedSavedExperiences<SavedExperience[]>(); if (cached) setSaved(cached); else setSavedError(d.error || 'التجارب المحفوظة غير متاحة بعد'); }
       })
       .catch(() => setSavedError('التجارب المحفوظة غير متاحة بعد'));
     // Referral info — owned by the earnings batch.
-    fetch('/api/earnings/referral')
+    (MONEY_FEATURES ? fetch('/api/earnings/referral') : Promise.reject(new Error('off')))
       .then((r) => r.json())
       .then((d) => {
         if (d.ok) setReferral(d as ReferralInfo);
@@ -359,14 +363,15 @@ export default function AccountPage() {
         <h2 className={styles.sectionTitle}>🔄 الدور</h2>
         <p className={styles.sectionDesc}>
           دورك الحالي: <strong>{me.role === 'traveler' ? 'مسافر' : 'مستكشف'}</strong> — التبديل لا يفقد أي بيانات
-          (تجاربك، محفوظاتك، متابعاتك وأرباحك تبقى كما هي).
+          (تجاربك ومحفوظاتك ومتابعاتك تبقى كما هي).
         </p>
         <button type="button" className="btn btn-gold" onClick={() => void switchRole()} disabled={busy}>
           التبديل إلى {me.role === 'traveler' ? 'مستكشف' : 'مسافر'}
         </button>
       </Card>
 
-      <Card>
+      {MONEY_FEATURES && (
+<Card>
         <h2 className={styles.sectionTitle}>💬 سعر الاستشارة</h2>
         <p className={styles.sectionDesc}>سعر جلسة الاستشارة معك بالدولار. اتركه فارغاً أو 0 لتعطيل الاستشارات.</p>
         <form onSubmit={saveConsultPrice} className={styles.inlineForm}>
@@ -386,8 +391,10 @@ export default function AccountPage() {
           </button>
         </form>
       </Card>
+)}
 
-      <Card>
+      {MONEY_FEATURES && (
+<Card>
         <h2 className={styles.sectionTitle}>🎁 كود الإحالة الخاص بي</h2>
         {referral ? (
           <div>
@@ -421,6 +428,7 @@ export default function AccountPage() {
           </div>
         )}
       </Card>
+)}
 
       <Card>
         <h2 className={styles.sectionTitle}>🔖 تجاربي المحفوظة</h2>
@@ -448,6 +456,16 @@ export default function AccountPage() {
             })}
           </div>
         )}
+      </Card>
+
+      <Card>
+        <h2 className={styles.sectionTitle}>🗑 حذف الحساب نهائيًا</h2>
+        <p className={styles.sectionDesc}>الحذف نهائي ولا يمكن التراجع عنه: هيتمسح ملفك وتجاربك وتعليقاتك وقصصك وصورك ومتابعاتك وخطط رحلاتك. اكتب كلمة المرور وأكّد عشان تكمل.</p>
+        <form onSubmit={async (e) => { e.preventDefault(); if (!deleteConfirm) { setError('لازم تأكد إنك فاهم إن الحذف نهائي'); return; } const r = await fetch('/api/account/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: deletePassword, confirm: true }) }); const d = await r.json().catch(() => ({})); if (d.ok) window.location.href = '/'; else setError(d.error || 'تعذّر حذف الحساب'); }} style={{ display: 'grid', gap: '0.75rem', maxWidth: 420 }}>
+          <label>كلمة المرور<input type="password" required value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} /></label>
+          <label style={{ display: 'flex', gap: '0.5rem' }}><input type="checkbox" checked={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.checked)} /> فاهم إن الحذف نهائي وكل بياناتي هتتمسح</label>
+          <button type="submit" className="btn" style={{ background: '#b91c1c', color: '#fff' }}>حذف حسابي وبياناتي نهائيًا</button>
+        </form>
       </Card>
 
       <Card>

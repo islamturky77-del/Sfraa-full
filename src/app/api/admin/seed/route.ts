@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { getServerClient } from '@/lib/supabase';
-import { getSessionUser, hashPassword } from '@/lib/auth';
+import { getSessionUser } from '@/lib/auth';
 import type { UserRow } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -8,9 +8,6 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Admin seed endpoints — REAL minimal seeders (not fakes), each idempotent:
- * - seeddemo: inserts demo users ONLY when the users table is empty.
- *   First user created is admin (Islam), then layla@ / omar@ (demo1234)
- *   plus the named authors from the contract.
  * - seedguides: fills in MISSING guide profiles for demo travelers who
  *   have experiences in Marrakech / Kyoto / Santorini / Cairo / Istanbul /
  *   Dubai (per city; cities with no matching traveler are reported skipped).
@@ -37,37 +34,6 @@ type Db = ReturnType<typeof getServerClient>;
 async function tableCount(db: Db, table: string): Promise<number> {
   const { count } = await db.from(table).select('*', { count: 'exact', head: true });
   return count ?? 0;
-}
-
-async function seedDemo(db: Db) {
-  if ((await tableCount(db, 'users')) > 0) {
-    return { ok: false, error: 'جدول users ليس فارغاً — seeddemo يعمل فقط على قاعدة بيانات فارغة' };
-  }
-  const passwordHash = hashPassword('demo1234');
-  const people: {
-    email: string; name: string; username: string; role: 'traveler' | 'explorer';
-    is_admin: boolean; is_verified: boolean; nationality: string | null; city: string | null;
-  }[] = [
-    { email: 'islam@sfraa.demo', name: 'Islam', username: 'islam', role: 'traveler', is_admin: true, is_verified: true, nationality: 'EG', city: 'القاهرة' },
-    { email: 'layla@sfraa.demo', name: 'ليلى حسن', username: 'layla', role: 'traveler', is_admin: false, is_verified: true, nationality: 'EG', city: 'القاهرة' },
-    { email: 'omar@sfraa.demo', name: 'عمر خليل', username: 'omar', role: 'traveler', is_admin: false, is_verified: true, nationality: 'EG', city: 'القاهرة' },
-    { email: 'youssef@sfraa.demo', name: 'يوسف أمين', username: 'youssef', role: 'traveler', is_admin: false, is_verified: true, nationality: 'MA', city: 'مراكش' },
-    { email: 'kenji@sfraa.demo', name: 'Kenji Watanabe', username: 'kenji', role: 'traveler', is_admin: false, is_verified: true, nationality: 'JP', city: 'كيوتو' },
-    { email: 'elena@sfraa.demo', name: 'Elena Papadopoulos', username: 'elena', role: 'traveler', is_admin: false, is_verified: true, nationality: 'GR', city: 'سانتوريني' },
-  ];
-  const { data, error } = await db
-    .from('users')
-    .insert(
-      people.map((p) => ({
-        ...p,
-        password_hash: passwordHash,
-        referral_code: referralCode(),
-        points: 0,
-      })),
-    )
-    .select('email, name, is_admin');
-  if (error) return { ok: false, error: error.message };
-  return { ok: true, created: (data ?? []).length, users: data ?? [], note: 'كلمة المرور التجريبية لكل الحسابات: demo1234 — أول مستخدم (Islam) هو المشرف.' };
 }
 
 const GUIDE_CITIES: {
@@ -146,7 +112,7 @@ async function seedMarketplace(db: Db) {
     return { ok: false, error: 'جدول souvenirs ليس فارغاً — seedmarketplace يعمل فقط عندما يكون فارغاً' };
   }
   const { data: seller } = await db.from('users').select('id').order('created_at').limit(1).maybeSingle();
-  if (!seller) return { ok: false, error: 'لا يوجد مستخدمون بعد — شغّل seeddemo أولاً' };
+  if (!seller) return { ok: false, error: 'لا يوجد مستخدمون بعد' };
   const sellerId = (seller as { id: string }).id;
   const souvenirs = [
     { seller_id: sellerId, country_code: 'EG', title: 'بطاقة بريدية من القاهرة', story: 'اشتريتها من خان الخليلي وقت الغروب.', place_bought: 'خان الخليلي، القاهرة', price_cents: 100, category: 'بطاقات', status: 'available' },
@@ -210,8 +176,6 @@ export async function POST(req: Request) {
     const action = typeof body.action === 'string' ? body.action : '';
     const db = getServerClient();
     switch (action) {
-      case 'seeddemo':
-        return Response.json(await seedDemo(db));
       case 'seedguides':
         return Response.json(await seedGuides(db));
       case 'seedmarketplace':
@@ -220,7 +184,7 @@ export async function POST(req: Request) {
         return Response.json(await seedPhrases(db));
       default:
         return Response.json(
-          { ok: false, error: 'action غير معروف — المتاح: seeddemo, seedguides, seedmarketplace, seedphrases' },
+          { ok: false, error: 'action غير معروف — المتاح: seedguides, seedmarketplace, seedphrases' },
           { status: 400 },
         );
     }
