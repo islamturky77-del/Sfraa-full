@@ -18,3 +18,20 @@
 .cityItem { background: #fff; border: 1px solid var(--border); border-radius: .8rem; padding: .6rem .9rem; }
 .travelerCard { background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: .9rem 1rem; display: flex; gap: .7rem; align-items: center; box-shadow: 0 2px 10px rgba(109,40,217,.06); }
 .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #6d28d9, #a855f7); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; flex-shrink: 0; border: 2px solid #d4af37; }
+
+/* Filters + browse empty state (phases 1–2) */
+.heroLinks { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin: 1rem 0 0; }
+.heroLinks a { color: #fff; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: .3rem .9rem; font-weight: 700; font-size: .9rem; }
+.heroLinks a:hover { background: rgba(255,255,255,.16); text-decoration: none; }
+.filterBar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: flex-end; background: linear-gradient(135deg, var(--purple-light, #f3e8ff), var(--gold-light, #fef3c7)); border: 1px solid #d4af37; border-radius: 1rem; padding: .8rem; margin: 0 0 1rem; }
+.filterBar label { display: flex; flex-direction: column; gap: .25rem; font-size: .82rem; font-weight: 800; color: var(--purple-dark, #4c1d95); flex: 1 1 140px; min-width: 0; }
+.filterBar select { width: 100%; border: 1px solid var(--purple, #6d28d9); border-radius: .6rem; background: #fff; font: inherit; font-weight: 600; padding: .5rem .6rem; }
+.filterBar select:focus { outline: 2px solid #d4af37; }
+.clearBtn { flex-shrink: 0; }
+.empty { background: #fff; border: 1px dashed #d4af37; border-radius: 1rem; padding: 1.4rem 1.2rem; text-align: center; margin: .6rem 0 1rem; }
+.empty p { margin: .3rem 0 .7rem; }
+.cardLinks { display: flex; gap: .8rem; flex-wrap: wrap; font-size: .88rem; font-weight: 700; }
+.prices { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; font-size: .9rem; }
+.prices b { color: #b45309; }
+.travelerMeta { display: block; }
+a.travelerCard:hover { text-decoration: none; box-shadow: 0 6px 20px rgba(109,40,217,.16); }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor } from '@/lib/images';
 import styles from './passport.module.css';
@@ -48,6 +49,12 @@ export default function PassportPage() {
   const [leaders, setLeaders] = useState<LeaderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Guest (no session, no ?user_id=): the passport API answers 401 — that
+  // used to leave an error box on an otherwise empty screen. Guests now get
+  // the public leaderboard + real countries to stamp + how it works.
+  const [guest, setGuest] = useState(false);
+  const [topCountries, setTopCountries] = useState<{ code: string; name_ar: string; name_en: string; experience_count: number }[]>([]);
+  const [stats, setStats] = useState<{ countriesWithExperiences: number; experiences: number; travelers: number } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,13 +70,26 @@ export default function PassportPage() {
       const passUrl = userId
         ? `/api/passport?action=getpassport&user_id=${encodeURIComponent(userId)}`
         : '/api/passport?action=getpassport';
-      const [p, l] = await Promise.all([
+      const [p, l, cat] = await Promise.all([
         fetch(passUrl).then((r) => r.json()),
         fetch('/api/passport?action=getpassportleaderboard').then((r) => r.json()),
+        fetch('/api/catalog').then((r) => r.json()).catch(() => null),
       ]);
-      if (!p.ok) throw new Error(p.error || 'تعذّر تحميل الجواز');
-      setData(p);
       if (l.ok) setLeaders(l.leaderboard);
+      if (cat?.ok) {
+        setStats(cat.stats ?? null);
+        setTopCountries(
+          [...(cat.countries ?? [])]
+            .filter((c: { experience_count: number }) => c.experience_count > 0)
+            .sort((a: { experience_count: number }, b: { experience_count: number }) => b.experience_count - a.experience_count)
+            .slice(0, 12),
+        );
+      }
+      if (!p.ok) {
+        if (!userId) { setGuest(true); return; }
+        throw new Error(p.error || 'تعذّر تحميل الجواز');
+      }
+      setData(p);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'خطأ غير متوقع');
     } finally {
@@ -97,6 +117,35 @@ export default function PassportPage() {
             ? 2
             : 1
     : 1;
+
+  const leaderboardCard = (
+    <Card>
+      <h2>🏆 ترتيب الجوازات</h2>
+      {leaders.length === 0 ? (
+        <p className="muted">لا توجد جوازات بعد — كن أول من يختم جوازه بنشر تجربة.</p>
+      ) : (
+        leaders.map((row) => (
+          <div key={row.user?.id ?? row.rank} className={styles.lbRow}>
+            <span
+              className={`${styles.lbRank} ${row.rank === 1 ? styles.lbRank1 : row.rank === 2 ? styles.lbRank2 : row.rank === 3 ? styles.lbRank3 : ''}`}
+            >
+              {row.rank}
+            </span>
+            <span className={styles.lbName}>
+              {row.user ? (
+                <Link href={`/passport?user_id=${encodeURIComponent(row.user.id)}`}>{row.user.name}</Link>
+              ) : (
+                'عضو'
+              )}
+            </span>
+            <span className={styles.lbStats}>
+              <b>{row.stamps}</b> دولة · <b>{row.continents}</b> قارة
+            </span>
+          </div>
+        ))
+      )}
+    </Card>
+  );
 
   return (
     <Shell>
@@ -187,7 +236,13 @@ export default function PassportPage() {
           <Card>
             <h2>الأختام ({data.stamp_count})</h2>
             {data.stamps.length === 0 ? (
-              <p className={styles.empty}>لا توجد أختام بعد — انشر تجربة عن دولة لتختم جوازك.</p>
+              <>
+                <p className={styles.empty}>لا توجد أختام بعد — انشر تجربة عن دولة لتختم جوازك.</p>
+                <p className={styles.guestActions}>
+                  <Link href="/publish" className="btn btn-gold">＋ انشر أول تجربة</Link>
+                  <Link href="/map" className="btn btn-ghost">🗺️ اختر دولة من الخريطة</Link>
+                </p>
+              </>
             ) : (
               <div className={styles.stampsGrid}>
                 {data.stamps.map((s) => {
@@ -202,7 +257,7 @@ export default function PassportPage() {
                         <span className={styles.stampCode} dir="ltr">{s.country_code}</span>
                       </div>
                       <div className={styles.stampBody}>
-                        <strong>{s.name_ar}</strong>
+                        <strong><Link href={`/country/${s.country_code}`}>{s.name_ar}</Link></strong>
                         <p className={styles.stampMeta}>
                           {s.name_en} · {s.continent}
                         </p>
@@ -260,26 +315,50 @@ export default function PassportPage() {
             )}
           </Card>
 
+          {leaderboardCard}
+        </>
+      ) : guest ? (
+        <>
           <Card>
-            <h2>🏆 ترتيب الجوازات</h2>
-            {leaders.length === 0 ? (
-              <p className="muted">لا توجد جوازات بعد.</p>
-            ) : (
-              leaders.map((row) => (
-                <div key={row.user?.id ?? row.rank} className={styles.lbRow}>
-                  <span
-                    className={`${styles.lbRank} ${row.rank === 1 ? styles.lbRank1 : row.rank === 2 ? styles.lbRank2 : row.rank === 3 ? styles.lbRank3 : ''}`}
-                  >
-                    {row.rank}
-                  </span>
-                  <span className={styles.lbName}>{row.user?.name ?? 'عضو'}</span>
-                  <span className={styles.lbStats}>
-                    <b>{row.stamps}</b> دولة · <b>{row.continents}</b> قارة
-                  </span>
-                </div>
-              ))
-            )}
+            <h2>🛂 جوازك يبدأ بأول تجربة</h2>
+            <p className="muted">
+              كل دولة تنشر عنها تجربة حقيقية تاخد ختم في جوازك الرقمي، وتجمع شارات وقارات وترتيب بين المسافرين.
+              {stats ? ` حتى الآن: ${stats.experiences} تجربة عن ${stats.countriesWithExperiences} دولة من ${stats.travelers} مسافر.` : ''}
+            </p>
+            <div className={styles.badges}>
+              {['أول ختم', '٥ دول', '١٠ دول', '٢٠ دولة', '٣ قارات', 'كل القارات'].map((b) => (
+                <span key={b} className={styles.badgeLocked}>🏅 {b}</span>
+              ))}
+            </div>
+            <p className={styles.guestActions}>
+              <Link href="/auth" className="btn btn-gold">سجّل الدخول وابدأ جوازك</Link>
+              <Link href="/search" className="btn btn-ghost">تصفح التجارب</Link>
+              <Link href="/map" className="btn btn-ghost">🗺️ خريطة التجارب</Link>
+            </p>
           </Card>
+          {topCountries.length > 0 && (
+            <Card>
+              <h2>🌍 دول عليها تجارب حقيقية — اختر أول ختم</h2>
+              <div className={styles.stampsGrid}>
+                {topCountries.map((c) => {
+                  const photo = coverFor(c.code, null);
+                  return (
+                    <div key={c.code} className={styles.stamp}>
+                      <div className={styles.stampPhoto} style={photo ? { backgroundImage: `url(${photo})` } : undefined}>
+                        <span className={styles.stampCode} dir="ltr">{c.code}</span>
+                      </div>
+                      <div className={styles.stampBody}>
+                        <strong><Link href={`/country/${c.code}`}>{c.name_ar}</Link></strong>
+                        <p className={styles.stampMeta}>{c.name_en} · {c.experience_count} تجربة</p>
+                        <Link href={`/planner?country=${c.code}`}>🧭 خطّط رحلة لها</Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+          {leaderboardCard}
         </>
       ) : null}
     </Shell>

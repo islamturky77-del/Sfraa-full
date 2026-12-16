@@ -383,3 +383,6 @@
     margin-inline-start: 0;
   }
 }
+
+/* Guest passport view (phase 1) */
+.guestActions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }

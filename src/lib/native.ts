@@ -30,6 +30,50 @@ export async function scheduleTripReminder(title: string, body: string, at: Date
   return true;
 }
 
+// Fixed id so re-scheduling replaces the previous weekly-challenge reminder
+// instead of stacking a new one on every visit to the notifications center.
+const WEEKLY_CHALLENGE_REMINDER_ID = 880001;
+
+/** Next Monday 10:00 local time (today if it is Monday before 10:00). */
+export function nextWeeklyChallengeReminderAt(now = new Date()): Date {
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0, 0);
+  const daysUntilMonday = (8 - at.getDay()) % 7; // Mon=1 … Sun=0
+  at.setDate(at.getDate() + daysUntilMonday);
+  if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 7);
+  return at;
+}
+
+/**
+ * Schedule (or refresh) a repeating local reminder for the weekly challenge,
+ * Mondays 10:00 device-local time. Native only; returns false on web or when
+ * notification permission is not granted. Never throws.
+ */
+export async function scheduleWeeklyChallengeReminder(challengeTitle?: string): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const perm = await LocalNotifications.requestPermissions();
+    if (perm.display !== 'granted') return false;
+    await LocalNotifications.cancel({ notifications: [{ id: WEEKLY_CHALLENGE_REMINDER_ID }] }).catch(() => {});
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: WEEKLY_CHALLENGE_REMINDER_ID,
+          title: '🏆 تحدي سفرة الأسبوعي',
+          body: challengeTitle
+            ? `تحدي هذا الأسبوع: ${challengeTitle} — شارك بتجربتك واجمع الأصوات!`
+            : 'تحدي أسبوعي جديد بدأ على سفرة — شارك بتجربتك واجمع الأصوات!',
+          schedule: { at: nextWeeklyChallengeReminderAt(), every: 'week', allowWhileIdle: true },
+          extra: { kind: 'weekly_challenge', url: '/challenges' },
+        },
+      ],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Offline cache for saved experiences (Preferences on native, localStorage web)
 export async function cacheSavedExperiences(items: unknown): Promise<void> {
   const value = JSON.stringify(items);

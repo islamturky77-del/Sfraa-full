@@ -32,6 +32,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/phrases">{t('nav.phrases')}</Link>
             <Link href="/passport">{t('nav.passport')}</Link>
             <Link href="/planner">{t('nav.planner')}</Link>
+            <Link href="/map">🗺️ الخريطة</Link>
+            <Link href="/search">🔍 بحث</Link>
             {MONEY_FEATURES && (
               <>
                 <Link href="/guides">{t('nav.guides')}</Link>
@@ -82,4 +84,57 @@ export function Card({ children }: { children: React.ReactNode }) {
 export function ErrorBox({ msg }: { msg: string }) {
   if (!msg) return null;
   return <div className="error">{msg}</div>;
+}
+
+/**
+ * Respectful Arabic empty state in the app identity (purple/gold card):
+ * use wherever a list/section has nothing to show yet instead of a bare
+ * "لا يوجد" line. Optional call-to-action link and/or custom children.
+ */
+export function EmptyState({
+  icon = '🧭',
+  title,
+  description,
+  actionLabel,
+  actionHref,
+  children,
+}: {
+  icon?: string;
+  title: string;
+  description?: string;
+  actionLabel?: string;
+  actionHref?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div
+      className="card"
+      role="status"
+      style={{
+        textAlign: 'center',
+        padding: '2rem 1.25rem',
+        background: 'linear-gradient(180deg, #ffffff, var(--purple-light))',
+        borderStyle: 'dashed',
+        borderColor: 'var(--purple)',
+      }}
+    >
+      <div aria-hidden="true" style={{ fontSize: '2.4rem', lineHeight: 1.2 }}>
+        {icon}
+      </div>
+      <h3 style={{ margin: '0.5rem 0 0.25rem', color: 'var(--purple-dark)' }}>{title}</h3>
+      {description && (
+        <p className="muted" style={{ margin: '0 auto', maxWidth: '28rem' }}>
+          {description}
+        </p>
+      )}
+      {actionLabel && actionHref && (
+        <p style={{ marginTop: '1rem' }}>
+          <Link href={actionHref} className="btn btn-gold">
+            {actionLabel}
+          </Link>
+        </p>
+      )}
+      {children}
+    </div>
+  );
 }

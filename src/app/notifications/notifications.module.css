@@ -13,3 +13,7 @@
 .body p { margin: .25rem 0; }
 .time { margin: 0; font-size: .85rem; }
 .emptyCard { background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: 1.4rem 1.2rem; margin: 1rem 0; text-align: center; }
+.rowLink { text-decoration: none; color: inherit; cursor: pointer; }
+.rowLink:hover { border-color: #d4af37; }
+.markBtn { flex-shrink: 0; align-self: center; background: none; border: 1px solid var(--border); border-radius: 999px; padding: .3rem .7rem; font-size: .8rem; cursor: pointer; color: inherit; }
+.markBtn:hover { border-color: #d4af37; }
