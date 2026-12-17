@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-type Movie={id:number;title:string;poster:string|null;rating:number;genres:string[];runtime:number|null;release:string};
+type Movie={id:string;title:string;poster:string|null;rating:number;genres:string[];runtime:number|null;release:string;scope?:'country'|'local'|'global';sourceUrl?:string};
 type Data={configured:boolean;now:Movie[];upcoming:Movie[];booking:{name:string;url:string}[];message?:string;attribution?:string};
 function Row({title,movies}:{title:string;movies:Movie[]}){
   if(!movies.length) return null;
@@ -11,7 +11,8 @@ function Row({title,movies}:{title:string;movies:Movie[]}){
       <div style={{padding:'0.6rem'}}><strong>{m.title}</strong>
         <div className="muted">⭐ {m.rating||'—'}{m.runtime?` · ${m.runtime} دقيقة`:''}</div>
         <div className="muted">{m.genres.join('، ')}</div>
-        {m.release&&<div className="muted">{m.release}</div>}
+        {m.release&&<div className="muted">📅 {m.release}</div>}
+        {m.scope&&<div className="muted">{m.scope==='country'?'✅ إصدار في الدولة':m.scope==='local'?'🏠 إنتاج محلي':'🌍 إصدار عالمي — تأكد من الحجز'}</div>}
       </div></article>)}
   </div></>;
 }
@@ -21,7 +22,7 @@ export default function CinemaSection({code,countryName}:{code:string;countryNam
   return <section className="card">
     <h3>🎬 سينما {countryName} دلوقتي</h3>
     {!d?<p className="muted">جارٍ تحميل الأفلام…</p>:<>
-      {!d.configured&&<p>🎟️ قائمة الأفلام اللي بتعرض دلوقتي هتظهر هنا قريبًا. لحد ما تتفعل، احجز وشوف المواعيد من السينمات نفسها:</p>}
+      {!d.configured&&<p>🎟️ احجز وشوف المواعيد من السينمات نفسها:</p>}
       {d.message&&d.configured&&<p className="muted">{d.message}</p>}
       <Row title="🍿 يعرض الآن" movies={d.now}/>
       <Row title="🔜 قادم قريبًا" movies={d.upcoming}/>
