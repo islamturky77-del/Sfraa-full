@@ -34,6 +34,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/planner">{t('nav.planner')}</Link>
             <Link href="/map">🗺️ الخريطة</Link>
             <Link href="/search">🔍 بحث</Link>
+            <Link href="/around">🌍 لف العالم</Link>
+            <Link href="/group-trips">👥 رحلات جماعية</Link>
+            <Link href="/golden-ticket">🎫 التذكرة الذهبية</Link>
+            <Link href="/creators">⭐ صنّاع المحتوى</Link>
             {MONEY_FEATURES && (
               <>
                 <Link href="/guides">{t('nav.guides')}</Link>
