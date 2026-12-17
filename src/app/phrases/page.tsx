@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { playPhrase, speakPhraseText, stopPhrasePlayback, noSpeechMessage, noVoiceMessage, deviceVoiceNote } from '@/lib/speak';
 import styles from './phrases.module.css';
@@ -48,6 +48,7 @@ export default function PhrasesPage() {
   // recording — the user must never be misled about which voice they hear.
   const [voiceNote, setVoiceNote] = useState('');
   const [playingId, setPlayingId] = useState('');
+  const playSeq = useRef(0);
   const [slow, setSlow] = useState(false);
   const [sort, setSort] = useState<'votes' | 'new' | 'az'>('votes');
   const [favOnly, setFavOnly] = useState(false);
@@ -82,29 +83,42 @@ export default function PhrasesPage() {
     load(language, category);
   }, [load, language, category]);
 
+  useEffect(() => () => stopPhrasePlayback(), []);
+
   // Audio pronunciation (original app feature): play the natural-voice
   // recording first; device speech only as a labelled fallback when the
   // recording is missing or fails to load.
   async function speak(p: Phrase) {
-    if (playingId === p.id) { stopPhrasePlayback(); setPlayingId(''); return; }
+    if (playingId === p.id) { playSeq.current += 1; stopPhrasePlayback(); setPlayingId(''); return; }
+    const seq = ++playSeq.current;
     setError('');
     setPlayingId(p.id);
     try {
-      const res = await playPhrase({ phrase: p.phrase, language: p.language, audio_url: p.audio_url ?? null, rate: slow ? 0.72 : 1 });
+      const res = await playPhrase({ phrase: p.phrase, language: p.language, audio_url: p.audio_url ?? null, rate: slow ? 0.75 : 1 });
+      if (seq !== playSeq.current) return; // superseded by a newer tap
       if (res === 'audio') setVoiceNote('');
       else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
       else if (res === 'novoice') setError(noVoiceMessage(langLabel(p.language)));
-      else setError(noSpeechMessage('ar'));
+      else if (res === 'none' && playingId === p.id) setError(noSpeechMessage('ar'));
     } finally {
-      setPlayingId((cur) => (cur === p.id ? '' : cur));
+      if (seq === playSeq.current) setPlayingId('');
     }
   }
 
   async function speakMeaning(p: Phrase) {
     if (!p.meaning_ar) return;
+    const key = 'meaning:' + p.id;
+    if (playingId === key) { playSeq.current += 1; stopPhrasePlayback(); setPlayingId(''); return; }
+    const seq = ++playSeq.current;
     setError('');
-    const res = await speakPhraseText(p.meaning_ar, 'ar', slow ? 0.72 : 0.95);
-    if (res === 'novoice' || res === 'none') setError(noVoiceMessage('العربية'));
+    setPlayingId(key);
+    try {
+      const res = await speakPhraseText(p.meaning_ar, 'ar', slow ? 0.75 : 0.95);
+      if (seq !== playSeq.current) return;
+      if (res === 'novoice' || res === 'none') setError(noVoiceMessage('العربية'));
+    } finally {
+      if (seq === playSeq.current) setPlayingId('');
+    }
   }
 
   async function copyPhrase(p: Phrase) {
@@ -317,7 +331,7 @@ export default function PhrasesPage() {
                   {playingId === p.id ? '⏹ إيقاف' : '🔊 اسمع'}
                 </button>
                 {p.meaning_ar && (
-                  <button className={styles.iconBtn} onClick={() => speakMeaning(p)} aria-label="اسمع المعنى بالعربية" title="اسمع المعنى بالعربية">🗣️</button>
+                  <button className={styles.iconBtn} onClick={() => speakMeaning(p)} aria-label="اسمع المعنى بالعربية" title="اسمع المعنى بالعربية">{playingId === 'meaning:' + p.id ? '⏹' : '🗣️'}</button>
                 )}
                 <button className={styles.iconBtn} onClick={() => copyPhrase(p)} aria-label="انسخ العبارة" title="انسخ العبارة">{copiedId === p.id ? '✓' : '📋'}</button>
                 <button className={`${styles.iconBtn} ${favs.has(p.id) ? styles.favOn : ''}`} onClick={() => toggleFav(p.id)} aria-label="مفضلة" title="مفضلة">{favs.has(p.id) ? '⭐' : '☆'}</button>

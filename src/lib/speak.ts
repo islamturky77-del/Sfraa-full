@@ -5,12 +5,13 @@
 // phrase set). Device speechSynthesis is ONLY a fallback, used when the
 // recording is missing or fails to load — and the app must say so on
 // screen (see deviceVoiceNote), never presenting device speech as the
-// natural voice. This is the project rule from the natural-voice skill:
-// a user report that pronunciation sounds robotic is a hard failure.
+// natural voice.
 //
-// The old behaviour (speechSynthesis only, rate 0.92, per-language TTS
-// locale) is kept verbatim as the fallback path; the MP3s are already
-// natural, so no rate adjustment is applied to them.
+// Overlap rule (user-reported bug): exactly ONE sound may exist at any
+// moment. Every play/stop bumps a generation counter; any async step
+// that resumes with a stale generation aborts silently — in particular
+// a superseded MP3 must NEVER fall through to device speech, which is
+// what used to speak the previous phrase over the new one.
 
 import { audioUrlForPhrase } from './phraseAudio';
 
@@ -42,80 +43,116 @@ export function cleanPhraseText(phrase: string): string {
 
 export type PlayResult = 'audio' | 'device' | 'none' | 'novoice';
 
+let generation = 0;
 let currentAudio: HTMLAudioElement | null = null;
+let currentCleanup: (() => void) | null = null;
+let currentReject: ((e: Error) => void) | null = null;
 
-export function stopPhrasePlayback(): void { stopCurrent(); }
+export function stopPhrasePlayback(): void {
+  generation += 1;
+  stopCurrent();
+}
+
 function stopCurrent(): void {
+  // Settle the pending play promise as superseded so callers never hang
+  // and never fall through to device speech for the stopped phrase.
+  if (currentReject) { const r = currentReject; currentReject = null; r(new SupersededError()); }
+  if (currentCleanup) {
+    try { currentCleanup(); } catch { /* already cleaned */ }
+    currentCleanup = null;
+  }
   if (currentAudio) {
-    try {
-      currentAudio.pause();
-    } catch {
-      /* already stopped */
-    }
-    currentAudio.src = '';
+    try { currentAudio.pause(); } catch { /* already stopped */ }
+    // Detach without src='' — assigning an empty src fires an error event
+    // on some browsers, which used to trigger the device-voice fallback
+    // for the phrase the user had just stopped.
+    currentAudio.removeAttribute('src');
+    try { currentAudio.load(); } catch { /* ignore */ }
     currentAudio = null;
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      /* no speech support */
-    }
+    try { window.speechSynthesis.cancel(); } catch { /* no speech support */ }
   }
 }
 
-function playMp3(url: string, rate = 1): Promise<void> {
+class SupersededError extends Error {}
+
+function playMp3(url: string, rate: number, gen: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const audio = new Audio();
     audio.preload = 'auto';
     audio.volume = 1;
     audio.playbackRate = rate;
+    // Keep the voice pitch natural at slow practice speed.
+    const a = audio as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean };
+    a.preservesPitch = true;
+    a.webkitPreservesPitch = true;
     audio.src = url;
     currentAudio = audio;
     const timer = window.setTimeout(() => {
       cleanup();
-      reject(new Error('audio load timed out'));
+      reject(gen === generation ? new Error('audio load timed out') : new SupersededError());
     }, 15000);
     const cleanup = () => {
+      if (currentReject === reject) currentReject = null;
       window.clearTimeout(timer);
       audio.removeEventListener('ended', onEnded);
       audio.removeEventListener('error', onError);
+      if (currentCleanup === cleanup) currentCleanup = null;
     };
+    currentCleanup = cleanup;
+    currentReject = reject;
     const onEnded = () => {
       cleanup();
       if (currentAudio === audio) currentAudio = null;
-      resolve();
+      if (gen === generation) resolve();
+      else reject(new SupersededError());
     };
     const onError = () => {
       cleanup();
       if (currentAudio === audio) currentAudio = null;
-      reject(new Error('audio failed to load'));
+      reject(gen === generation ? new Error('audio failed to load') : new SupersededError());
     };
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('error', onError);
     audio.play().catch((e: unknown) => {
       cleanup();
       if (currentAudio === audio) currentAudio = null;
-      reject(e instanceof Error ? e : new Error('audio play failed'));
+      if (gen !== generation) reject(new SupersededError());
+      else reject(e instanceof Error ? e : new Error('audio play failed'));
     });
   });
 }
 
 /**
- * Device-speech fallback ONLY. Returns true when an utterance was queued.
- * Callers must label this on screen (deviceVoiceNote) — it is not the
- * natural recorded voice.
+ * Best device voice for a locale: exact locale first, then same language,
+ * preferring natural/enhanced/premium/neural voices over the basic
+ * robotic ones when the device offers a choice.
  */
 export function pickVoice(locale: string): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   const base = locale.split('-')[0].toLowerCase();
-  return (
-    voices.find((v) => v.lang.toLowerCase() === locale.toLowerCase()) ??
-    voices.find((v) => v.lang.toLowerCase().startsWith(base + '-')) ??
-    voices.find((v) => v.lang.toLowerCase() === base) ??
-    null
-  );
+  const score = (v: SpeechSynthesisVoice): number => {
+    let s = 0;
+    const lang = v.lang.toLowerCase().replace('_', '-');
+    if (lang === locale.toLowerCase()) s += 100;
+    else if (lang.startsWith(base + '-')) s += 60;
+    else if (lang === base) s += 40;
+    else return -1;
+    const name = v.name.toLowerCase();
+    if (/natural|neural|enhanced|premium|siri/.test(name)) s += 30;
+    if (/google/.test(name)) s += 15;
+    if (!v.localService) s += 5;
+    return s;
+  };
+  let best: SpeechSynthesisVoice | null = null;
+  let bestScore = -1;
+  for (const v of voices) {
+    const s = score(v);
+    if (s > bestScore) { bestScore = s; best = v; }
+  }
+  return bestScore >= 0 ? best : null;
 }
 
 function waitForVoices(): Promise<void> {
@@ -128,16 +165,11 @@ function waitForVoices(): Promise<void> {
   });
 }
 
-/**
- * Device-speech fallback ONLY. Resolves 'device' when speech actually
- * started, 'novoice' when the device has no voice for the language,
- * 'none' when speech is unsupported. Callers must label device speech
- * on screen (deviceVoiceNote).
- */
-export async function speakPhraseText(phrase: string, lang: string, rate = 0.92): Promise<PlayResult> {
+async function speakDevice(phrase: string, lang: string, rate: number, gen: number): Promise<PlayResult> {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return 'none';
   const locale = PHRASE_TTS_LOCALE[lang] ?? lang;
   await waitForVoices();
+  if (gen !== generation) return 'none';
   const voice = pickVoice(locale);
   if (!voice && window.speechSynthesis.getVoices().length > 0) return 'novoice';
   return new Promise<PlayResult>((resolve) => {
@@ -146,9 +178,10 @@ export async function speakPhraseText(phrase: string, lang: string, rate = 0.92)
       u.lang = locale;
       if (voice) u.voice = voice;
       u.rate = rate;
+      u.pitch = 1;
       u.volume = 1;
       let settled = false;
-      const settle = (r: PlayResult) => { if (!settled) { settled = true; resolve(r); } };
+      const settle = (r: PlayResult) => { if (!settled) { settled = true; resolve(gen === generation ? r : 'none'); } };
       u.onstart = () => settle('device');
       u.onerror = () => settle('none');
       u.onend = () => settle('device');
@@ -163,6 +196,18 @@ export async function speakPhraseText(phrase: string, lang: string, rate = 0.92)
   });
 }
 
+/**
+ * Device-speech fallback ONLY. Stops any recording first, so the meaning
+ * button can never talk over a phrase recording. Callers must label this
+ * on screen (deviceVoiceNote) — it is not the natural recorded voice.
+ */
+export async function speakPhraseText(phrase: string, lang: string, rate = 0.95): Promise<PlayResult> {
+  if (typeof window === 'undefined') return 'none';
+  const gen = ++generation;
+  stopCurrent();
+  return speakDevice(phrase, lang, rate, gen);
+}
+
 export interface PlayPhraseOptions {
   phrase: string;
   language: string;
@@ -175,22 +220,25 @@ export interface PlayPhraseOptions {
 /**
  * Play a phrase: recorded natural-voice MP3 first; device speech only if
  * the MP3 is missing or fails to load (404 / network / decode error).
- * Resolves 'audio' when the recording played, 'device' when the labelled
- * device-voice fallback was used, 'none' when nothing could play.
+ * A newer play/stop supersedes this call completely — it then resolves
+ * 'none' without making any sound.
  */
 export async function playPhrase(opts: PlayPhraseOptions): Promise<PlayResult> {
   if (typeof window === 'undefined') return 'none';
+  const gen = ++generation;
   stopCurrent();
   const url = opts.audio_url ?? audioUrlForPhrase(opts.language, opts.phrase);
   if (url) {
     try {
-      await playMp3(url, opts.rate ?? 1);
-      return 'audio';
-    } catch {
+      await playMp3(url, opts.rate ?? 1, gen);
+      return gen === generation ? 'audio' : 'none';
+    } catch (e) {
+      if (e instanceof SupersededError || gen !== generation) return 'none';
       // Missing/failed recording — fall through to labelled device voice.
     }
   }
-  return speakPhraseText(opts.phrase, opts.language, (opts.rate ?? 1) * 0.92);
+  if (gen !== generation) return 'none';
+  return speakDevice(opts.phrase, opts.language, (opts.rate ?? 1) * 0.95, gen);
 }
 
 export function noSpeechMessage(uiLang = 'ar'): string {
