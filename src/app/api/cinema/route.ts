@@ -26,16 +26,14 @@ type Movie = {
 
 function sparql(from: string, to: string) {
   return `SELECT ?film ?filmLabel ?date ?place ?origin ?genreLabel ?duration ?image ?sitelinks WHERE {
-  { SELECT ?film (MAX(?sl) AS ?sitelinks) WHERE {
-      ?film wdt:P31 wd:Q11424; p:P577 ?st0.
-      ?st0 ps:P577 ?date0.
-      FILTER(?date0 >= "${from}T00:00:00Z"^^xsd:dateTime && ?date0 <= "${to}T00:00:00Z"^^xsd:dateTime)
-      OPTIONAL { ?film wikibase:sitelinks ?sl. }
-    } GROUP BY ?film ORDER BY DESC(?sitelinks) LIMIT 80 }
-  ?film p:P577 ?st. ?st ps:P577 ?date.
-  FILTER(?date >= "${from}T00:00:00Z"^^xsd:dateTime && ?date <= "${to}T00:00:00Z"^^xsd:dateTime)
-  OPTIONAL { ?st pq:P291 ?place. }
-  OPTIONAL { ?film wdt:P495 ?origin. }
+  { SELECT DISTINCT ?film ?date ?place ?origin ?sitelinks WHERE {
+      ?film wdt:P31 wd:Q11424; p:P577 ?st.
+      ?st ps:P577 ?date.
+      FILTER(?date >= "${from}T00:00:00Z"^^xsd:dateTime && ?date <= "${to}T00:00:00Z"^^xsd:dateTime)
+      OPTIONAL { ?st pq:P291 ?place. }
+      OPTIONAL { ?film wdt:P495 ?origin. }
+      OPTIONAL { ?film wikibase:sitelinks ?sitelinks. }
+    } ORDER BY DESC(?sitelinks) LIMIT 320 }
   OPTIONAL { ?film wdt:P136 ?genre. }
   OPTIONAL { ?film wdt:P2047 ?duration. }
   OPTIONAL { ?film wdt:P18 ?image. }
@@ -48,8 +46,8 @@ export async function GET(req: Request) {
   const booking = CINEMA_BOOKING[code] ?? [];
   const qid = COUNTRY_QID[code];
   const now = new Date();
-  const from = new Date(now.getTime() - 50 * 864e5).toISOString().slice(0, 10);
-  const to = new Date(now.getTime() + 100 * 864e5).toISOString().slice(0, 10);
+  const from = new Date(now.getTime() - 45 * 864e5).toISOString().slice(0, 10);
+  const to = new Date(now.getTime() + 75 * 864e5).toISOString().slice(0, 10);
   try {
     const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql(from, to))}`;
     const r = await fetch(url, {
