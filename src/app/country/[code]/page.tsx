@@ -7,6 +7,7 @@ import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor, experienceCoverFor } from '@/lib/images';
 import { placePhotoFor } from '@/lib/placePhotos';
 import { appInitials } from '@/lib/countryApps';
+import { detectStorePlatform, appStoreSearchUrl, googlePlaySearchUrl, openStoreExternal, type StorePlatform } from '@/lib/storeLinks';
 import { PLACE_CATEGORIES, priceLabel } from '@/lib/placesData';
 import { SAFETY_TIPS_AR } from '@/lib/emergencyData';
 import { playPhrase, noSpeechMessage, deviceVoiceNote } from '@/lib/speak';
@@ -64,6 +65,29 @@ const normalizeAr = (s: string) =>
     .map((w) => (w.startsWith('ال') && w.length > 3 ? w.slice(2) : w))
     .join(' ');
 
+
+// Store button(s) for one app: the visitor's own store opens OUTSIDE Sfraa
+// (store app / new tab) so Back returns here; unknown platform gets both.
+function StoreButtons({ appName, platform }: { appName: string; platform: StorePlatform }) {
+  const link = (url: string, label: string) => (
+    <a
+      className={`btn btn-gold ${styles.appOpen}`}
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => { if (openStoreExternal(url)) e.preventDefault(); }}
+    >{label}</a>
+  );
+  if (platform === 'ios') return link(appStoreSearchUrl(appName), '🍎 App Store ↗');
+  if (platform === 'android') return link(googlePlaySearchUrl(appName), '▶ Google Play ↗');
+  return (
+    <span className={styles.appOpenBoth}>
+      {link(appStoreSearchUrl(appName), '🍎 App Store ↗')}
+      {link(googlePlaySearchUrl(appName), '▶ Google Play ↗')}
+    </span>
+  );
+}
+
 export default function CountryPage() {
   const params = useParams();
   const code = String(params.code ?? '').toUpperCase();
@@ -84,6 +108,8 @@ export default function CountryPage() {
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeCat, setPlaceCat] = useState('');
   const [placeSort, setPlaceSort] = useState<'rating' | 'name'>('rating');
+  const [storePlatform, setStorePlatform] = useState<StorePlatform>('other');
+  useEffect(() => { setStorePlatform(detectStorePlatform()); }, []);
 
   // ===== Tabs =====
   const [tab, setTab] = useState<TabId>('overview');
@@ -584,7 +610,7 @@ export default function CountryPage() {
         {tab === 'apps' && (
           <Card>
             <h3 className={styles.sectionTitle}>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
-            <p className="muted">قائمة مختارة حسب الدولة — ليست نتائج بحث حية</p>
+            <p className="muted">قائمة مختارة حسب الدولة — ليست نتائج بحث حية · الضغط على أي تطبيق يفتح متجر جهازك برة سفرة، وزر الرجوع يرجّعك هنا</p>
             <p className={styles.appsBadge}>
               {data.extras?.appsCurated
                 ? '✅ قائمة محلية لهذه الدولة'
@@ -606,7 +632,7 @@ export default function CountryPage() {
                           <span className={styles.appPurpose}>{a.purpose_ar}</span>
                           <span className={styles.appTag}>{a.local ? '⭐ محلي' : '🌍 عالمي'}</span>
                         </div>
-                        <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
+                        <StoreButtons appName={a.name} platform={storePlatform} />
                       </article>
                     ))}
                   </div>
@@ -621,7 +647,7 @@ export default function CountryPage() {
                       <b className={styles.appName} dir="ltr">{a.name}</b>
                       <span className={styles.appPurpose}>{a.purpose_ar}</span>
                     </div>
-                    <a className={`btn btn-gold ${styles.appOpen}`} href={a.url} target="_blank" rel="noreferrer">فتح التطبيق ↗</a>
+                    <StoreButtons appName={a.name} platform={storePlatform} />
                   </article>
                 ))}
               </div>

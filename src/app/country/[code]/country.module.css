@@ -794,3 +794,4 @@
 .factsLine { background: #fff; border: 1px solid var(--border); border-radius: .9rem; padding: .6rem .9rem; margin: .4rem 0 0; font-size: .92rem; color: var(--purple-dark); }
 .emptyBox { background: #fff; border: 1px dashed var(--gold); border-radius: 1rem; padding: 1.2rem; margin: .8rem 0; text-align: center; }
 .fallbackActions { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; margin-top: .8rem; }
+.appOpenBoth { display: flex; flex-direction: column; gap: 0.4rem; flex-shrink: 0; }
