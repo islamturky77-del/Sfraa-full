@@ -13,7 +13,55 @@
 // a superseded MP3 must NEVER fall through to device speech, which is
 // what used to speak the previous phrase over the new one.
 
-import { audioUrlForPhrase } from './phraseAudio';
+import { audioUrlForPhrase, PHRASE_AUDIO_FILES } from './phraseAudio';
+
+// Embedded natural-voice recordings, one lazy chunk per language.
+// Why embedded: on iPhone the cross-origin Supabase MP3s did not play at
+// all (service-worker interception of media Range requests breaks iOS
+// Safari playback). Same-origin embedded audio -> Blob URL plays reliably.
+// The remote audio_url remains only as a secondary fallback.
+const AUDIO_LOADERS: Record<string, () => Promise<Record<string, string>>> = {
+  ar: () => import('./phraseAudioData/ar').then((m) => m.PHRASE_AUDIO_DATA_AR),
+  de: () => import('./phraseAudioData/de').then((m) => m.PHRASE_AUDIO_DATA_DE),
+  el: () => import('./phraseAudioData/el').then((m) => m.PHRASE_AUDIO_DATA_EL),
+  en: () => import('./phraseAudioData/en').then((m) => m.PHRASE_AUDIO_DATA_EN),
+  es: () => import('./phraseAudioData/es').then((m) => m.PHRASE_AUDIO_DATA_ES),
+  fr: () => import('./phraseAudioData/fr').then((m) => m.PHRASE_AUDIO_DATA_FR),
+  hi: () => import('./phraseAudioData/hi').then((m) => m.PHRASE_AUDIO_DATA_HI),
+  it: () => import('./phraseAudioData/it').then((m) => m.PHRASE_AUDIO_DATA_IT),
+  ja: () => import('./phraseAudioData/ja').then((m) => m.PHRASE_AUDIO_DATA_JA),
+  ko: () => import('./phraseAudioData/ko').then((m) => m.PHRASE_AUDIO_DATA_KO),
+  pt: () => import('./phraseAudioData/pt').then((m) => m.PHRASE_AUDIO_DATA_PT),
+  ru: () => import('./phraseAudioData/ru').then((m) => m.PHRASE_AUDIO_DATA_RU),
+  th: () => import('./phraseAudioData/th').then((m) => m.PHRASE_AUDIO_DATA_TH),
+  tr: () => import('./phraseAudioData/tr').then((m) => m.PHRASE_AUDIO_DATA_TR),
+  zh: () => import('./phraseAudioData/zh').then((m) => m.PHRASE_AUDIO_DATA_ZH),
+};
+const audioDataCache = new Map<string, Record<string, string>>();
+
+/** Preload a language's recordings so the tap handler can play instantly. */
+export function preloadPhraseAudio(language: string): void {
+  const loader = AUDIO_LOADERS[language];
+  if (!loader || audioDataCache.has(language)) return;
+  loader().then((d) => audioDataCache.set(language, d)).catch(() => undefined);
+}
+
+async function embeddedBlobUrl(language: string, phrase: string): Promise<string | null> {
+  const file = PHRASE_AUDIO_FILES[`${language}|||${phrase}`];
+  const loader = AUDIO_LOADERS[language];
+  if (!file || !loader) return null;
+  let data = audioDataCache.get(language);
+  if (!data) {
+    data = await loader();
+    audioDataCache.set(language, data);
+  }
+  const b64 = data[file];
+  if (!b64) return null;
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+}
 
 export const PHRASE_TTS_LOCALE: Record<string, string> = {
   ar: 'ar-EG',
@@ -81,6 +129,7 @@ function playMp3(url: string, rate: number, gen: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const audio = new Audio();
     audio.preload = 'auto';
+    audio.setAttribute('playsinline', '');
     audio.volume = 1;
     audio.playbackRate = rate;
     // Keep the voice pitch natural at slow practice speed.
@@ -95,6 +144,7 @@ function playMp3(url: string, rate: number, gen: number): Promise<void> {
     }, 15000);
     const cleanup = () => {
       if (currentReject === reject) currentReject = null;
+      if (url.startsWith('blob:')) { try { URL.revokeObjectURL(url); } catch { /* ignore */ } }
       window.clearTimeout(timer);
       audio.removeEventListener('ended', onEnded);
       audio.removeEventListener('error', onError);
@@ -227,6 +277,19 @@ export async function playPhrase(opts: PlayPhraseOptions): Promise<PlayResult> {
   if (typeof window === 'undefined') return 'none';
   const gen = ++generation;
   stopCurrent();
+  // 1) Embedded same-origin recording (reliable on iOS Safari).
+  try {
+    const blobUrl = await embeddedBlobUrl(opts.language, opts.phrase);
+    if (gen !== generation) { if (blobUrl) URL.revokeObjectURL(blobUrl); return 'none'; }
+    if (blobUrl) {
+      await playMp3(blobUrl, opts.rate ?? 1, gen);
+      return gen === generation ? 'audio' : 'none';
+    }
+  } catch (e) {
+    if (e instanceof SupersededError || gen !== generation) return 'none';
+    // Embedded failed — try the remote recording next.
+  }
+  // 2) Remote recording URL from the API / local map.
   const url = opts.audio_url ?? audioUrlForPhrase(opts.language, opts.phrase);
   if (url) {
     try {

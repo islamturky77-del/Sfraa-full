@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
-import { playPhrase, speakPhraseText, stopPhrasePlayback, noSpeechMessage, noVoiceMessage, deviceVoiceNote } from '@/lib/speak';
+import { playPhrase, speakPhraseText, stopPhrasePlayback, preloadPhraseAudio, noSpeechMessage, noVoiceMessage, deviceVoiceNote } from '@/lib/speak';
 import styles from './phrases.module.css';
 
 const LANG_LABELS: Record<string, string> = {
@@ -84,6 +84,13 @@ export default function PhrasesPage() {
   }, [load, language, category]);
 
   useEffect(() => () => stopPhrasePlayback(), []);
+
+  // Preload recordings for the languages on screen so tapping 🔊 plays
+  // instantly (important for iOS, where delayed play() can be blocked).
+  useEffect(() => {
+    const langs = new Set(phrases.map((p) => p.language));
+    langs.forEach((l) => preloadPhraseAudio(l));
+  }, [phrases]);
 
   // Audio pronunciation (original app feature): play the natural-voice
   // recording first; device speech only as a labelled fallback when the

@@ -18,7 +18,7 @@
  * experiences, trips, gifts, standings — still needs a connection.
  */
 
-const CACHE_VERSION = 'sfraa-v1';
+const CACHE_VERSION = 'sfraa-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 const AUDIO_CACHE = `${CACHE_VERSION}-audio`;
@@ -71,6 +71,7 @@ self.addEventListener('fetch', (event) => {
 
   // Never intercept non-GET requests (POSTs etc.): pass through untouched.
   if (request.method !== 'GET') return;
+  if (request.headers.has('range')) return; // media: let the browser handle it
 
   const url = new URL(request.url);
 
@@ -108,25 +109,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // --- Cache-first: phrase-audio MP3s ---
-  // Served from Supabase Storage (cross-origin, path contains /audio/
-  // and ends in .mp3). The <audio> fetch is no-cors, so the response is
-  // opaque — still safe to cache and serve back; playback is unaffected.
-  if (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3')) {
-    event.respondWith(
-      caches.open(AUDIO_CACHE).then((cache) =>
-        cache.match(request).then(
-          (cached) =>
-            cached ||
-            fetch(request).then((response) => {
-              if (isCacheable(response)) cache.put(request, response.clone());
-              return response;
-            }),
-        ),
-      ),
-    );
-    return;
-  }
+  // Phrase audio is NEVER intercepted: iOS Safari media playback uses
+  // Range requests, and a service worker answering them (especially with
+  // cached/opaque responses) breaks playback completely on iPhone.
 
   // --- Network-first: page navigations ---
   // Fresh HTML when online; cached page (or the app shell) when offline.
