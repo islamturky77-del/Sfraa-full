@@ -411,7 +411,6 @@
 .actions4 { display:grid; grid-template-columns:repeat(4,1fr); gap:.55rem; }
 .floaterBig { font-size:2.4rem; font-weight:900; color:#c94f73; text-shadow:0 2px 0 #fff; }
 .floater { font-weight:900; color:#7c4dff; text-shadow:0 2px 0 rgba(255,255,255,.9); white-space:nowrap; }
-.equippedBadge { position:absolute; top:2.4rem; inset-inline-end:1rem; z-index:3; font-size:2.2rem; background:rgba(255,255,255,.85); border-radius:50%; padding:.35rem; }
 .streakRow { display:grid; grid-template-columns:repeat(7,1fr); gap:.35rem; margin:.6rem 0; }
 .streakDay { display:flex; flex-direction:column; align-items:center; gap:.1rem; font-size:.72rem; font-weight:700; background:#efe9fb; border-radius:12px; padding:.45rem .1rem; opacity:.75; }
 .streakDay b { font-size:.78rem; }
@@ -467,3 +466,68 @@
 .shopItem{display:flex;flex-direction:column;gap:.3rem;padding:.75rem;border-radius:16px;border:1px solid var(--border,#e5ddf5);background:#faf7ff}
 .shopItem small{opacity:.75;font-weight:700}
 .taskClaim:disabled{opacity:.55}
+
+/* ---- cat wardrobe: bought accessories are worn on the cat ---- */
+.wardrobe {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e5ddf5);
+  border-radius: 18px;
+  padding: 1rem;
+}
+.wardrobeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.wardrobeHead h2 { margin: 0; font-size: 1.15rem; }
+.wardrobeHead span { font-weight: 800; color: #7c4dff; }
+.wardrobe .muted { margin: 0.45rem 0 0.8rem; }
+.accessoryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.55rem;
+}
+.accessoryBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.85rem 0.35rem;
+  border-radius: 18px;
+  border: 2px solid var(--border, #e5ddf5);
+  background: #faf7ff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.accessoryBtn:active { transform: scale(0.96); }
+.accessoryBtn small { opacity: 0.75; font-weight: 700; }
+.accessoryIcon { font-size: 2.2rem; line-height: 1; }
+.accessoryStatus {
+  margin-top: 0.25rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  background: #efe9fb;
+  color: #5e35b1;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.accessoryOwned { border-color: #b388ff; }
+.accessoryOn {
+  border-color: #e56b8c;
+  background: linear-gradient(180deg, #fff7fa, #ffe3ec);
+  box-shadow: 0 6px 18px rgba(229, 107, 140, 0.28);
+}
+.accessoryOn .accessoryStatus { background: #e56b8c; color: #fff; }
+.accessoryCantAfford { opacity: 0.72; }
+.accessoryCantAfford .accessoryStatus { background: #f3e5e5; color: #9b3b3b; }
+@media (max-width: 520px) {
+  .accessoryGrid { gap: 0.35rem; }
+  .accessoryBtn { padding: 0.7rem 0.2rem; font-size: 0.88rem; }
+  .accessoryIcon { font-size: 1.9rem; }
+  .accessoryStatus { font-size: 0.72rem; padding: 0.3rem 0.4rem; }
+}

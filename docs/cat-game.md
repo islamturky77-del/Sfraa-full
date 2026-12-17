@@ -30,6 +30,17 @@ sides (+30 coins, 3 wheat seeds, 1 fertilizer, once/day claim). Care
 actions (play/clean/sleep/pet) are small side actions. Milestone boxes at
 25/50/75/90% pay coins/seeds/fertilizer/cat food.
 
+Accessories (2026-12-17 fix): scarf (100 coins), sunglasses (200) and
+captain hat (350) are bought once with coins and worn on the 3D cat
+itself — scarf around the neck, glasses over the eyes, hat on the head
+(SVG fallback draws the same). The wardrobe sits directly under the cat;
+pressing an owned accessory toggles wear/remove, several can be worn
+together, and ownership + worn state persist in the saved state
+(legacy single `equipped` migrates to `equippedItems`). Growth-stage
+pieces (bow/collar/hat/crown) yield to a bought piece in the same place
+so the cat never wears two neck/head pieces at once. Insufficient coins
+shows the exact shortfall and deducts nothing.
+
 ## Islam's rules (fixed)
 - Everyone who reaches 100% during the month wins — no cap on winners;
   difficulty is the only control.

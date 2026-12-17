@@ -17,15 +17,17 @@ export type CatMood = 'idle' | 'eat' | 'play' | 'clean' | 'sleep' | 'pet';
 interface Props {
   mood: CatMood;
   progress: number;
+  equippedItems: readonly string[];
   onTap: () => void;
   onFallback: () => void;
 }
 
-export default function CatScene3D({ mood, progress, onTap, onFallback }: Props) {
+export default function CatScene3D({ mood, progress, equippedItems, onTap, onFallback }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const moodRef = useRef<CatMood>(mood);
   const moodStartRef = useRef(0);
   const progressRef = useRef(progress);
+  const equippedRef = useRef<readonly string[]>(equippedItems);
   const tapRef = useRef(onTap);
   tapRef.current = onTap;
 
@@ -36,6 +38,9 @@ export default function CatScene3D({ mood, progress, onTap, onFallback }: Props)
   useEffect(() => {
     progressRef.current = progress;
   }, [progress]);
+  useEffect(() => {
+    equippedRef.current = equippedItems;
+  }, [equippedItems]);
 
   useEffect(() => {
     let disposed = false;
@@ -380,6 +385,100 @@ export default function CatScene3D({ mood, progress, onTap, onFallback }: Props)
       crown.add(gem);
       headGroup.add(crown);
 
+      // bought accessories, worn on the cat itself (toggled from the wardrobe)
+      const scarf = new THREE.Group();
+      const scarfBand = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.17, 16, 44), mat(0x159a9c, 0.75)));
+      scarfBand.rotation.x = Math.PI / 2 - 0.22;
+      scarfBand.position.set(0, 1.3, 0.18);
+      scarf.add(scarfBand);
+      for (const offset of [-0.34, 0, 0.34]) {
+        const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.83, 0.045, 10, 44), mat(0xffd54f, 0.65));
+        stripe.rotation.x = Math.PI / 2 - 0.22;
+        stripe.position.set(0, 1.3 + offset * 0.18, 0.18 + offset * 0.42);
+        stripe.scale.set(1, 1, 0.55);
+        scarf.add(stripe);
+      }
+      const scarfKnot = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 20), mat(0x0f7476, 0.75)));
+      scarfKnot.scale.set(1.15, 0.85, 0.75);
+      scarfKnot.position.set(0.48, 1.16, 0.88);
+      scarf.add(scarfKnot);
+      const scarfTail = shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.48, 8, 16), mat(0x159a9c, 0.8)));
+      scarfTail.scale.set(1.05, 1, 0.42);
+      scarfTail.rotation.z = -0.14;
+      scarfTail.position.set(0.55, 0.72, 0.94);
+      scarf.add(scarfTail);
+      for (const y of [0.86, 0.62]) {
+        const tailStripe = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.04), mat(0xffd54f, 0.65));
+        tailStripe.rotation.z = -0.14;
+        tailStripe.position.set(0.55 + (0.72 - y) * 0.14, y, 1.03);
+        scarf.add(tailStripe);
+      }
+      for (let i = -1; i <= 1; i++) {
+        const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8), mat(0x0f7476, 0.8));
+        fringe.position.set(0.62 + i * 0.11, 0.32, 0.94);
+        fringe.rotation.z = -0.14;
+        scarf.add(fringe);
+      }
+      scarf.visible = false;
+      cat.add(scarf);
+
+      const glasses = new THREE.Group();
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.35, metalness: 0.25 });
+      const lensMat = new THREE.MeshStandardMaterial({
+        color: 0x263238, roughness: 0.18, metalness: 0.1, transparent: true, opacity: 0.72,
+      });
+      for (const side of [-1, 1]) {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.045, 12, 36), frameMat);
+        rim.scale.set(1.08, 0.92, 1);
+        rim.position.set(side * 0.38, 0.14, 0.94);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.255, 36), lensMat);
+        lens.scale.set(1.08, 0.92, 1);
+        lens.position.set(side * 0.38, 0.14, 0.935);
+        const shine = new THREE.Mesh(
+          new THREE.BoxGeometry(0.045, 0.34, 0.012),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }),
+        );
+        shine.rotation.z = -0.65;
+        shine.position.set(side * 0.38 - 0.05, 0.14, 0.965);
+        const temple = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.82, 10), frameMat);
+        temple.rotation.x = Math.PI / 2;
+        temple.rotation.y = side * 0.1;
+        temple.position.set(side * 0.69, 0.28, 0.58);
+        glasses.add(rim, lens, shine, temple);
+      }
+      const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 10), frameMat);
+      bridge.rotation.z = Math.PI / 2;
+      bridge.position.set(0, 0.24, 0.95);
+      glasses.add(bridge);
+      glasses.visible = false;
+      headGroup.add(glasses);
+
+      const captain = new THREE.Group();
+      captain.position.set(0, 0.82, 0.02);
+      captain.rotation.z = -0.05;
+      const captainDome = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.74, 36, 24), mat(0xffffff, 0.72)));
+      captainDome.scale.set(1.04, 0.58, 0.98);
+      captainDome.position.y = 0.12;
+      const captainBand = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.78, 0.2, 40), mat(0x17365d, 0.65)));
+      captainBand.scale.z = 0.94;
+      captainBand.position.y = -0.02;
+      const captainBrim = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 40), mat(0x17365d, 0.55)));
+      captainBrim.scale.set(1.12, 1, 0.72);
+      captainBrim.position.set(0, -0.08, 0.68);
+      const captainBadge = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 0.045, 24),
+        new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.3, metalness: 0.65 }),
+      );
+      captainBadge.rotation.x = Math.PI / 2;
+      captainBadge.position.set(0, 0.02, 0.76);
+      const badgeMarkV = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.17, 0.02), mat(0x17365d, 0.5));
+      badgeMarkV.position.set(0, 0.02, 0.79);
+      const badgeMarkH = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.02), mat(0x17365d, 0.5));
+      badgeMarkH.position.set(0, 0.02, 0.79);
+      captain.add(captainDome, captainBand, captainBrim, captainBadge, badgeMarkV, badgeMarkH);
+      captain.visible = false;
+      headGroup.add(captain);
+
       // hearts (pet) + bubbles (clean), pooled sprites as small spheres groups
       const makeHeart = () => {
         const h = new THREE.Group();
@@ -481,10 +580,16 @@ export default function CatScene3D({ mood, progress, onTap, onFallback }: Props)
 
         // growth stage
         const scale = progress >= 100 ? 1.22 : progress >= 95 ? 1.17 : progress >= 85 ? 1.12 : progress >= 50 ? 1.08 : progress >= 25 ? 1.0 : 0.92;
-        bow.visible = progress >= 50 && progress < 85;
-        collar.visible = progress >= 85 && progress < 95;
-        hat.visible = progress >= 95 && progress < 100;
-        crown.visible = progress >= 100;
+        const equipped = equippedRef.current;
+        scarf.visible = equipped.includes('scarf');
+        glasses.visible = equipped.includes('glasses');
+        captain.visible = equipped.includes('captain');
+        // Growth-stage pieces yield to a bought piece in the same place,
+        // so the cat never wears two hats or two neck pieces at once.
+        bow.visible = progress >= 50 && progress < 85 && !captain.visible;
+        collar.visible = progress >= 85 && progress < 95 && !scarf.visible;
+        hat.visible = progress >= 95 && progress < 100 && !captain.visible;
+        crown.visible = progress >= 100 && !captain.visible;
 
         rotY += (targetRotY - rotY) * 0.08;
         world.rotation.y = rotY;

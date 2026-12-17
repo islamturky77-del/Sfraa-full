@@ -36,6 +36,7 @@ type CareId = 'play' | 'clean' | 'sleep' | 'pet';
 type FoodId = 'basic' | 'premium' | 'golden';
 type CropId = 'mint' | 'wheat' | 'carrot' | 'corn' | 'tomato' | 'pumpkin' | 'strawberry';
 type Tab = 'farm' | 'tasks' | 'market' | 'friends' | 'rules';
+type AccessoryId = 'scarf' | 'glasses' | 'captain';
 
 interface Plot {
   crop: CropId;
@@ -73,8 +74,8 @@ interface CatState {
   inviteCode: string;
   helpsReceived: number;
   lastHelpClaimDay: string;
-  accessories: string[];
-  equipped: string;
+  accessories: AccessoryId[];
+  equippedItems: AccessoryId[];
   lastSeenDay: string;
   welcomeBackDay: string;
   reminder: boolean;
@@ -165,11 +166,24 @@ const BOXES = [
   { at: 90, coins: 650, fertilizer: 12, seeds: { strawberry: 4 }, food: { golden: 4 }, label: 'صندوق القمة 🏆' },
 ];
 
-const SHOP = [
-  { id: 'scarf', icon: '🧣', label: 'وشاح سفر', coins: 100 },
-  { id: 'glasses', icon: '🕶️', label: 'نظارة شمس', coins: 200 },
-  { id: 'captain', icon: '🧢', label: 'قبعة قبطان', coins: 350 },
+const SHOP: {
+  id: AccessoryId; icon: string; label: string; coins: number; slot: string; place: string;
+}[] = [
+  { id: 'scarf', icon: '🧣', label: 'وشاح سفر', coins: 100, slot: 'الرقبة', place: 'يتلف حوالين رقبتها' },
+  { id: 'glasses', icon: '🕶️', label: 'نظارة شمس', coins: 200, slot: 'العيون', place: 'تتلبس على عينيها' },
+  { id: 'captain', icon: '🧢', label: 'قبعة قبطان', coins: 350, slot: 'الرأس', place: 'تتلبس على رأسها' },
 ];
+const ACCESSORY_IDS = SHOP.map((item) => item.id);
+const isAccessoryId = (value: unknown): value is AccessoryId =>
+  typeof value === 'string' && ACCESSORY_IDS.includes(value as AccessoryId);
+function sanitizeAccessories(value: unknown): AccessoryId[] {
+  return Array.isArray(value) ? [...new Set(value.filter(isAccessoryId))] : [];
+}
+function sanitizeEquipped(value: unknown, legacy: unknown, owned: AccessoryId[]): AccessoryId[] {
+  const equipped = sanitizeAccessories(value).filter((id) => owned.includes(id));
+  if (!equipped.length && isAccessoryId(legacy) && owned.includes(legacy)) return [legacy];
+  return equipped;
+}
 
 /** Plot #7..#12 unlocks: farm level + coins. */
 const PLOT_UNLOCKS = [
@@ -238,7 +252,7 @@ function freshState(): CatState {
     helpsReceived: 0,
     lastHelpClaimDay: '',
     accessories: [],
-    equipped: '',
+    equippedItems: [],
     lastSeenDay: todayKey(),
     welcomeBackDay: '',
     reminder: false,
@@ -265,6 +279,8 @@ function loadState(): CatState {
             if (typeof o.food === 'number') s.catfood.basic += Math.floor(o.food / 8);
             if (typeof o.inviteCode === 'string') s.inviteCode = o.inviteCode;
             if (Array.isArray(o.boxesClaimed)) s.boxesClaimed = o.boxesClaimed as number[];
+            s.accessories = sanitizeAccessories(o.accessories);
+            s.equippedItems = sanitizeEquipped(o.equippedItems, o.equipped, s.accessories);
           }
           return s;
         }
@@ -279,8 +295,15 @@ function loadState(): CatState {
       catfood: { ...freshState().catfood, ...parsed.catfood, basic: parsed.catfood?.basic ?? 0 },
       plots: Array.from({ length: 12 }, (_, i) => parsed.plots?.[i] ?? null),
     };
+    s.coins = Number.isFinite(s.coins) ? Math.max(0, Math.floor(s.coins)) : freshState().coins;
+    s.accessories = sanitizeAccessories((parsed as { accessories?: unknown }).accessories);
+    s.equippedItems = sanitizeEquipped(
+      (parsed as { equippedItems?: unknown }).equippedItems,
+      (parsed as { equipped?: unknown }).equipped,
+      s.accessories,
+    );
     if (s.season !== seasonKey()) {
-      return { ...freshState(), name: s.name, sound: s.sound, inviteCode: s.inviteCode, accessories: s.accessories, equipped: s.equipped };
+      return { ...freshState(), name: s.name, sound: s.sound, inviteCode: s.inviteCode, accessories: s.accessories, equippedItems: s.equippedItems };
     }
     if (s.day !== todayKey()) {
       s.day = todayKey();
@@ -339,7 +362,7 @@ function stageOf(progress: number): { label: string; scale: number; accessory: s
   return { label: 'كيتن صغيرة', scale: 0.82, accessory: 'none' };
 }
 
-function CatSvg({ mood, progress, sad }: { mood: Mood; progress: number; sad: boolean }) {
+function CatSvg({ mood, progress, sad, equippedItems }: { mood: Mood; progress: number; sad: boolean; equippedItems: AccessoryId[] }) {
   const stage = stageOf(progress);
   const sleeping = mood === 'sleep';
   return (
@@ -378,17 +401,47 @@ function CatSvg({ mood, progress, sad }: { mood: Mood; progress: number; sad: bo
       <ellipse cx="86" cy="154" rx="15" ry="9" fill="#ffb3c1" opacity="0.8" />
       <ellipse cx="214" cy="154" rx="15" ry="9" fill="#ffb3c1" opacity="0.8" />
       <path d="M62 148 L20 140 M64 162 L24 166 M238 148 L280 140 M236 162 L276 166" stroke="#c98a54" strokeWidth="4" strokeLinecap="round" />
-      {stage.accessory === 'bow' && (
+      {stage.accessory === 'bow' && !equippedItems.includes('captain') && (
         <g transform="translate(214 62)"><path d="M0 0 L-26 -14 L-26 14 Z M0 0 L26 -14 L26 14 Z" fill="#e56b8c" /><circle r="8" fill="#c94f73" /></g>
       )}
-      {stage.accessory === 'collar' && (
+      {stage.accessory === 'collar' && !equippedItems.includes('scarf') && (
         <g><path d="M96 196 Q150 222 204 196 L204 210 Q150 236 96 210 Z" fill="#7c4dff" /><circle cx="150" cy="222" r="11" fill="#ffd54f" stroke="#c49002" strokeWidth="2" /></g>
       )}
-      {stage.accessory === 'hat' && (
+      {stage.accessory === 'hat' && !equippedItems.includes('captain') && (
         <g transform="translate(150 40)"><ellipse rx="52" ry="12" fill="#7c4dff" /><rect x="-34" y="-42" width="68" height="44" rx="8" fill="#9575ff" /><rect x="-34" y="-14" width="68" height="12" fill="#ffd54f" /></g>
       )}
-      {stage.accessory === 'crown' && (
+      {stage.accessory === 'crown' && !equippedItems.includes('captain') && (
         <g transform="translate(150 34)"><path d="M-42 22 L-42 -16 L-20 4 L0 -26 L20 4 L42 -16 L42 22 Z" fill="#ffd54f" stroke="#c49002" strokeWidth="3" strokeLinejoin="round" /><circle cx="0" cy="10" r="7" fill="#e56b8c" /></g>
+      )}
+      {equippedItems.includes('scarf') && (
+        <g aria-label="وشاح سفر حوالين رقبة القطة">
+          <path d="M78 190 Q150 226 222 190 L218 220 Q150 254 82 220 Z" fill="#159a9c" />
+          <path d="M86 198 Q150 230 214 198" fill="none" stroke="#ffd54f" strokeWidth="7" strokeLinecap="round" />
+          <g transform="rotate(-8 205 238)">
+            <rect x="186" y="208" width="38" height="68" rx="13" fill="#159a9c" />
+            <path d="M188 232h34M188 252h34" stroke="#ffd54f" strokeWidth="7" strokeLinecap="round" />
+            <path d="M194 276v14M205 276v14M216 276v14" stroke="#0f7476" strokeWidth="5" strokeLinecap="round" />
+          </g>
+          <circle cx="190" cy="210" r="15" fill="#0f7476" />
+        </g>
+      )}
+      {equippedItems.includes('glasses') && (
+        <g aria-label="نظارة شمس على عيني القطة">
+          <path d="M76 112 L48 96 M224 112 L252 96" stroke="#263238" strokeWidth="9" strokeLinecap="round" />
+          <rect x="72" y="98" width="70" height="54" rx="22" fill="rgba(38,50,56,.78)" stroke="#263238" strokeWidth="7" />
+          <rect x="158" y="98" width="70" height="54" rx="22" fill="rgba(38,50,56,.78)" stroke="#263238" strokeWidth="7" />
+          <path d="M142 116 Q150 108 158 116" fill="none" stroke="#263238" strokeWidth="8" strokeLinecap="round" />
+          <path d="M88 140 L116 108 M174 140 L202 108" stroke="rgba(255,255,255,.55)" strokeWidth="7" strokeLinecap="round" />
+        </g>
+      )}
+      {equippedItems.includes('captain') && (
+        <g aria-label="قبعة قبطان على رأس القطة">
+          <path d="M76 88 Q82 18 150 14 Q218 18 224 88 Q150 62 76 88 Z" fill="#ffffff" />
+          <path d="M78 82 Q150 58 222 82 L224 98 Q150 74 76 98 Z" fill="#17365d" />
+          <ellipse cx="150" cy="98" rx="88" ry="17" fill="#17365d" />
+          <circle cx="150" cy="72" r="15" fill="#ffd54f" stroke="#c49002" strokeWidth="3" />
+          <path d="M150 61v22M140 72h20" stroke="#17365d" strokeWidth="4" strokeLinecap="round" />
+        </g>
       )}
     </svg>
   );
@@ -520,7 +573,7 @@ export default function CatGame() {
   const inviteUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/game?help=${state.inviteCode}&from=${encodeURIComponent(state.name)}` : '';
   const shareText = `🐱🌾 ساعدني في مزرعة قطة سفرة واكسب بذور وعملات لمزرعتك إنت كمان! ${inviteUrl}`;
-  const equippedItem = SHOP.find((i) => i.id === state.equipped);
+  const equippedItems = SHOP.filter((item) => state.equippedItems.includes(item.id));
 
   function burst(text: string, big = false) {
     const id = Date.now() + Math.random();
@@ -852,17 +905,32 @@ export default function CatGame() {
   function buyOrEquip(item: (typeof SHOP)[number]) {
     const s = clone();
     if (!s) return;
+    s.accessories = sanitizeAccessories(s.accessories);
+    s.equippedItems = sanitizeEquipped(s.equippedItems, '', s.accessories);
     if (s.accessories.includes(item.id)) {
-      s.equipped = s.equipped === item.id ? '' : item.id;
-    } else {
-      if (s.coins < item.coins) { setMsg(`محتاج ${item.coins} 🪙 — اكسب عملات من المهام والسوق`); return; }
-      s.coins -= item.coins;
-      s.accessories.push(item.id);
-      s.equipped = item.id;
-      burst(item.icon, true);
-      if (s.sound) playSound('coin');
+      const wearing = s.equippedItems.includes(item.id);
+      s.equippedItems = wearing
+        ? s.equippedItems.filter((id) => id !== item.id)
+        : [...s.equippedItems, item.id];
+      save(s);
+      burst(item.icon, !wearing);
+      if (s.sound) playSound('pet');
+      setMsg(wearing
+        ? `قلعت ${s.name} ${item.icon} ${item.label} — دوس عليها تاني عشان تلبسها`
+        : `لبست ${s.name} ${item.icon} ${item.label} على ${item.slot} 😻`);
+      return;
     }
+    if (s.coins < item.coins) {
+      setMsg(`عملاتك مش كفاية لشراء ${item.icon} ${item.label}: سعرها ${item.coins} 🪙 ومعاك ${s.coins} 🪙، ناقصك ${item.coins - s.coins} 🪙 — اكسب عملات من المهام والسوق`);
+      return;
+    }
+    s.coins -= item.coins;
+    s.accessories.push(item.id);
+    s.equippedItems = [...s.equippedItems, item.id];
     save(s);
+    burst(item.icon, true);
+    if (s.sound) playSound('coin');
+    setMsg(`اشتريت ${item.icon} ${item.label} بـ${item.coins} 🪙 ولبستها ${s.name} على ${item.slot} على طول 😻 باقي معاك ${s.coins} 🪙`);
   }
 
   async function toggleReminder() {
@@ -958,7 +1026,7 @@ export default function CatGame() {
 
       <div className={styles.room}>
         {use3d ? (
-          <CatScene3D mood={mood} progress={state.progress}
+          <CatScene3D mood={mood} progress={state.progress} equippedItems={state.equippedItems}
             onTap={() => care(CARE[3])} onFallback={() => setUse3d(false)} />
         ) : (
           <>
@@ -966,7 +1034,7 @@ export default function CatGame() {
             <div className={styles.shelf} aria-hidden>🧳 📸 🌍</div>
             <div className={styles.rug} aria-hidden />
             <button type="button" className={styles.catBtn} onClick={() => care(CARE[3])} aria-label={`مداعبة ${state.name}`}>
-              <CatSvg mood={mood} progress={state.progress} sad={sad && mood === 'idle'} />
+              <CatSvg mood={mood} progress={state.progress} sad={sad && mood === 'idle'} equippedItems={state.equippedItems} />
             </button>
           </>
         )}
@@ -975,10 +1043,40 @@ export default function CatGame() {
             style={{ insetInlineStart: `${f.x}%` }} aria-hidden>{f.text}</span>
         ))}
         {mood === 'sleep' && <span className={styles.zzz} aria-hidden>💤</span>}
-        {equippedItem && <span className={styles.equippedBadge} aria-hidden>{equippedItem.icon}</span>}
         <p className={styles.catName}>{state.name} {sad && mood === 'idle' ? '🥺 محتاجة اهتمام' : '😻'}</p>
         {use3d && <p className={styles.dragHint}>اسحب للتدوير · اضغط على القطة للمداعبة</p>}
       </div>
+
+      <section className={styles.wardrobe} aria-label="إكسسوارات القطة">
+        <div className={styles.wardrobeHead}>
+          <h2>🛍️ إكسسوارات {state.name}</h2>
+          <span>{equippedItems.length
+            ? `لابسة دلوقتي: ${equippedItems.map((item) => `${item.icon} ${item.label}`).join(' · ')}`
+            : 'مش لابسة إكسسوارات دلوقتي'}</span>
+        </div>
+        <p className={styles.muted}>دوس على الإكسسوار عشان يتلبس على القطة على طول، ودوس عليه تاني عشان يتقلع. شكلية بس — ما بتزوّدش التقدم ولا فرص الفوز.</p>
+        <div className={styles.accessoryGrid}>
+          {SHOP.map((item) => {
+            const owned = state.accessories.includes(item.id);
+            const on = state.equippedItems.includes(item.id);
+            const afford = state.coins >= item.coins;
+            const action = on ? 'اقلعيها' : owned ? 'البسيها' : afford ? `اشتري والبسيها بـ${item.coins} عملة` : `سعرها ${item.coins} عملة وعملاتك مش كفاية`;
+            return (
+              <button key={item.id} type="button" aria-pressed={on}
+                aria-label={`${item.label}: ${action}. ${item.place}`}
+                className={`${styles.accessoryBtn} ${on ? styles.accessoryOn : ''} ${owned && !on ? styles.accessoryOwned : ''} ${!owned && !afford ? styles.accessoryCantAfford : ''}`}
+                onClick={() => buyOrEquip(item)}>
+                <span className={styles.accessoryIcon} aria-hidden>{item.icon}</span>
+                <b>{item.label}</b>
+                <small>{item.place}</small>
+                <span className={styles.accessoryStatus}>
+                  {on ? '✓ لابساها — دوس للخلع' : owned ? 'عندك — دوس للبس' : afford ? `اشتري والبسيها · ${item.coins} 🪙` : `${item.coins} 🪙 · ناقصك ${item.coins - state.coins}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <div className={styles.foodPick} role="group" aria-label="اختيار نوع طعام القطة">
         {FOOD_IDS.map((f) => (
@@ -1293,23 +1391,6 @@ export default function CatGame() {
             })}
           </section>
 
-          <section className={styles.card}>
-            <h2>🛍️ إكسسوارات القطة بالعملات 🪙</h2>
-            <p className={styles.muted}>شكلية بس — ما بتزوّدش التقدم ولا فرص الفوز.</p>
-            <div className={styles.boxRow}>
-              {SHOP.map((item) => {
-                const owned = state.accessories.includes(item.id);
-                const on = state.equipped === item.id;
-                return (
-                  <button key={item.id} type="button" className={`${styles.boxBtn} ${on ? styles.boxReady : ''}`} onClick={() => buyOrEquip(item)}>
-                    <span>{item.icon}</span>
-                    <b>{item.label}</b>
-                    <small>{on ? '✓ لابساه' : owned ? 'البسيه' : `${item.coins} 🪙`}</small>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
         </>
       )}
 
