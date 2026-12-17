@@ -26,7 +26,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Link>
           <nav className="nav">
             <Link href="/">{t('nav.home')}</Link>
-            <Link href="/tours">{t('nav.tours')}</Link>
             <Link href="/challenges">{t('nav.challenges')}</Link>
             <Link href="/game">{t('nav.game')}</Link>
             <Link href="/phrases">{t('nav.phrases')}</Link>

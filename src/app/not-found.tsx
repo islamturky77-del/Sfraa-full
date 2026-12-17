@@ -52,8 +52,8 @@ export default function NotFound() {
           <Link href="/" className="btn btn-gold">
             🏠 الصفحة الرئيسية
           </Link>
-          <Link href="/tours" className="btn btn-ghost">
-            ✈️ استكشف الجولات
+          <Link href="/around" className="btn btn-ghost">
+            🌍 لف العالم
           </Link>
         </div>
       </div>

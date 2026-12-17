@@ -50,7 +50,6 @@ const dictAr = {
   // --- App chrome: nav (Shell topbar, src/components/ui.tsx) ---
   'nav.home': 'الرئيسية',
   'nav.guides': 'مرشد محلي',
-  'nav.tours': '🎬 جولات 360°',
   'nav.trips': 'رحلات جماعية',
   'nav.market': 'سوق الهدايا',
   'nav.bring': 'جبلي معاك',
@@ -136,7 +135,6 @@ type Dict = Record<DictKey, string>;
 const dictEn: Dict = {
   'nav.home': 'Home',
   'nav.guides': 'Local Guide',
-  'nav.tours': '🎬 360° Tours',
   'nav.trips': 'Group Trips',
   'nav.market': 'Gift Market',
   'nav.bring': 'Bring for Me',
