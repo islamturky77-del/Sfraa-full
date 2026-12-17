@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, ErrorBox, Shell } from '@/components/ui';
 import { GiftButton } from '@/components/GiftModal';
 import { MONEY_FEATURES } from '@/lib/features';
@@ -74,6 +75,7 @@ interface PassportMini {
 }
 
 export default function ProfilePage({ params }: { params: { id: string } }) {
+  const router = useRouter();
   const [data, setData] = useState<ProfileData | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -156,6 +158,15 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
 
   return (
     <Shell>
+      <p style={{ margin: '0 0 0.7rem' }}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => (window.history.length > 1 ? router.back() : router.push('/passport'))}
+        >
+          → رجوع
+        </button>
+      </p>
       {u.cover_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={u.cover_url} alt="" className={styles.cover} />

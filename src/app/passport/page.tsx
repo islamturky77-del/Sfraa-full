@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor } from '@/lib/images';
@@ -44,7 +45,9 @@ interface LeaderRow {
 
 const MILESTONES = [1, 5, 10, 20];
 
-export default function PassportPage() {
+function PassportInner() {
+  const searchParams = useSearchParams();
+  const userId = searchParams.get('user_id') ?? '';
   const [data, setData] = useState<PassportData | null>(null);
   const [leaders, setLeaders] = useState<LeaderRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,14 +62,13 @@ export default function PassportPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      // Round 4 (Worker G) — honour ?user_id= so a profile's passport mini
-      // can link to that user's passport; without it, the API falls back to
-      // the session user. Read from window.location (client-only) to avoid a
-      // Suspense boundary for useSearchParams.
-      const userId =
-        typeof window !== 'undefined'
-          ? new URLSearchParams(window.location.search).get('user_id') ?? ''
-          : '';
+      // ?user_id= shows that member's passport; without it, the session
+      // user's. useSearchParams (not window.location) so clicking another
+      // member in the leaderboard — a soft navigation to this same route —
+      // actually reloads instead of silently doing nothing.
+      setData(null);
+      setGuest(false);
+      setError('');
       const passUrl = userId
         ? `/api/passport?action=getpassport&user_id=${encodeURIComponent(userId)}`
         : '/api/passport?action=getpassport';
@@ -95,7 +97,7 @@ export default function PassportPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     load();
@@ -124,25 +126,43 @@ export default function PassportPage() {
       {leaders.length === 0 ? (
         <p className="muted">لا توجد جوازات بعد — كن أول من يختم جوازه بنشر تجربة.</p>
       ) : (
-        leaders.map((row) => (
-          <div key={row.user?.id ?? row.rank} className={styles.lbRow}>
-            <span
-              className={`${styles.lbRank} ${row.rank === 1 ? styles.lbRank1 : row.rank === 2 ? styles.lbRank2 : row.rank === 3 ? styles.lbRank3 : ''}`}
-            >
-              {row.rank}
-            </span>
-            <span className={styles.lbName}>
-              {row.user ? (
-                <Link href={`/passport?user_id=${encodeURIComponent(row.user.id)}`}>{row.user.name}</Link>
+        leaders.map((row) => {
+          const inner = (
+            <>
+              <span
+                className={`${styles.lbRank} ${row.rank === 1 ? styles.lbRank1 : row.rank === 2 ? styles.lbRank2 : row.rank === 3 ? styles.lbRank3 : ''}`}
+              >
+                {row.rank}
+              </span>
+              {row.user?.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={row.user.avatar_url} alt="" className={styles.lbAvatar} />
               ) : (
-                'عضو'
+                <span className={`${styles.lbAvatar} ${styles.lbAvatarFallback}`}>{(row.user?.name ?? 'ع').charAt(0)}</span>
               )}
-            </span>
-            <span className={styles.lbStats}>
-              <b>{row.stamps}</b> دولة · <b>{row.continents}</b> قارة
-            </span>
-          </div>
-        ))
+              <span className={styles.lbName}>
+                {row.user ? row.user.name : 'عضو'}
+                {row.user && <small className={styles.lbUser}>@{row.user.username}</small>}
+              </span>
+              <span className={styles.lbStats}>
+                <b>{row.stamps}</b> دولة · <b>{row.continents}</b> قارة
+              </span>
+              {row.user && <span className={styles.lbChevron} aria-hidden="true">‹</span>}
+            </>
+          );
+          return row.user ? (
+            <Link
+              key={row.user.id}
+              href={`/profile/${encodeURIComponent(row.user.id)}`}
+              className={`${styles.lbRow} ${styles.lbRowLink}`}
+              aria-label={`فتح بروفايل ${row.user.name}`}
+            >
+              {inner}
+            </Link>
+          ) : (
+            <div key={row.rank} className={styles.lbRow}>{inner}</div>
+          );
+        })
       )}
     </Card>
   );
@@ -362,5 +382,13 @@ export default function PassportPage() {
         </>
       ) : null}
     </Shell>
+  );
+}
+
+export default function PassportPage() {
+  return (
+    <Suspense fallback={<Shell><p>جارٍ التحميل…</p></Shell>}>
+      <PassportInner />
+    </Suspense>
   );
 }
