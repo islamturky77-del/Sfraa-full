@@ -434,3 +434,36 @@
 .tabBtn{flex:1;min-width:70px;padding:10px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-weight:700;cursor:pointer}
 .tabActive{background:#7c3aed;color:#fff;border-color:#7c3aed}
 .nextAction{text-align:center;font-weight:700;margin:10px 0 2px;opacity:.95}
+
+/* ---- farm production loop ---- */
+.subtitle{margin:.3rem 0 0;opacity:.8;font-weight:700}
+.hud{grid-template-columns:repeat(3,1fr)}
+@media(min-width:640px){.hud{grid-template-columns:repeat(6,1fr)}}
+.foodPick{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.foodChip{display:flex;flex-direction:column;gap:.15rem;padding:.7rem .3rem;border-radius:16px;border:2px solid var(--border,#e5ddf5);background:#faf7ff;font:inherit;font-weight:800;cursor:pointer}
+.foodChip small{opacity:.75;font-size:.72rem;font-weight:700}
+.foodChipOn{border-color:#e56b8c;background:linear-gradient(180deg,#fff7fa,#ffe3ec)}
+.seedPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:.5rem;margin:.6rem 0}
+.seedChip{display:flex;flex-direction:column;gap:.15rem;padding:.65rem .3rem;border-radius:16px;border:2px solid var(--border,#e5ddf5);background:#f4fbf0;font:inherit;font-weight:800;cursor:pointer}
+.seedChip small{opacity:.75;font-size:.72rem;font-weight:700}
+.seedChipOn{border-color:#58a05c;background:linear-gradient(180deg,#f0fbe9,#dcf5cf)}
+.seedLocked{opacity:.55}
+.harvestAll{width:100%;padding:.85rem;border:none;border-radius:16px;background:linear-gradient(135deg,#58a05c,#2e7d32);color:#fff;font:inherit;font-weight:900;font-size:1.05rem;cursor:pointer;margin:.4rem 0 .8rem}
+.farmGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}
+@media(max-width:520px){.farmGrid{grid-template-columns:repeat(2,1fr)}}
+.plot{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.8rem .35rem;border-radius:18px;border:2px solid #d9c7a7;background:linear-gradient(180deg,#fdf3df,#f3dfba);font:inherit;font-weight:800;text-align:center;min-height:132px;justify-content:center}
+.plot small{opacity:.8;font-size:.75rem;font-weight:700}
+.plotIcon{font-size:2.1rem;line-height:1}
+.plotEmpty{cursor:pointer;border-style:dashed;background:linear-gradient(180deg,#fbf6ea,#efe0c2)}
+.plotEmpty:active{transform:scale(.96)}
+.plotLocked{opacity:.6;background:#f1edf7;border-color:var(--border,#e5ddf5)}
+.plotReady{border-color:#ffd54f;background:linear-gradient(180deg,#fff8e1,#ffe9a8);animation:boxPulse 1.2s ease-in-out infinite}
+.plotTrack{width:100%;height:10px;background:#e8dcc0;border-radius:999px;overflow:hidden}
+.plotFill{height:100%;background:linear-gradient(90deg,#8fd694,#58a05c);border-radius:999px;transition:width .6s ease}
+.plotBtns{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
+.plotBtn{padding:.45rem .7rem;border:none;border-radius:999px;background:linear-gradient(135deg,#58a05c,#2e7d32);color:#fff;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
+.plotBtnHarvest{background:linear-gradient(135deg,#e56b8c,#7c4dff)}
+.shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.55rem}
+.shopItem{display:flex;flex-direction:column;gap:.3rem;padding:.75rem;border-radius:16px;border:1px solid var(--border,#e5ddf5);background:#faf7ff}
+.shopItem small{opacity:.75;font-weight:700}
+.taskClaim:disabled{opacity:.55}
