@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
 import { coverFor, experienceCoverFor } from '@/lib/images';
 import { placePhotoFor } from '@/lib/placePhotos';
+import { countryFallbackImage } from '@/lib/countryFallbackImages';
 import { appInitials } from '@/lib/countryApps';
 import { detectStorePlatform, appStoreSearchUrl, googlePlaySearchUrl, openStoreExternal, type StorePlatform } from '@/lib/storeLinks';
 import { PLACE_CATEGORIES, priceLabel } from '@/lib/placesData';
@@ -519,9 +520,11 @@ export default function CountryPage() {
                 {visiblePlaces.length > 0 ? (
                   <div className={styles.placesGrid}>
                     {visiblePlaces.map((p, i) => {
-                      // A real, distinct <img> per place (Wikimedia, verified 200);
-                      // hero image only as last resort when a place has no mapping.
-                      const photo = placePhotoFor(p.nameEn) ?? heroImg;
+                      // Verified photo of the place itself when one exists;
+                      // otherwise a labelled country fallback image — never
+                      // a photo of a different place.
+                      const ownPhoto = placePhotoFor(p.nameEn);
+                      const photo = ownPhoto ?? countryFallbackImage(code) ?? heroImg;
                       const failed = Boolean(imgFailed[p.nameEn]);
                       const catMeta = PLACE_CATEGORIES[p.category as keyof typeof PLACE_CATEGORIES];
                       return (
@@ -540,6 +543,7 @@ export default function CountryPage() {
                             )}
                             <span className={styles.placeCat}>{catMeta ? `${catMeta.icon} ${catMeta.ar}` : p.category}</span>
                             {p.real ? <span className={styles.realBadge}>⭐ موثّق</span> : null}
+                            {!ownPhoto && photo ? <span className={styles.fallbackBadge}>📷 صورة الدولة</span> : null}
                           </div>
                           <div className={styles.placeBody}>
                             <div className={styles.placeHead}>

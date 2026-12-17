@@ -274,6 +274,17 @@
   border-radius: 999px;
   padding: 0.15rem 0.55rem;
 }
+.fallbackBadge {
+  position: absolute;
+  bottom: 0.5rem;
+  inset-inline-start: 0.5rem;
+  background: rgba(17, 24, 39, 0.78);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+}
 
 /* ===== Emergency numbers (round 4) ===== */
 .sosNums {
