@@ -345,6 +345,7 @@ export default function CatGame() {
   const [helpFrom, setHelpFrom] = useState('');
   const [countdown, setCountdown] = useState('');
   const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState<'tasks' | 'friends' | 'shop' | 'rules'>('tasks');
   const moodTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -641,7 +642,7 @@ export default function CatGame() {
           <span style={{ left: '25%' }}>🎁25</span>
           <span style={{ left: '50%' }}>🎁50</span>
           <span style={{ left: '75%' }}>🎁75</span>
-          <span style={{ left: '86%' }}>🎁90</span>
+          <span style={{ left: '82%' }}>🎁90</span>
           <span style={{ right: 0 }}>100% 🎁</span>
         </div>
         <p className={styles.dailyLine}>
@@ -698,6 +699,14 @@ export default function CatGame() {
         </button>
       </div>
 
+      <p className={styles.nextAction} role="status">
+        {state.food < FEED_COST
+          ? '👇 خطوتك الجاية: اعمل مهمة من تبويب المهام عشان تكسب أكل 🐟'
+          : feedLeft <= 0
+            ? '✅ خلّصت إطعام النهاردة المحسوب — العب ودلّع قطتك، ومهام الغد بعد ' + countdown
+            : `👇 خطوتك الجاية: أطعم ${state.name} (عندك ${state.food} 🐟) أو كمّل مهام اليوم`}
+      </p>
+
       <div className={styles.actions4}>
         {ACTIONS.slice(1).map((a) => {
           const left = Math.max(0, a.dailyCap - state.actionsToday[a.id]);
@@ -730,6 +739,27 @@ export default function CatGame() {
         ))}
       </div>
 
+      <nav className={styles.tabs} aria-label="أقسام اللعبة">
+        {([
+          ['tasks', '🎯 المهام'],
+          ['friends', '💗 الأصدقاء'],
+          ['shop', '🛍️ المتجر'],
+          ['rules', '📜 القواعد'],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={`${styles.tabBtn} ${tab === id ? styles.tabActive : ''}`}
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'tasks' && (
+      <>
       <section className={styles.card}>
         <h2>🎁 صناديق المراحل</h2>
         <div className={styles.boxRow}>
@@ -790,6 +820,11 @@ export default function CatGame() {
         <p className={styles.muted}>الأكل ما بيتباعش، والدخول مجاني، ومفيش شراء يزوّد فرص الفوز.</p>
       </section>
 
+      </>
+      )}
+
+      {tab === 'friends' && (
+      <>
       <section className={styles.card}>
         <h2>💗 ساعد صديق واكسبوا إنتوا الاتنين</h2>
         <p className={styles.muted}>
@@ -834,6 +869,11 @@ export default function CatGame() {
         </p>
       </section>
 
+      </>
+      )}
+
+      {tab === 'shop' && (
+      <>
       <section className={styles.card}>
         <h2>🛍️ متجر القطة بالعملات 🪙</h2>
         <p className={styles.muted}>إكسسوارات شكلية بس — ما بتزوّدش التقدم ولا فرص الفوز.</p>
@@ -891,6 +931,10 @@ export default function CatGame() {
         </p>
       </section>
 
+      </>
+      )}
+
+      {tab === 'rules' && (
       <section className={styles.card}>
         <h2>📜 قواعد الموسم</h2>
         <ul className={styles.rules}>
@@ -908,6 +952,7 @@ export default function CatGame() {
           </li>
         </ul>
       </section>
+      )}
     </div>
   );
 }

@@ -42,6 +42,7 @@ function GuessGame() {
   const [result, setResult] = useState<{ correct: boolean; points_earned: number; answer: { code: string; name_ar: string } } | null>(null);
   const [checkingIn, setCheckingIn] = useState(false);
   const [checkinMsg, setCheckinMsg] = useState('');
+  const [imgErr, setImgErr] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -166,15 +167,15 @@ function GuessGame() {
                 سلسلة إجاباتك الصحيحة: {data.streak} · نقاطك: {data.my_points}
               </span>
             </p>
-            {data.country.cover_url ? (
+            {data.country.cover_url && !imgErr ? (
               <div className={styles.coverWrap}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={data.country.cover_url} alt="صورة الدولة" />
+                <img src={data.country.cover_url} alt="صورة الدولة" onError={() => setImgErr(true)} />
                 <span className={styles.coverTag}>📍 خمّن هذه الدولة</span>
                 <p className={styles.coverCaption}>{data.country.cover_note}</p>
               </div>
             ) : (
-              <div className="notice">🖼️ {data.country.cover_note}</div>
+              <div className="notice">🖼️ تعذّر تحميل صورة اليوم — خمّن من الخيارات، وارجع بكرة لصورة جديدة.</div>
             )}
             {data.played ? (
               <div className={`${styles.result} ${data.played_correct ? styles.resultOk : styles.resultBad}`}>

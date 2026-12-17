@@ -11,6 +11,14 @@ export const COUNTRY_IMAGES: Record<string, string> = {
   AE: '/api/img/dubai.jpg',
   TH: '/api/img/bangkok.jpg',
   JP: '/api/img/kyoto.jpg',
+  // Landmark photos for game countries with no experience cover yet
+  // (curl-verified 2026-12-17: HTTP 200 image/jpeg via Special:FilePath).
+  SA: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kingdom%20Centre%20Riyadh%202024.jpeg?width=1200',
+  IT: 'https://commons.wikimedia.org/wiki/Special:FilePath/Colosseum%20in%20Rome%2C%20Italy%20-%20April%202007.jpg?width=1200',
+  ES: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sagrada%20Familia%2001.jpg?width=1200',
+  GB: 'https://commons.wikimedia.org/wiki/Special:FilePath/Palace%20of%20Westminster%20from%20the%20dome%20on%20Methodist%20Central%20Hall.jpg?width=1200',
+  US: 'https://commons.wikimedia.org/wiki/Special:FilePath/Statue%20of%20Liberty%207.jpg?width=1200',
+  DE: 'https://commons.wikimedia.org/wiki/Special:FilePath/Brandenburger%20Tor%20Berlin.jpg?width=1200',
 };
 
 export const SITE_URL = 'https://sfraa-full-islamturky.vercel.app';

@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { getServerClient } from '@/lib/supabase';
 import { getSessionUser, requireUser } from '@/lib/auth';
 import type { CountryRow, UserRow } from '@/lib/types';
+import { coverFor } from '@/lib/images';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -118,6 +119,9 @@ export async function GET(req: NextRequest) {
       .limit(1)
       .maybeSingle();
     const cover = exp as { cover_image_url: string | null; title: string } | null;
+    // Fallback: every game country has a landmark/cover photo in COUNTRY_IMAGES,
+    // so the daily photo is never empty (SA/IT/ES/GB/US/DE have no experience yet).
+    const coverUrl = coverFor(code, cover?.cover_image_url ?? null);
     const me = await getSessionUser();
     let played: GamePlayRow | null = null;
     let streak = 0;
@@ -136,11 +140,11 @@ export async function GET(req: NextRequest) {
       date,
       country: {
         code: null, // hidden until played
-        cover_url: cover?.cover_image_url ?? null,
-        cover_source: cover ? 'experience' : 'none',
+        cover_url: coverUrl,
+        cover_source: cover ? 'experience' : coverUrl ? 'landmark' : 'none',
         cover_note: cover
           ? 'الصورة من تجربة منشورة عن هذه الدولة على سفرة'
-          : 'لا توجد صورة تجربة لهذه الدولة بعد — خمّن من الخيارات',
+          : 'صورة معلم مشهور في هذه الدولة — خمّنها',
       },
       options: optionsOut,
       played: played !== null,

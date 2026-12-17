@@ -283,8 +283,8 @@ export default function CountryPage() {
     <Shell>
       {/* ===== Hero ===== */}
       <section className={styles.hero}>
-        {heroImg ? (
-          <img src={heroImg} alt={data.country.name_ar} className={styles.heroImg} />
+        {heroImg && !imgFailed['__hero'] ? (
+          <img src={heroImg} alt={data.country.name_ar} className={styles.heroImg} onError={() => setImgFailed((f) => ({ ...f, __hero: true }))} />
         ) : (
           <div className={styles.heroFallback} aria-hidden="true">🌍</div>
         )}
@@ -397,8 +397,8 @@ export default function CountryPage() {
                 return (
                   <article key={e.id} className={styles.expCard}>
                     <Link href={`/experience/${e.id}`} className={styles.expImgLink}>
-                      {cover ? (
-                        <img src={cover} alt={e.title} className={styles.expImg} loading="lazy" />
+                      {cover && !imgFailed[`exp:${e.id}`] ? (
+                        <img src={cover} alt={e.title} className={styles.expImg} loading="lazy" onError={() => setImgFailed((f) => ({ ...f, [`exp:${e.id}`]: true }))} />
                       ) : (
                         <div className={styles.expImgFallback} aria-hidden="true">✈️</div>
                       )}
@@ -510,7 +510,7 @@ export default function CountryPage() {
                                 onError={() => setImgFailed((f) => ({ ...f, [p.nameEn]: true }))}
                               />
                             ) : (
-                              <div className={styles.placeImgError} role="alert">⚠️ تعذّر تحميل صورة هذا المكان</div>
+                              <div className={styles.placeImgError} aria-hidden="true">{catMeta?.icon ?? '📍'} {p.nameAr}</div>
                             )}
                             <span className={styles.placeCat}>{catMeta ? `${catMeta.icon} ${catMeta.ar}` : p.category}</span>
                             {p.real ? <span className={styles.realBadge}>⭐ موثّق</span> : null}

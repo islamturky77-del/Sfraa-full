@@ -429,3 +429,8 @@
 .shareRow { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; margin-top:.6rem; }
 .shareBtn { text-align:center; padding:.75rem .4rem; border-radius:16px; background:#efe9fb; color:#5e35b1; font-weight:800; text-decoration:none; }
 @media (max-width:520px){ .boxRow{grid-template-columns:repeat(4,1fr);gap:.35rem} .boxBtn{font-size:.82rem} .streakDay{font-size:.62rem} }
+
+.tabs{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.tabBtn{flex:1;min-width:70px;padding:10px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-weight:700;cursor:pointer}
+.tabActive{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.nextAction{text-align:center;font-weight:700;margin:10px 0 2px;opacity:.95}
