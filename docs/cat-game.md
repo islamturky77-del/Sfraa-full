@@ -7,7 +7,17 @@ this doc remains the internal record of what is still local-only.
 
 ## Loop
 Real tasks inside Sfraa (check-in streak, browse, like, comment, share,
-guess-the-country, publish) pay seeds + coins + fertilizer → plant plots
+guess-the-country, publish) pay seeds + coins + fertilizer → plant plots.
+Task rewards unlock only after the real action happens that day
+(2026-12-17 fix): each action records a same-day event
+(`src/lib/taskEvents.ts`; browse = 8s read or scroll on an experience,
+like/comment/share/publish/guess recorded on success, check-in automatic
+on entering), and signed-in players are also cross-checked server-side
+(`GET /api/game/tasks` — today's likes/comments/experiences/stories/
+game_plays). The UI shows locked → done → claimed; claiming without
+doing the task is blocked. Per Islam (2026-12-17) the UI/rules never
+explain the difficulty curve or its bands — calibration stays internal
+to this doc and the code.
 (6 start, expand to 12 by farm level + coins) → water to start the timer,
 fertilize (-25% time), clear weeds/pests (uncleared = -1 yield each) →
 crops grow on real timers (mint 1m, wheat 5m, carrot 15m, corn 30m,

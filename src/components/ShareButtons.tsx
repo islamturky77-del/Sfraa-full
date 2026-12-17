@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { recordTaskEvent } from '@/lib/taskEvents';
 
 // Share buttons for an experience (or any page): WhatsApp, Facebook and
 // copy-link. The shared URL defaults to the current page URL, resolved on
@@ -52,6 +53,7 @@ export function ShareButtons({
       }
       document.body.removeChild(ta);
     }
+    recordTaskEvent('share');
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 2500);
@@ -74,6 +76,7 @@ export function ShareButtons({
         className="btn"
         style={{ ...linkStyle, background: '#25d366', color: '#06351b' }}
         href={whatsappHref}
+        onClick={() => recordTaskEvent('share')}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="مشاركة عبر واتساب"
@@ -84,6 +87,7 @@ export function ShareButtons({
         className="btn"
         style={{ ...linkStyle, background: '#1877f2', color: '#fff' }}
         href={facebookHref}
+        onClick={() => recordTaskEvent('share')}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="مشاركة عبر فيسبوك"

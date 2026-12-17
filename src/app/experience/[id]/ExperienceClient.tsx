@@ -9,6 +9,7 @@ import { MONEY_FEATURES } from '@/lib/features';
 import { ReportButton, BlockButton } from '@/components/ReportBlock';
 import { ShareButtons } from '@/components/ShareButtons';
 import { coverFor } from '@/lib/images';
+import { recordTaskEvent } from '@/lib/taskEvents';
 import { experiencePlans, type ExperiencePlan } from '@/lib/experiencePlans';
 import s from './experience.module.css';
 
@@ -49,19 +50,45 @@ export default function ExperienceClient() {
   };
   useEffect(load, [id]);
 
+  // «قطة سفرة» browse task: counts only after really reading the
+  // experience — 8 seconds on the page or a meaningful scroll.
+  const browsed = Boolean(data);
+  useEffect(() => {
+    if (!browsed) return;
+    let done = false;
+    const mark = () => {
+      if (done) return;
+      done = true;
+      recordTaskEvent('browse');
+    };
+    const timer = setTimeout(mark, 8000);
+    const onScroll = () => { if (window.scrollY > 350) mark(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [browsed, id]);
+
   const post = async (path: string, body?: Record<string, unknown>) => {
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const d = await r.json();
     if (!d.ok) setErr(d.error ?? 'حدث خطأ');
     return d;
   };
-  const toggleLike = async () => { const d = await post(`/api/experiences/${id}/like`); if (d.ok) load(); };
+  const toggleLike = async () => {
+    const d = await post(`/api/experiences/${id}/like`);
+    if (d.ok) {
+      if (d.liked) recordTaskEvent('like');
+      load();
+    }
+  };
   const toggleSave = async () => { const d = await post(`/api/experiences/${id}/save`); if (d.ok) load(); };
   const submitRating = async () => { const d = await post(`/api/experiences/${id}/rate`, { rating: myRating }); if (d.ok) load(); };
   const submitComment = async () => {
     if (!comment.trim()) return;
     const d = await post(`/api/experiences/${id}/comment`, { body: comment, parentCommentId: replyTo });
-    if (d.ok) { setComment(''); setReplyTo(null); load(); }
+    if (d.ok) { recordTaskEvent('comment'); setComment(''); setReplyTo(null); load(); }
   };
 
   if (err && !data) return <Shell><ErrorBox msg={err} /></Shell>;

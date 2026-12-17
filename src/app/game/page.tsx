@@ -5,6 +5,7 @@ import { Shell, Card, ErrorBox } from '@/components/ui';
 import styles from './game.module.css';
 import catStyles from './cat.module.css';
 import CatGame from '@/components/CatGame';
+import { recordTaskEvent } from '@/lib/taskEvents';
 
 interface Option {
   code: string;
@@ -49,6 +50,7 @@ function GuessGame() {
     try {
       const d = await fetch('/api/game?action=getdailygame').then((r) => r.json());
       if (!d.ok) throw new Error(d.error || 'تعذّر تحميل اللعبة');
+      if (d.played) recordTaskEvent('guess');
       setData(d);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'خطأ غير متوقع');
@@ -75,6 +77,7 @@ function GuessGame() {
       });
       const d = await r.json();
       if (!d.ok) throw new Error(d.error);
+      recordTaskEvent('guess');
       if (d.already) {
         await load();
         return;
@@ -250,6 +253,9 @@ function GuessGame() {
 
 export default function GamePage() {
   const [tab, setTab] = useState<'cat' | 'guess'>('cat');
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'guess') setTab('guess');
+  }, []);
   return (
     <Shell>
       <div className={catStyles.tabs} role="tablist" aria-label="ألعاب سفرة">

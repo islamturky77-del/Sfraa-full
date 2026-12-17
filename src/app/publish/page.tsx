@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shell, ErrorBox } from '@/components/ui';
+import { recordTaskEvent } from '@/lib/taskEvents';
 import s from './publish.module.css';
 
 /* ---------- ported verbatim from the public preview (renderPubForm /
@@ -273,6 +274,7 @@ export default function PublishPage() {
       });
       const d = await r.json();
       if (!d.ok) { setErr(d.error ?? 'تعذر النشر'); return; }
+      recordTaskEvent('publish');
       router.push(`/experience/${d.experience.id}`);
     } catch {
       setErr('تعذر الاتصال بالخادم');

@@ -28,6 +28,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 
 const CatScene3D = dynamic(() => import('./CatScene3D'), { ssr: false });
+import { recordTaskEvent, todaysTaskEvents, taskDayKey } from '@/lib/taskEvents';
 import styles from '@/app/game/cat.module.css';
 
 type Mood = 'idle' | 'eat' | 'play' | 'clean' | 'sleep' | 'pet';
@@ -145,16 +146,16 @@ const CARE: { id: CareId; icon: string; label: string; dailyCap: number; mood: M
 const STREAK_COINS = [20, 30, 40, 50, 60, 80, 120];
 
 const TASKS: {
-  id: string; icon: string; label: string; href: string; note: string;
+  id: string; icon: string; label: string; href: string; note: string; verify: string;
   coins: number; fertilizer: number; seeds: Partial<Record<CropId, number>>;
 }[] = [
-  { id: 'checkin', icon: '🔥', label: 'تسجيل الحضور اليومي', href: '/game', note: 'سلسلة أيام = عملات أكثر', coins: 0, fertilizer: 1, seeds: { wheat: 3 } },
-  { id: 'browse', icon: '🧭', label: 'تصفح تجربة سفر', href: '/search', note: '', coins: 20, fertilizer: 0, seeds: { carrot: 2 } },
-  { id: 'like', icon: '❤️', label: 'إعجاب بتجربة', href: '/', note: '', coins: 10, fertilizer: 0, seeds: { wheat: 2 } },
-  { id: 'comment', icon: '💬', label: 'تعليق على تجربة', href: '/', note: '', coins: 30, fertilizer: 1, seeds: { corn: 2 } },
-  { id: 'share', icon: '📤', label: 'مشاركة تجربة', href: '/', note: '', coins: 30, fertilizer: 0, seeds: { tomato: 1 } },
-  { id: 'guess', icon: '🌍', label: 'لعبة خمّن الدولة', href: '/game', note: '', coins: 40, fertilizer: 0, seeds: { pumpkin: 1 } },
-  { id: 'publish', icon: '📸', label: 'نشر تجربة أو قصة', href: '/publish', note: 'الأكبر مكافأة', coins: 80, fertilizer: 2, seeds: { strawberry: 2 } },
+  { id: 'checkin', icon: '🔥', label: 'تسجيل الحضور اليومي', href: '/game', note: 'سلسلة أيام = عملات أكثر', verify: 'بيتحقق تلقائيًا أول ما تدخل اللعبة النهاردة', coins: 0, fertilizer: 1, seeds: { wheat: 3 } },
+  { id: 'browse', icon: '🧭', label: 'تصفح تجربة سفر', href: '/search', note: '', verify: 'افتح تجربة واقرأها شوية (٨ ثواني أو مرّر لتحت)', coins: 20, fertilizer: 0, seeds: { carrot: 2 } },
+  { id: 'like', icon: '❤️', label: 'إعجاب بتجربة', href: '/', note: '', verify: 'اعمل إعجاب فعلي على أي تجربة النهاردة', coins: 10, fertilizer: 0, seeds: { wheat: 2 } },
+  { id: 'comment', icon: '💬', label: 'تعليق على تجربة', href: '/', note: '', verify: 'اكتب تعليق فعلي على أي تجربة النهاردة', coins: 30, fertilizer: 1, seeds: { corn: 2 } },
+  { id: 'share', icon: '📤', label: 'مشاركة تجربة', href: '/', note: '', verify: 'شارك تجربة واتساب أو فيسبوك أو انسخ رابطها', coins: 30, fertilizer: 0, seeds: { tomato: 1 } },
+  { id: 'guess', icon: '🌍', label: 'لعبة خمّن الدولة', href: '/game?tab=guess', note: '', verify: 'العب تخمين النهاردة فعلًا', coins: 40, fertilizer: 0, seeds: { pumpkin: 1 } },
+  { id: 'publish', icon: '📸', label: 'نشر تجربة أو قصة', href: '/publish', note: 'الأكبر مكافأة', verify: 'انشر تجربة أو قصة النهاردة', coins: 80, fertilizer: 2, seeds: { strawberry: 2 } },
 ];
 
 const BOXES = [
@@ -408,7 +409,41 @@ export default function CatGame() {
   const [selectedSeed, setSelectedSeed] = useState<CropId>('wheat');
   const [selectedFood, setSelectedFood] = useState<FoodId>('basic');
   const [now, setNow] = useState(Date.now());
+  const [verifiedTasks, setVerifiedTasks] = useState<string[]>([]);
   const moodTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Task rewards unlock only after the real action happened today:
+  // local action events (recorded by the action itself) plus, for
+  // signed-in players, server records of today's like/comment/publish/
+  // guess. Check-in verifies automatically on entering the game.
+  const refreshVerified = useCallback(async () => {
+    recordTaskEvent('checkin');
+    const local = todaysTaskEvents() as string[];
+    setVerifiedTasks((prev) => [...new Set([...prev, ...local])]);
+    try {
+      const d = await fetch(`/api/game/tasks?day=${taskDayKey()}`).then((r) => r.json());
+      if (d.ok && Array.isArray(d.verified)) {
+        setVerifiedTasks((prev) => [...new Set([...prev, ...local, ...d.verified])]);
+      }
+    } catch {
+      /* offline — local events still apply */
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshVerified();
+    const onFocus = () => refreshVerified();
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [refreshVerified]);
+
+  useEffect(() => {
+    if (tab === 'tasks') refreshVerified();
+  }, [tab, refreshVerified]);
 
   useEffect(() => {
     const s = loadState();
@@ -748,6 +783,11 @@ export default function CatGame() {
   function claimTask(task: (typeof TASKS)[number]) {
     const s = clone();
     if (!s || s.tasksToday.includes(task.id)) return;
+    if (!verifiedTasks.includes(task.id)) {
+      setMsg(`🔒 لسه ما عملتش المهمة: ${task.verify} — وبعدها دوس استلم`);
+      refreshVerified();
+      return;
+    }
     let coins = task.coins;
     if (task.id === 'checkin') {
       const gap = s.lastCheckin ? dayDiff(s.lastCheckin, todayKey()) : 99;
@@ -901,8 +941,6 @@ export default function CatGame() {
         <div className={styles.progressTrack} aria-label={`التقدم ${state.progress.toFixed(1)} بالمئة`}>
           <div className={styles.progressFill} style={{ width: `${state.progress}%` }} />
           {BOXES.map((b) => <i key={b.at} style={{ insetInlineStart: `${b.at}%` }} title={`${b.at}%`} />)}
-          <i style={{ insetInlineStart: '85%' }} title="85%" />
-          <i style={{ insetInlineStart: '95%' }} title="95%" />
         </div>
         <div className={styles.progressMarks} dir="ltr" aria-hidden>
           <span style={{ left: 0 }}>0%</span>
@@ -913,7 +951,7 @@ export default function CatGame() {
           <span style={{ right: 0 }}>100% 🎁</span>
         </div>
         <p className={styles.dailyLine}>
-          بعد 85% أصعب، وبعد 95% أصعب جدًا · إطعام محسوب اليوم:{' '}
+          إطعام محسوب اليوم:{' '}
           <b dir="ltr">{feedUsed}/{FEED_DAILY_CAP}</b> · مهام وطلبات الغد بعد <b dir="ltr">{countdown}</b>
         </p>
       </div>
@@ -1159,18 +1197,30 @@ export default function CatGame() {
               ))}
             </div>
             {TASKS.map((t) => {
-              const done = state.tasksToday.includes(t.id);
+              const claimed = state.tasksToday.includes(t.id);
+              const verified = verifiedTasks.includes(t.id);
               const coins = t.id === 'checkin' ? STREAK_COINS[Math.min(state.streak, 6)] : t.coins;
               return (
                 <div key={t.id} className={styles.taskRow}>
                   <span>
                     {t.icon} {t.label} <b>{rewardText(t, coins)}</b>
                     {t.note && <small className={styles.taskNote}> {t.note}</small>}
+                    <small className={styles.taskNote}>
+                      {claimed ? ' ✓ اتستلمت النهاردة'
+                        : verified ? ' ✅ اتعملت! دوس استلم'
+                        : ` 🔒 لسه ما اتعملتش — ${t.verify}`}
+                    </small>
                   </span>
                   <span className={styles.taskBtns}>
-                    {t.id !== 'checkin' && <Link href={t.href} className={styles.taskGo}>اعملها</Link>}
-                    <button type="button" disabled={done} onClick={() => claimTask(t)} className={styles.taskClaim}>
-                      {done ? '✓ اتستلمت' : 'استلم'}
+                    {!claimed && t.id !== 'checkin' && <Link href={t.href} className={styles.taskGo}>اعملها</Link>}
+                    <button
+                      type="button"
+                      disabled={claimed || !verified}
+                      title={!claimed && !verified ? `اعمل المهمة الأول: ${t.verify}` : undefined}
+                      onClick={() => claimTask(t)}
+                      className={styles.taskClaim}
+                    >
+                      {claimed ? '✓ اتستلمت' : verified ? 'استلم' : '🔒 استلم'}
                     </button>
                   </span>
                 </div>
@@ -1316,7 +1366,7 @@ export default function CatGame() {
               </button>
             </label>
             <p className={styles.muted}>
-              قطتك بتكبر مع تقدمك: فيونكة عند 50%، طوق بجرس عند 85%، قبعة عند 95%، وتاج عند 100% 👑
+              قطتك بتكبر وتتزيّن كل ما تقدمك يزيد، لحد التاج عند 100% 👑
               ولو غبت يومين أو أكتر هتلاقي مكافأة رجوع من غير عقاب.
             </p>
           </section>
@@ -1330,7 +1380,7 @@ export default function CatGame() {
             <li>اعمل مهام سفرة اليومية واكسب بذور وعملات وسماد، وازرع أرضك واسقي وسمّد وشيل الأعشاب والآفات لحد الحصاد.</li>
             <li>حوّل المحصول في المطحنة والمطبخ لطعام قطة، وسلّم طلبات السوق عشان تكسب عملات وتوسّع مزرعتك وتفتح محاصيل أقوى.</li>
             <li>أطعم قطتك واعتني بيها كل يوم عشان تقدمها الشهري يزيد. الوجبات الأقوى تقدّمها أسرع.</li>
-            <li>التقدم سهل لحد 85%، وبعدها أصعب، وبعد 95% أصعب جدًا لحد 100% — الوصول محتاج التزام يومي طول الشهر تقريبًا.</li>
+            <li>العب كل يوم واجمع وطوّر قطتك، واوصل 100% خلال الشهر واكسب جائزتك.</li>
             <li><b>كل من يوصل 100% خلال الشهر يكسب — من غير سقف لعدد الفائزين.</b></li>
             <li>الجائزة عشوائية وتتحدد لكل مستخدم لحظة بداية اللعبة (5,000 جنيه أو آيفون أو رحلة سفر مدفوعة)، وتظهر من البداية وتثبت طول الشهر.</li>
             <li>الدخول مجاني، ومفيش شراء بفلوس حقيقية يزوّد فرص الفوز. حساب واحد لكل شخص، والغش يلغي الفوز.</li>
