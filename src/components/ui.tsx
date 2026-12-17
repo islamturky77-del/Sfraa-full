@@ -37,6 +37,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/group-trips">👥 رحلات جماعية</Link>
             <Link href="/golden-ticket">🎫 التذكرة الذهبية</Link>
             <Link href="/creators">⭐ صنّاع المحتوى</Link>
+            <Link href="/visa">🛂 فحص الفيزا</Link>
+            <Link href="/scam-shield">🛡️ درع النصب</Link>
+            <Link href="/camera-translator">📷 مترجم الكاميرا</Link>
+            <Link href="/conversation-translator">🗣️ مترجم المحادثة</Link>
             {MONEY_FEATURES && (
               <>
                 <Link href="/guides">{t('nav.guides')}</Link>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import CinemaSection from '@/components/CinemaSection';
 import { coverFor, experienceCoverFor } from '@/lib/images';
 import { placePhotoFor } from '@/lib/placePhotos';
 import { countryFallbackImage } from '@/lib/countryFallbackImages';
@@ -37,17 +38,18 @@ type PlaceCardData = {
 
 type Exp = { id: string; title: string; trip_type: string | null; season: string | null; days: number | null; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null; users?: { name: string } | null };
 
-type TabId = 'overview' | 'places' | 'transport' | 'apps' | 'phrases' | 'emergency';
-const TAB_IDS: TabId[] = ['overview', 'places', 'transport', 'apps', 'phrases', 'emergency'];
+type TabId = 'overview' | 'places' | 'transport' | 'apps' | 'cinema' | 'phrases' | 'emergency';
+const TAB_IDS: TabId[] = ['overview', 'places', 'transport', 'apps', 'cinema', 'phrases', 'emergency'];
 const TAB_HASH: Record<TabId, string> = {
   overview: 'overview', places: 'places', transport: 'transport',
-  apps: 'apps', phrases: 'phrases', emergency: 'emergency',
+  apps: 'apps', cinema: 'cinema', phrases: 'phrases', emergency: 'emergency',
 };
 const TAB_META: { id: TabId; icon: string; label: string }[] = [
   { id: 'overview', icon: '🏠', label: 'نظرة عامة' },
   { id: 'places', icon: '🗺️', label: 'الأماكن المشهورة' },
   { id: 'transport', icon: '🚍', label: 'دليل المواصلات' },
   { id: 'apps', icon: '📱', label: 'التطبيقات' },
+  { id: 'cinema', icon: '🎬', label: 'السينما دلوقتي' },
   { id: 'phrases', icon: '🗣️', label: 'العبارات' },
   { id: 'emergency', icon: '🚨', label: 'دليل الطوارئ' },
 ];
@@ -661,6 +663,8 @@ export default function CountryPage() {
             <p className="muted">⭐ «محلي» = تطبيق محلي أو الأشهر استخدامًا داخل هذه الدولة نفسها · 🌍 «عالمي» = تطبيق دولي أو إقليمي يعمل في دول كثيرة. توفر أي تطبيق قد يختلف من مدينة لأخرى داخل الدولة — تأكد قبل السفر.</p>
           </Card>
         )}
+
+        {tab === 'cinema' && <CinemaSection code={code} countryName={data.country.name_ar} />}
 
         {tab === 'phrases' && (
           <section>

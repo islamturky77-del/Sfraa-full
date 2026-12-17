@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Shell, ErrorBox } from '@/components/ui';
-import { scheduleWeeklyChallengeReminder } from '@/lib/native';
+import { scheduleWeeklyChallengeReminder, setCatReminder } from '@/lib/native';
 import s from './notifications.module.css';
 
 interface Notification {
@@ -30,6 +30,9 @@ const KIND_EMOJI: Record<string, string> = {
   streak_badge: '🏅',
   checkin: '📍',
   gift: '🎁',
+  group_trip_request: '👥',
+  group_trip_cancelled: '👥',
+  group_trip_accepted: '🎉',
   tip: '💰',
   referral: '🤝',
   withdrawal: '🏦',
@@ -51,6 +54,10 @@ function hrefFor(n: Notification): string | null {
       return n.ref_id ? `/experience/${n.ref_id}` : null;
     case 'weekly_challenge':
       return '/challenges';
+    case 'group_trip_request':
+    case 'group_trip_cancelled':
+    case 'group_trip_accepted':
+      return '/group-trips';
     case 'follow':
       return n.ref_id ? `/profile/${n.ref_id}` : null;
     case 'poll':
@@ -98,6 +105,23 @@ export default function NotificationsPage() {
   const [error, setError] = useState('');
   const [tableMissing, setTableMissing] = useState(false);
   const reminderScheduled = useRef(false);
+  const [prefs, setPrefs] = useState({ replies: true, groupTrips: true, cat: true, challenges: true });
+  useEffect(() => {
+    try { const raw = localStorage.getItem('sfraa_notif_prefs'); if (raw) setPrefs({ ...prefs, ...JSON.parse(raw) }); } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function togglePref(key: keyof typeof prefs) {
+    const next = { ...prefs, [key]: !prefs[key] };
+    setPrefs(next);
+    try { localStorage.setItem('sfraa_notif_prefs', JSON.stringify(next)); } catch { /* ignore */ }
+    if (key === 'cat') void setCatReminder(next.cat);
+  }
+  const visible = items.filter((n) => {
+    if (['comment','comment_reply','like','follow'].includes(n.kind)) return prefs.replies;
+    if (n.kind.startsWith('group_trip')) return prefs.groupTrips;
+    if (n.kind === 'weekly_challenge') return prefs.challenges;
+    return true;
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,6 +180,16 @@ export default function NotificationsPage() {
         </div>
         {unread > 0 && <span className={s.unreadPill}>{unread} جديد</span>}
       </div>
+      <div className={s.emptyCard} style={{ textAlign: 'right' }}>
+        <strong>⚙️ إشعارات ذكية — اختار اللي يوصلك بس</strong>
+        {([['replies','💬 الردود والتفاعل على تجاربك'],['groupTrips','👥 الرحلات الجماعية وطلبات الانضمام'],['cat','🐱 تذكير قطة سفرة اليومي (على التطبيق)'],['challenges','🏆 تحدي الأسبوع']] as const).map(([k,label]) => (
+          <label key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.55rem 0', cursor: 'pointer' }}>
+            <span>{label}</span>
+            <input type="checkbox" checked={prefs[k]} onChange={() => togglePref(k)} aria-label={label} />
+          </label>
+        ))}
+        <p className="muted">الإيقاف بيخفي النوع ده من المركز هنا، وتذكير القطة بيتلغي من جهازك فورًا في نسخة التطبيق.</p>
+      </div>
       <ErrorBox msg={error} />
       {tableMissing && (
         <div className={s.emptyCard}>
@@ -172,13 +206,13 @@ export default function NotificationsPage() {
       )}
       {loading ? (
         <p>جارٍ التحميل…</p>
-      ) : tableMissing ? null : items.length === 0 ? (
+      ) : tableMissing ? null : visible.length === 0 ? (
         <div className={s.emptyCard}>
           <p>🔔 لا توجد إشعارات بعد.</p>
           <p className="muted">ستصلك هنا التعليقات على تجاربك، وتحدي كل أسبوع، والتجارب الجديدة في الدول التي تتابعها.</p>
         </div>
       ) : (
-        items.map((n) => {
+        visible.map((n) => {
           const href = hrefFor(n);
           const inner = (
             <>

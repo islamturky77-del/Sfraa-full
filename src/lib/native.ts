@@ -95,3 +95,23 @@ export async function readCachedSavedExperiences<T>(): Promise<T | null> {
     return value ? (JSON.parse(value) as T) : null;
   } catch { return null; }
 }
+
+
+const CAT_REMINDER_ID = 880002;
+/** Daily gentle cat reminder at 19:00 local, native only. Never throws. */
+export async function setCatReminder(enabled: boolean): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    await LocalNotifications.cancel({ notifications: [{ id: CAT_REMINDER_ID }] }).catch(() => {});
+    if (!enabled) return true;
+    const perm = await LocalNotifications.requestPermissions();
+    if (perm.display !== 'granted') return false;
+    const at = new Date(); at.setHours(19, 0, 0, 0);
+    if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
+    await LocalNotifications.schedule({ notifications: [{ id: CAT_REMINDER_ID,
+      title: '🐱 قطة سفرة مستنياك', body: 'ازرع واحصد واكّل قطتك، وكمل مهام النهاردة.',
+      schedule: { at, every: 'day', allowWhileIdle: true }, extra: { kind: 'cat_reminder', url: '/game' } }] });
+    return true;
+  } catch { return false; }
+}
