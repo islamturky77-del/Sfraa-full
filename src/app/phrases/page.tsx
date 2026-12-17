@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
-import { playPhrase, speakPhraseText, stopPhrasePlayback, preloadPhraseAudio, noSpeechMessage, noVoiceMessage, deviceVoiceNote } from '@/lib/speak';
+import { playPhrase, playMeaning, stopPhrasePlayback, preloadPhraseAudio, preloadMeaningAudio, noSpeechMessage, noVoiceMessage, deviceVoiceNote } from '@/lib/speak';
 import styles from './phrases.module.css';
 
 const LANG_LABELS: Record<string, string> = {
@@ -90,6 +90,7 @@ export default function PhrasesPage() {
   useEffect(() => {
     const langs = new Set(phrases.map((p) => p.language));
     langs.forEach((l) => preloadPhraseAudio(l));
+    preloadMeaningAudio();
   }, [phrases]);
 
   // Audio pronunciation (original app feature): play the natural-voice
@@ -120,9 +121,11 @@ export default function PhrasesPage() {
     setError('');
     setPlayingId(key);
     try {
-      const res = await speakPhraseText(p.meaning_ar, 'ar', slow ? 0.75 : 0.95);
+      const res = await playMeaning(p.meaning_ar, slow ? 0.75 : 1);
       if (seq !== playSeq.current) return;
-      if (res === 'novoice' || res === 'none') setError(noVoiceMessage('العربية'));
+      if (res === 'audio') setVoiceNote('');
+      else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
+      else if (res === 'novoice' || res === 'none') setError(noVoiceMessage('العربية'));
     } finally {
       if (seq === playSeq.current) setPlayingId('');
     }

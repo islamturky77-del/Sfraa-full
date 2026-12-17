@@ -258,6 +258,56 @@ export async function speakPhraseText(phrase: string, lang: string, rate = 0.95)
   return speakDevice(phrase, lang, rate, gen);
 }
 
+// Natural Arabic recordings of the builtin meanings, embedded the same
+// way as phrase recordings (lazy chunk -> same-origin Blob, iOS-safe).
+let meaningDataCache: Record<string, string> | null = null;
+let meaningDataPromise: Promise<Record<string, string>> | null = null;
+
+function loadMeaningData(): Promise<Record<string, string>> {
+  if (meaningDataCache) return Promise.resolve(meaningDataCache);
+  if (!meaningDataPromise) {
+    meaningDataPromise = import('./phraseAudioData/meaning-ar')
+      .then((m) => { meaningDataCache = m.MEANING_AUDIO_DATA_AR; return meaningDataCache; })
+      .catch((e) => { meaningDataPromise = null; throw e; });
+  }
+  return meaningDataPromise;
+}
+
+/** Preload meaning recordings so tapping 🗣️ plays instantly on iOS. */
+export function preloadMeaningAudio(): void {
+  loadMeaningData().catch(() => undefined);
+}
+
+/**
+ * Play a phrase meaning in Arabic: natural embedded recording first
+ * (builtin meanings); device speech only as a labelled last fallback
+ * for user-added meanings or if the recording fails. One sound only —
+ * a newer play/stop supersedes this call completely.
+ */
+export async function playMeaning(meaningAr: string, rate = 1): Promise<PlayResult> {
+  if (typeof window === 'undefined') return 'none';
+  const gen = ++generation;
+  stopCurrent();
+  try {
+    const data = await loadMeaningData();
+    if (gen !== generation) return 'none';
+    const b64 = data[meaningAr];
+    if (b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+      await playMp3(blobUrl, rate, gen);
+      return gen === generation ? 'audio' : 'none';
+    }
+  } catch (e) {
+    if (e instanceof SupersededError || gen !== generation) return 'none';
+    // Recording failed — fall through to labelled device voice.
+  }
+  if (gen !== generation) return 'none';
+  return speakDevice(meaningAr, 'ar', rate * 0.95, gen);
+}
+
 export interface PlayPhraseOptions {
   phrase: string;
   language: string;
