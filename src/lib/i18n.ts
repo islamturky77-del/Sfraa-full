@@ -66,7 +66,7 @@ const dictAr = {
   'auth.traveler': 'مسافر',
   'auth.explorer': 'مستكشف',
   // --- App chrome: footer (Shell) ---
-  'footer.tagline': 'sfraa — سفرة · تجارب سفر حقيقية من مسافرين حقيقيين · برعاية Lama Basha',
+  'footer.tagline': 'sfraa — سفرة · تجارب سفر حقيقية من مسافرين حقيقيين · برعاية Islam Turky',
   // --- Language toggle + untranslated-page note ---
   'lang.toggleAria': 'تغيير اللغة',
   'lang.note':
@@ -150,7 +150,7 @@ const dictEn: Dict = {
   'auth.login': 'Sign in',
   'auth.traveler': 'Traveler',
   'auth.explorer': 'Explorer',
-  'footer.tagline': 'sfraa — Safra · Real travel experiences from real travelers · Sponsored by Lama Basha',
+  'footer.tagline': 'sfraa — Safra · Real travel experiences from real travelers · Sponsored by Islam Turky',
   'lang.toggleAria': 'Switch language',
   'lang.note':
     'This page’s content is still in Arabic for now — only the site navigation and buttons are in English.',
