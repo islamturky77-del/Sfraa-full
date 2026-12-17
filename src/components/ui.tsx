@@ -41,6 +41,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/scam-shield">🛡️ درع النصب</Link>
             <Link href="/camera-translator">📷 مترجم الكاميرا</Link>
             <Link href="/conversation-translator">🗣️ مترجم المحادثة</Link>
+            <Link href="/cultures">🎭 ثقافات</Link>
             {MONEY_FEATURES && (
               <>
                 <Link href="/guides">{t('nav.guides')}</Link>

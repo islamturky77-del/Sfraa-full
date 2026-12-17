@@ -2,7 +2,7 @@ import { getServerClient } from '@/lib/supabase';
 import { getSessionUser } from '@/lib/auth';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-const TYPES = ['experience', 'comment', 'story', 'user', 'scam'];
+const TYPES = ['experience', 'comment', 'story', 'user', 'scam', 'culture', 'culture_upload'];
 export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return Response.json({ ok: false, error: 'يجب تسجيل الدخول أولاً' }, { status: 401 });
