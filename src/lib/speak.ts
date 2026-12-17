@@ -40,10 +40,11 @@ export function cleanPhraseText(phrase: string): string {
   return txt.trim();
 }
 
-export type PlayResult = 'audio' | 'device' | 'none';
+export type PlayResult = 'audio' | 'device' | 'none' | 'novoice';
 
 let currentAudio: HTMLAudioElement | null = null;
 
+export function stopPhrasePlayback(): void { stopCurrent(); }
 function stopCurrent(): void {
   if (currentAudio) {
     try {
@@ -63,9 +64,13 @@ function stopCurrent(): void {
   }
 }
 
-function playMp3(url: string): Promise<void> {
+function playMp3(url: string, rate = 1): Promise<void> {
   return new Promise((resolve, reject) => {
-    const audio = new Audio(url);
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.volume = 1;
+    audio.playbackRate = rate;
+    audio.src = url;
     currentAudio = audio;
     const timer = window.setTimeout(() => {
       cleanup();
@@ -101,20 +106,61 @@ function playMp3(url: string): Promise<void> {
  * Callers must label this on screen (deviceVoiceNote) — it is not the
  * natural recorded voice.
  */
-export function speakPhraseText(phrase: string, lang: string, uiLang = 'ar'): boolean {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return false;
-  }
-  try {
-    const u = new SpeechSynthesisUtterance(cleanPhraseText(phrase));
-    u.lang = PHRASE_TTS_LOCALE[lang] ?? 'en-US';
-    u.rate = 0.92;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-    return true;
-  } catch {
-    return false;
-  }
+export function pickVoice(locale: string): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  const base = locale.split('-')[0].toLowerCase();
+  return (
+    voices.find((v) => v.lang.toLowerCase() === locale.toLowerCase()) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith(base + '-')) ??
+    voices.find((v) => v.lang.toLowerCase() === base) ??
+    null
+  );
+}
+
+function waitForVoices(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return resolve();
+    if (window.speechSynthesis.getVoices().length > 0) return resolve();
+    const done = () => { window.speechSynthesis.removeEventListener('voiceschanged', done); resolve(); };
+    window.speechSynthesis.addEventListener('voiceschanged', done);
+    window.setTimeout(done, 1200);
+  });
+}
+
+/**
+ * Device-speech fallback ONLY. Resolves 'device' when speech actually
+ * started, 'novoice' when the device has no voice for the language,
+ * 'none' when speech is unsupported. Callers must label device speech
+ * on screen (deviceVoiceNote).
+ */
+export async function speakPhraseText(phrase: string, lang: string, rate = 0.92): Promise<PlayResult> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return 'none';
+  const locale = PHRASE_TTS_LOCALE[lang] ?? lang;
+  await waitForVoices();
+  const voice = pickVoice(locale);
+  if (!voice && window.speechSynthesis.getVoices().length > 0) return 'novoice';
+  return new Promise<PlayResult>((resolve) => {
+    try {
+      const u = new SpeechSynthesisUtterance(cleanPhraseText(phrase));
+      u.lang = locale;
+      if (voice) u.voice = voice;
+      u.rate = rate;
+      u.volume = 1;
+      let settled = false;
+      const settle = (r: PlayResult) => { if (!settled) { settled = true; resolve(r); } };
+      u.onstart = () => settle('device');
+      u.onerror = () => settle('none');
+      u.onend = () => settle('device');
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(u);
+      // iOS sometimes never fires onstart for short utterances.
+      window.setTimeout(() => settle(window.speechSynthesis.speaking || window.speechSynthesis.pending ? 'device' : 'none'), 1500);
+    } catch {
+      resolve('none');
+    }
+  });
 }
 
 export interface PlayPhraseOptions {
@@ -122,6 +168,8 @@ export interface PlayPhraseOptions {
   language: string;
   /** Recording URL from the API (`audio_url`); derived from the local map when omitted. */
   audio_url?: string | null;
+  /** Playback speed: 1 normal, 0.75 slow practice. */
+  rate?: number;
 }
 
 /**
@@ -136,17 +184,21 @@ export async function playPhrase(opts: PlayPhraseOptions): Promise<PlayResult> {
   const url = opts.audio_url ?? audioUrlForPhrase(opts.language, opts.phrase);
   if (url) {
     try {
-      await playMp3(url);
+      await playMp3(url, opts.rate ?? 1);
       return 'audio';
     } catch {
       // Missing/failed recording — fall through to labelled device voice.
     }
   }
-  return speakPhraseText(opts.phrase, opts.language) ? 'device' : 'none';
+  return speakPhraseText(opts.phrase, opts.language, (opts.rate ?? 1) * 0.92);
 }
 
 export function noSpeechMessage(uiLang = 'ar'): string {
-  return uiLang === 'ar' ? 'المتصفح ده لا يدعم نطق الصوت' : 'This browser cannot speak';
+  return uiLang === 'ar' ? 'تعذّر تشغيل الصوت على الجهاز ده — جرّب تاني أو تأكد إن الصوت مش مكتوم' : 'Could not play audio on this device';
+}
+
+export function noVoiceMessage(languageLabel: string): string {
+  return `جهازك ما فيهوش صوت نطق للغة ${languageLabel} — تقدر تقرأ النطق بالعربي المكتوب تحت العبارة`;
 }
 
 /** On-screen label shown whenever the device voice is playing instead of the recording. */

@@ -1,11 +1,28 @@
 import type { NextRequest } from 'next/server';
 import { getServerClient } from '@/lib/supabase';
 import { getSessionUser, requireUser } from '@/lib/auth';
+import { cookies } from 'next/headers';
 import { audioUrlForPhrase } from '@/lib/phraseAudio';
 import type { PhraseRow } from '@/lib/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+// Guest votes: phrase_votes.user_id references users, so a signed-out
+// visitor's votes are tracked in an httpOnly cookie (phrase ids) and the
+// public counter is adjusted server-side. One toggle per phrase per
+// device; signing in switches to the durable phrase_votes table.
+const GUEST_VOTES_COOKIE = 'sfraa_phrase_votes';
+
+function guestVotes(): Set<string> {
+  try {
+    const raw = cookies().get(GUEST_VOTES_COOKIE)?.value;
+    const arr = raw ? (JSON.parse(raw) as unknown) : [];
+    return new Set(Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
 
 function err(msg: string, status = 400) {
   return Response.json({ ok: false, error: msg }, { status });
@@ -39,6 +56,7 @@ export async function GET(req: NextRequest) {
     if (language) filtered = filtered.filter((p) => p.language === language);
     if (category) filtered = filtered.filter((p) => p.category === category);
     let myVotes = new Set<string>();
+    if (!me) myVotes = guestVotes();
     if (me && filtered.length > 0) {
       const { data: v } = await db.from('phrase_votes').select('phrase_id').eq('user_id', me.id).in('phrase_id', filtered.map((p) => p.id));
       myVotes = new Set(((v ?? []) as PhraseVoteRow[]).map((x) => x.phrase_id));
@@ -88,24 +106,47 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'votephrase') {
-      const user = await requireUser();
       const phrase_id = String(body.phrase_id ?? '');
       if (!phrase_id) return err('حدّد العبارة');
       const { data: phrase } = await db.from('phrases').select('*').eq('id', phrase_id).maybeSingle();
       if (!phrase) return err('العبارة غير موجودة', 404);
       const p = phrase as PhraseRow;
-      const { data: existing } = await db.from('phrase_votes').select('phrase_id').eq('phrase_id', phrase_id).eq('user_id', user.id).maybeSingle();
+      const user = await getSessionUser();
       let voted: boolean;
-      if (existing) {
-        const { error } = await db.from('phrase_votes').delete().eq('phrase_id', phrase_id).eq('user_id', user.id);
-        if (error) throw new Error(error.message);
-        voted = false;
+      if (user) {
+        const { data: existing } = await db.from('phrase_votes').select('phrase_id').eq('phrase_id', phrase_id).eq('user_id', user.id).maybeSingle();
+        if (existing) {
+          const { error } = await db.from('phrase_votes').delete().eq('phrase_id', phrase_id).eq('user_id', user.id);
+          if (error) throw new Error(error.message);
+          voted = false;
+        } else {
+          const { error } = await db.from('phrase_votes').insert({ phrase_id, user_id: user.id });
+          if (error) throw new Error(error.message);
+          voted = true;
+        }
       } else {
-        const { error } = await db.from('phrase_votes').insert({ phrase_id, user_id: user.id });
-        if (error) throw new Error(error.message);
-        voted = true;
+        const mine = guestVotes();
+        voted = !mine.has(phrase_id);
+        if (voted) mine.add(phrase_id);
+        else mine.delete(phrase_id);
+        cookies().set(GUEST_VOTES_COOKIE, JSON.stringify([...mine].slice(-500)), {
+          httpOnly: true,
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 365 * 24 * 60 * 60,
+        });
       }
-      const votes = Math.max(0, (p.votes || 0) + (voted ? 1 : -1));
+      // Recompute from the vote rows when possible so the counter can
+      // never drift from reality for signed-in votes; guest toggles
+      // adjust by one.
+      let votes: number;
+      if (user) {
+        const { count } = await db.from('phrase_votes').select('phrase_id', { count: 'exact', head: true }).eq('phrase_id', phrase_id);
+        const guestBase = Math.max(0, (p.votes || 0) - ((count ?? 0) + (voted ? -1 : 1)));
+        votes = Math.max(0, guestBase + (count ?? 0));
+      } else {
+        votes = Math.max(0, (p.votes || 0) + (voted ? 1 : -1));
+      }
       const { error: updErr } = await db.from('phrases').update({ votes }).eq('id', phrase_id);
       if (updErr) throw new Error(updErr.message);
       return Response.json({ ok: true, voted, votes });

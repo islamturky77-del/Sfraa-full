@@ -2,8 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Card, ErrorBox } from '@/components/ui';
-import { playPhrase, noSpeechMessage, deviceVoiceNote } from '@/lib/speak';
+import { playPhrase, speakPhraseText, stopPhrasePlayback, noSpeechMessage, noVoiceMessage, deviceVoiceNote } from '@/lib/speak';
 import styles from './phrases.module.css';
+
+const LANG_LABELS: Record<string, string> = {
+  ar: '🇪🇬 العربية', en: '🇬🇧 الإنجليزية', fr: '🇫🇷 الفرنسية', es: '🇪🇸 الإسبانية',
+  tr: '🇹🇷 التركية', it: '🇮🇹 الإيطالية', de: '🇩🇪 الألمانية', ja: '🇯🇵 اليابانية',
+  zh: '🇨🇳 الصينية', ko: '🇰🇷 الكورية', ru: '🇷🇺 الروسية', pt: '🇵🇹 البرتغالية',
+  hi: '🇮🇳 الهندية', th: '🇹🇭 التايلاندية', el: '🇬🇷 اليونانية',
+};
+const CAT_LABELS: Record<string, string> = {
+  greet: '👋 تحية', thanks: '🙏 شكر واعتذار', trans: '🚇 مواصلات', dir: '🧭 اتجاهات',
+  food: '🍽️ أكل ومطاعم', price: '💰 أسعار وتسوق', emerg: '🚑 طوارئ', hotel: '🏨 فندق وحجز',
+};
+const langLabel = (l: string) => LANG_LABELS[l] ?? l;
+const catLabel = (c: string) => CAT_LABELS[c] ?? c;
 
 interface Phrase {
   id: string;
@@ -34,6 +47,16 @@ export default function PhrasesPage() {
   // Shown only when the device-voice fallback plays instead of the natural
   // recording — the user must never be misled about which voice they hear.
   const [voiceNote, setVoiceNote] = useState('');
+  const [playingId, setPlayingId] = useState('');
+  const [slow, setSlow] = useState(false);
+  const [sort, setSort] = useState<'votes' | 'new' | 'az'>('votes');
+  const [favOnly, setFavOnly] = useState(false);
+  const [favs, setFavs] = useState<Set<string>>(new Set());
+  const [copiedId, setCopiedId] = useState('');
+  const [votingId, setVotingId] = useState('');
+  useEffect(() => {
+    try { setFavs(new Set(JSON.parse(localStorage.getItem('sfraa_phrase_favs') || '[]'))); } catch { /* ignore */ }
+  }, []);
   const [form, setForm] = useState({ phrase: '', language: '', pronunciation_ar: '', meaning_ar: '', meaning_en: '', category: '' });
 
   const load = useCallback(async (lang: string, cat: string) => {
@@ -63,14 +86,52 @@ export default function PhrasesPage() {
   // recording first; device speech only as a labelled fallback when the
   // recording is missing or fails to load.
   async function speak(p: Phrase) {
+    if (playingId === p.id) { stopPhrasePlayback(); setPlayingId(''); return; }
     setError('');
-    const res = await playPhrase({ phrase: p.phrase, language: p.language, audio_url: p.audio_url ?? null });
-    if (res === 'audio') setVoiceNote('');
-    else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
-    else setError(noSpeechMessage('ar'));
+    setPlayingId(p.id);
+    try {
+      const res = await playPhrase({ phrase: p.phrase, language: p.language, audio_url: p.audio_url ?? null, rate: slow ? 0.72 : 1 });
+      if (res === 'audio') setVoiceNote('');
+      else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
+      else if (res === 'novoice') setError(noVoiceMessage(langLabel(p.language)));
+      else setError(noSpeechMessage('ar'));
+    } finally {
+      setPlayingId((cur) => (cur === p.id ? '' : cur));
+    }
+  }
+
+  async function speakMeaning(p: Phrase) {
+    if (!p.meaning_ar) return;
+    setError('');
+    const res = await speakPhraseText(p.meaning_ar, 'ar', slow ? 0.72 : 0.95);
+    if (res === 'novoice' || res === 'none') setError(noVoiceMessage('العربية'));
+  }
+
+  async function copyPhrase(p: Phrase) {
+    try {
+      await navigator.clipboard.writeText(p.phrase);
+      setCopiedId(p.id);
+      window.setTimeout(() => setCopiedId(''), 1600);
+    } catch { setError('تعذّر النسخ على الجهاز ده'); }
+  }
+
+  function toggleFav(id: string) {
+    setFavs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      try { localStorage.setItem('sfraa_phrase_favs', JSON.stringify([...next])); } catch { /* ignore */ }
+      return next;
+    });
   }
 
   async function vote(phraseId: string) {
+    if (votingId) return;
+    setVotingId(phraseId);
+    setError('');
+    const before = phrases;
+    setPhrases((prev) => prev.map((p) => p.id === phraseId
+      ? { ...p, my_voted: !p.my_voted, votes: Math.max(0, p.votes + (p.my_voted ? -1 : 1)) }
+      : p));
     try {
       const r = await fetch('/api/phrases', {
         method: 'POST',
@@ -78,10 +139,13 @@ export default function PhrasesPage() {
         body: JSON.stringify({ action: 'votephrase', phrase_id: phraseId }),
       });
       const d = await r.json();
-      if (!d.ok) throw new Error(d.error);
-      await load(language, category);
+      if (!d.ok) throw new Error(d.error || 'تعذّر التصويت');
+      setPhrases((prev) => prev.map((p) => p.id === phraseId ? { ...p, my_voted: d.voted, votes: d.votes } : p));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خطأ');
+      setPhrases(before);
+      setError(e instanceof Error ? e.message : 'تعذّر التصويت — جرّب تاني');
+    } finally {
+      setVotingId('');
     }
   }
 
@@ -103,15 +167,13 @@ export default function PhrasesPage() {
     }
   }
 
-  const needle = q.trim();
-  const visible = needle
-    ? phrases.filter((p) =>
-        [p.phrase, p.pronunciation_ar, p.meaning_ar, p.meaning_en, p.language, p.category]
-          .filter(Boolean)
-          .join(' ')
-          .includes(needle),
-      )
-    : phrases;
+  const needle = q.trim().toLowerCase();
+  const visible = phrases
+    .filter((p) => !favOnly || favs.has(p.id))
+    .filter((p) => !needle || [p.phrase, p.pronunciation_ar, p.meaning_ar, p.meaning_en, p.language, langLabel(p.language), p.category, p.category ? catLabel(p.category) : '']
+      .filter(Boolean).join(' ').toLowerCase().includes(needle))
+    .slice()
+    .sort((a, b) => sort === 'az' ? a.phrase.localeCompare(b.phrase) : sort === 'new' ? 0 : b.votes - a.votes);
   const topVotes = phrases.length ? Math.max(...phrases.map((p) => p.votes)) : 0;
 
   return (
@@ -141,7 +203,7 @@ export default function PhrasesPage() {
         ) : (
           languages.map((l) => (
             <button key={l.language} className={`${styles.chip} ${language === l.language ? styles.chipOn : ''}`} onClick={() => setLanguage(l.language)}>
-              {l.language} <span className={styles.count}>({l.count})</span>
+              {langLabel(l.language)} <span className={styles.count}>({l.count})</span>
             </button>
           ))
         )}
@@ -149,6 +211,18 @@ export default function PhrasesPage() {
 
       <div className={styles.search}>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في العبارات… (مثال: مترو، حساب، طبيب)" autoComplete="off" />
+      </div>
+
+      <div className={styles.toolbar}>
+        <label>ترتيب
+          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+            <option value="votes">الأعلى تصويتًا</option>
+            <option value="new">الأحدث</option>
+            <option value="az">أبجدي</option>
+          </select>
+        </label>
+        <button type="button" className={`${styles.toolBtn} ${slow ? styles.toolOn : ''}`} onClick={() => setSlow(!slow)} aria-pressed={slow}>🐢 نطق بطيء</button>
+        <button type="button" className={`${styles.toolBtn} ${favOnly ? styles.toolOn : ''}`} onClick={() => setFavOnly(!favOnly)} aria-pressed={favOnly}>⭐ مفضلتي ({favs.size})</button>
       </div>
 
       <div className={styles.chips} role="group" aria-label="التصنيفات">
@@ -164,7 +238,7 @@ export default function PhrasesPage() {
         ) : (
           categories.map((c) => (
             <button key={c} className={`${styles.chip} ${category === c ? styles.chipOn : ''}`} onClick={() => setCategory(c)}>
-              {c}
+              {catLabel(c)}
             </button>
           ))
         )}
@@ -182,7 +256,7 @@ export default function PhrasesPage() {
           )}
           {language && (
             <>
-              {' '}— بتشوف <b>{language}</b>
+              {' '}— بتشوف <b>{langLabel(language)}</b>
             </>
           )}
           {needle && (
@@ -222,9 +296,9 @@ export default function PhrasesPage() {
           {visible.map((p) => (
             <article key={p.id} className={`${styles.phcard} ${p.votes === topVotes && p.votes > 0 ? styles.best : ''}`}>
               <div className={styles.top}>
-                {p.category && <span className={styles.cat}>{p.category}</span>}
+                {p.category && <span className={styles.cat}>{catLabel(p.category)}</span>}
                 {p.votes === topVotes && p.votes > 0 && <span className={styles.crown}>👑 الأعلى تصويتًا</span>}
-                <span className={styles.lang}>{p.language}</span>
+                <span className={styles.lang}>{langLabel(p.language)}</span>
               </div>
               <p className={styles.text}>{p.phrase}</p>
               {p.pronunciation_ar && (
@@ -239,11 +313,16 @@ export default function PhrasesPage() {
               )}
               {p.meaning_en && <p className={styles.meanEn}>{p.meaning_en}</p>}
               <div className={styles.foot}>
-                <button className={`${styles.vote} ${p.my_voted ? styles.voted : ''}`} onClick={() => vote(p.id)} aria-label="صوّت للعبارة">
-                  ▲ {p.votes} {p.my_voted ? 'صوّتّ' : 'صوّت'}
+                <button className={`${styles.speak} ${playingId === p.id ? styles.playing : ''}`} onClick={() => speak(p)} aria-label="اسمع نطق العبارة" title="اسمع النطق">
+                  {playingId === p.id ? '⏹ إيقاف' : '🔊 اسمع'}
                 </button>
-                <button className={styles.speak} onClick={() => speak(p)} aria-label="اسمع نطق العبارة" title="اسمع النطق">
-                  🔊 اسمع
+                {p.meaning_ar && (
+                  <button className={styles.iconBtn} onClick={() => speakMeaning(p)} aria-label="اسمع المعنى بالعربية" title="اسمع المعنى بالعربية">🗣️</button>
+                )}
+                <button className={styles.iconBtn} onClick={() => copyPhrase(p)} aria-label="انسخ العبارة" title="انسخ العبارة">{copiedId === p.id ? '✓' : '📋'}</button>
+                <button className={`${styles.iconBtn} ${favs.has(p.id) ? styles.favOn : ''}`} onClick={() => toggleFav(p.id)} aria-label="مفضلة" title="مفضلة">{favs.has(p.id) ? '⭐' : '☆'}</button>
+                <button className={`${styles.vote} ${p.my_voted ? styles.voted : ''}`} onClick={() => vote(p.id)} disabled={votingId === p.id} aria-label="صوّت للعبارة" aria-pressed={p.my_voted}>
+                  ▲ {p.votes} {p.my_voted ? 'صوّتّ' : 'صوّت'}
                 </button>
               </div>
             </article>
