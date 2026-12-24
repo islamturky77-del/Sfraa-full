@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
+import { BrandErrorState } from '@/components/BrandStates';
 
 // Global error boundary (App Router): catches render/runtime errors in a
 // route segment and offers a retry instead of a blank/crashed page.
@@ -41,52 +41,8 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="container" style={{ paddingTop: '2.5rem', textAlign: 'center' }}>
-      <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--purple-dark)' }}>
-        sfraa <span style={{ color: 'var(--gold)' }}>سفرة</span>
-      </div>
-      <div
-        className="card"
-        role="alert"
-        style={{
-          maxWidth: '32rem',
-          margin: '1.5rem auto 0',
-          padding: '2rem 1.25rem',
-          background: 'linear-gradient(180deg, #ffffff, var(--purple-light))',
-        }}
-      >
-        <div aria-hidden="true" style={{ fontSize: '2.6rem', lineHeight: 1.2 }}>
-          🧳
-        </div>
-        <h1 style={{ margin: '0.5rem 0 0.25rem', color: 'var(--purple-dark)', fontSize: '1.5rem' }}>
-          عذرًا، حدث خطأ غير متوقع
-        </h1>
-        <p className="muted" style={{ margin: '0 auto', maxWidth: '26rem' }}>
-          تعثّرت الرحلة لحظة في هذه الصفحة. جرّب مرة أخرى، وإن استمرت المشكلة عد إلى الصفحة
-          الرئيسية وكمّل استكشافك من هناك.
-        </p>
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.75rem',
-            justifyContent: 'center',
-            flexWrap: 'wrap',
-            marginTop: '1.25rem',
-          }}
-        >
-          <button type="button" className="btn btn-gold" onClick={() => reset()}>
-            🔄 حاول مرة أخرى
-          </button>
-          <Link href="/" className="btn btn-ghost">
-            🏠 الصفحة الرئيسية
-          </Link>
-        </div>
-        {error?.digest && (
-          <p className="muted" style={{ marginTop: '1rem', fontSize: '0.8rem' }} dir="ltr">
-            ref: {error.digest}
-          </p>
-        )}
-      </div>
+    <main className="container">
+      <BrandErrorState onRetry={() => reset()} digest={error?.digest} />
     </main>
   );
 }

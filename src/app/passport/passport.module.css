@@ -1,427 +1,399 @@
-/* Passport — digital passport book, royal purple + gold (preview style) */
+/* Passport — digital stamp book (brand wave B).
+   Petrol cover with saffron foil, paper pages, ink-stamp country marks.
+   Semantic tokens from globals.css (wave A) with fallbacks to the
+   --bg/--card/--ink/--muted/--border/--brand-* set: light/dark follow
+   automatically; the cover stays deep petrol in both themes. */
 
+.page {
+  --pp-card: var(--surface-card, var(--card, #fffdf7));
+  --pp-muted-bg: var(--surface-muted, #f3e9d7);
+  --pp-ink: var(--text-primary, var(--ink, #20302e));
+  --pp-muted: var(--text-muted, var(--muted, #5f6f68));
+  --pp-line: var(--border-line, var(--border, #e3d8c6));
+  --pp-accent: var(--accent-strong, var(--brand-petrol, #14575a));
+  --pp-saffron: var(--accent-saffron, var(--brand-saffron, #f0b27a));
+  --pp-clay: var(--accent-clay-text, var(--brand-clay, #c96f4a));
+  --pp-shadow: var(--shadow-card, 0 10px 30px rgba(7, 59, 58, 0.08));
+  color: var(--pp-ink);
+  min-width: 0;
+}
+
+.icon { flex: 0 0 auto; vertical-align: -3px; }
+.srOnly {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.kicker {
+  display: flex; align-items: center; gap: 0.45rem;
+  margin: 1.2rem 0 0.2rem;
+  color: var(--pp-clay); font-weight: 700; font-size: 0.92rem;
+}
 .pageTitle {
-  margin: 1rem 0 0.25rem;
-  font-size: 1.6rem;
-  color: var(--purple-dark);
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 2.7rem);
+  line-height: 1.3; font-weight: 700;
 }
-
-.subtitle {
-  color: var(--muted);
-  margin: 0 0 1rem;
-  font-size: 0.95rem;
+.subtitle { color: var(--pp-muted); margin: 0.35rem 0 1.2rem; font-size: 1rem; }
+.cardTitle {
+  margin: 0 0 0.9rem; font-size: 1.25rem; line-height: 1.4;
+  display: flex; align-items: center; gap: 0.5rem;
 }
+.cardTitle .icon { color: var(--pp-clay); }
 
-/* --- Passport book --- */
+/* ---------- Passport book ---------- */
 .book {
   border-radius: 22px;
   overflow: hidden;
-  border: 1px solid rgba(201, 164, 74, 0.6);
-  box-shadow: 0 12px 34px rgba(42, 10, 74, 0.14);
-  background: #fff;
-  margin: 1rem 0;
+  border: 1px solid var(--pp-line);
+  box-shadow: var(--shadow-raised, 0 16px 40px rgba(7, 59, 58, 0.14));
+  background: var(--pp-card);
+  margin: 1rem 0 1.4rem;
 }
-
 .cover {
-  background: linear-gradient(150deg, #341060, #4c1d95 55%, #2a0a4a);
-  color: #fff;
-  padding: 1.25rem 1.4rem 1.4rem;
+  background: var(--brand-petrol-deep, #0e4448);
+  color: #fbf6ec;
+  padding: 1.35rem 1.4rem 1.5rem;
   position: relative;
 }
-
 .cover::after {
   content: '';
-  position: absolute;
-  inset: 8px;
-  border: 1px solid rgba(232, 179, 75, 0.45);
-  border-radius: 16px;
+  position: absolute; inset: 9px;
+  border: 1px solid rgba(233, 162, 59, 0.5);
+  border-radius: 15px;
   pointer-events: none;
 }
-
 .coverTop {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  position: relative;
-  z-index: 1;
+  display: flex; align-items: center; gap: 0.75rem;
+  position: relative; z-index: 1;
+  min-width: 0;
 }
-
-.coverWord {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
-}
-
+.coverWord { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
 .coverWord b {
-  letter-spacing: 0.14em;
-  font-size: 0.95rem;
-  color: #e8b34b;
+  letter-spacing: 0.14em; font-size: 0.98rem; color: #f4be8d;
+  white-space: nowrap;
 }
-
-.coverWord span {
-  font-size: 0.8rem;
-  color: #d8c9f5;
+.coverWord span { font-size: 0.82rem; color: #cfe0d8; }
+.levelSeal {
+  margin-inline-start: auto; flex: 0 0 auto;
+  width: 64px; height: 64px; border-radius: 50%;
+  border: 2px solid #f0b27a;
+  outline: 1px dashed rgba(233, 162, 59, 0.65);
+  outline-offset: 3px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  transform: rotate(-8deg);
+  color: #f4be8d; line-height: 1.1;
+  background: rgba(233, 162, 59, 0.08);
 }
-
-.chipIcon {
-  margin-inline-start: auto;
-  font-size: 1.6rem;
-}
+.levelSeal small { font-size: 0.68rem; font-weight: 700; }
+.levelSeal b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 
 .holder {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  margin-top: 1.1rem;
-  position: relative;
-  z-index: 1;
+  display: flex; align-items: center; gap: 0.95rem;
+  margin-top: 1.25rem; position: relative; z-index: 1;
   flex-wrap: wrap;
 }
-
 .avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid #e8b34b;
-  background: #6d28d9;
-  flex-shrink: 0;
+  width: 68px; height: 68px; border-radius: 50%;
+  object-fit: cover; flex: 0 0 auto;
+  border: 3px solid #f0b27a;
+  background: var(--brand-petrol, #14575a);
 }
-
 .avatarFallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 1.8rem;
-  font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  color: #fbf6ec; font-size: 1.9rem; font-weight: 800;
 }
-
-.holderName {
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.3;
-}
-
-.holderUser {
-  color: #d8c9f5;
-  font-size: 0.9rem;
-}
-
+.holderText { min-width: 0; }
+.holderName { font-size: 1.35rem; font-weight: 800; line-height: 1.35; overflow-wrap: break-word; }
+.holderUser { color: #cfe0d8; font-size: 0.92rem; }
 .rankPill {
   margin-inline-start: auto;
-  background: linear-gradient(135deg, #a8740e, #e8b34b 55%, #f3c563);
-  color: #231a02;
-  font-weight: 800;
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem;
-  font-size: 0.9rem;
-  white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: 44px; padding: 0.4rem 0.95rem;
+  background: var(--brand-saffron, #f0b27a); color: #2a1a05;
+  font-weight: 800; border-radius: 999px; font-size: 0.92rem;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+.guestTitle {
+  position: relative; z-index: 1;
+  margin: 1.3rem 0 0.4rem;
+  font-size: clamp(1.5rem, 4.5vw, 2.1rem); line-height: 1.35;
+  color: #fbf6ec;
+}
+.guestText {
+  position: relative; z-index: 1;
+  margin: 0; color: #e8dcc4; max-width: 56ch;
+}
+.guestBody { padding: 1.1rem 1.25rem 1.3rem; }
 
-/* --- Stats + progress --- */
+/* ---------- Stats + progress ---------- */
 .stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.6rem;
-  padding: 1rem 1.2rem 0.4rem;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 0.65rem; padding: 1.1rem 1.25rem 0.3rem;
 }
-
 .stat {
-  background: #f6f1fc;
-  border: 1px solid #e9ddf7;
-  border-radius: 0.9rem;
-  padding: 0.7rem 0.5rem;
-  text-align: center;
+  background: var(--pp-muted-bg);
+  border: 1px solid var(--pp-line);
+  border-radius: 14px; padding: 0.75rem 0.45rem;
+  text-align: center; color: var(--pp-accent);
+  min-width: 0;
 }
-
 .stat b {
-  display: block;
-  font-size: 1.35rem;
-  color: var(--purple);
-  line-height: 1.2;
+  display: block; font-size: 1.4rem; line-height: 1.25;
+  color: var(--pp-ink); font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
 }
+.stat span { font-size: 0.82rem; color: var(--pp-muted); font-weight: 600; }
 
-.stat span {
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-.progressWrap {
-  padding: 0.8rem 1.2rem 1.2rem;
-}
-
+.progressWrap { padding: 0.95rem 1.25rem 1.25rem; }
 .progressLabel {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--purple-dark);
-  margin-bottom: 0.4rem;
+  display: flex; justify-content: space-between; gap: 1rem;
+  font-size: 0.9rem; font-weight: 700; color: var(--pp-accent);
+  margin-bottom: 0.45rem; font-variant-numeric: tabular-nums;
 }
-
-.progressLabel span:last-child {
-  color: #9a6a0a;
-}
-
 .progressTrack {
-  height: 10px;
-  border-radius: 999px;
-  background: #efe7fa;
+  height: 12px; border-radius: 999px;
+  background: var(--pp-muted-bg);
+  border: 1px solid var(--pp-line);
   overflow: hidden;
 }
-
 .progressFill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #a8740e, #e8b34b 55%, #f3c563);
+  height: 100%; border-radius: 999px;
+  background: var(--brand-saffron, #f0b27a);
   transition: width 0.6s ease;
 }
-
-/* --- Badges --- */
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.8rem;
+.milestones {
+  list-style: none; margin: 0.65rem 0 0; padding: 0;
+  display: flex; gap: 0.45rem; flex-wrap: wrap;
+}
+.milestone, .milestoneDone {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  border-radius: 999px; padding: 0.2rem 0.7rem;
+  font-size: 0.82rem; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.milestone {
+  color: var(--pp-muted);
+  border: 1px dashed var(--pp-line);
+}
+.milestoneDone {
+  background: var(--badge-petrol-bg, #e6efe7);
+  color: var(--badge-petrol-fg, var(--brand-petrol, #14575a));
+  border: 1px solid var(--pp-accent);
 }
 
-.badgeEarned,
-.badgeLocked {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border-radius: 999px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.85rem;
-  font-weight: 700;
+/* ---------- Badges ---------- */
+.badges { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.badgeEarned, .badgeLocked {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: 40px;
+  border-radius: 999px; padding: 0.4rem 0.9rem;
+  font-size: 0.9rem; font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-
 .badgeEarned {
-  background: linear-gradient(135deg, #a8740e, #e8b34b 55%, #f3c563);
-  color: #231a02;
-  box-shadow: 0 3px 10px rgba(192, 127, 19, 0.35);
+  background: var(--badge-bg, #fbe8d2);
+  color: var(--badge-fg, #8a551f);
+  border: 1.5px solid var(--pp-saffron);
+  box-shadow: 0 3px 10px rgba(192, 127, 19, 0.22);
 }
-
 .badgeLocked {
-  background: #f3f4f6;
-  color: #9ca3af;
-  border: 1px dashed #d1d5db;
+  background: transparent;
+  color: var(--pp-muted);
+  border: 1.5px dashed var(--pp-line);
 }
+.continentsNote { margin: 0.95rem 0 0; color: var(--pp-muted); font-size: 0.92rem; }
 
-.continentsNote {
-  margin: 0.9rem 0 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-/* --- Stamp cards --- */
+/* ---------- Stamp cards ---------- */
 .stampsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 0.9rem;
-  margin-top: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 1rem; margin-top: 0.4rem;
 }
-
 .stamp {
-  border: 1px solid rgba(201, 164, 74, 0.55);
-  border-radius: 1rem;
+  /* perforated postage-stamp edge */
+  border: 1.5px dashed var(--pp-line);
+  border-radius: 16px;
   overflow: hidden;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(35, 15, 61, 0.06);
+  background: var(--pp-card);
+  box-shadow: var(--pp-shadow);
   position: relative;
-}
-
-.stampPhoto {
-  position: relative;
-  height: 104px;
-  background: linear-gradient(150deg, #341060, #6d28d9);
-  background-size: cover;
-  background-position: center;
-}
-
-.stampPhoto::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 40%, rgba(42, 10, 74, 0.55));
-}
-
-.stampSeal {
-  position: absolute;
-  top: 0.55rem;
-  inset-inline-start: 0.55rem;
-  z-index: 1;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid #e8b34b;
-  background: rgba(35, 15, 61, 0.55);
-  color: #f3c563;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  transform: rotate(-12deg);
-}
-
-.stampCode {
-  position: absolute;
-  bottom: 0.4rem;
-  inset-inline-end: 0.6rem;
-  z-index: 1;
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  font-size: 0.85rem;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-
-.stampBody {
-  padding: 0.7rem 0.8rem 0.85rem;
-}
-
-.stampBody strong {
-  font-size: 1.05rem;
-  color: var(--purple-dark);
-  display: block;
-  line-height: 1.35;
-}
-
-.stampMeta {
-  color: var(--muted);
-  font-size: 0.82rem;
-  margin: 0.15rem 0 0.5rem;
-}
-
-.stampBody a {
-  font-size: 0.88rem;
-  font-weight: 600;
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.empty {
-  color: var(--muted);
-  padding: 0.5rem 0;
-}
-
-/* --- Leaderboard --- */
-.lbRow {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.7rem 0.4rem;
-  border-bottom: 1px solid #f0e9f9;
-}
-
-.lbRow:last-child {
-  border-bottom: none;
-}
-
-.lbRank {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 0.9rem;
-  background: #f6f1fc;
-  color: var(--purple-dark);
-}
-
-.lbRank1 {
-  background: linear-gradient(135deg, #a8740e, #e8b34b 55%, #f3c563);
-  color: #231a02;
-}
-
-.lbRank2 {
-  background: linear-gradient(135deg, #9ca3af, #e5e7eb);
-  color: #374151;
-}
-
-.lbRank3 {
-  background: linear-gradient(135deg, #b45309, #d97706);
-  color: #fff;
-}
-
-.lbName {
-  font-weight: 700;
-  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.stampPhoto {
+  position: relative; height: 128px;
+  background-color: var(--brand-petrol-deep, #0e4448);
+  background-size: cover; background-position: center 40%;
+}
+.stampPhoto::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(4, 31, 30, 0.5), rgba(4, 31, 30, 0) 55%);
+}
+/* Ink stamp mark pressed over the photo corner */
+.stampMark {
+  position: absolute; z-index: 1;
+  bottom: 0.6rem; inset-inline-end: 0.65rem;
+  width: 76px; height: 76px; border-radius: 50%;
+  border: 2.5px solid currentColor;
+  outline: 1.5px solid currentColor; outline-offset: -7px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0.05rem;
+  text-align: center; line-height: 1.15;
+  transform: rotate(-10deg);
+  background: rgba(247, 240, 227, 0.82);
+  color: var(--brand-petrol, #14575a);
+  mix-blend-mode: normal;
+}
+.stamp[data-ink='1'] .stampMark { color: #9a4f30; transform: rotate(7deg); }
+.stamp[data-ink='2'] .stampMark { color: #8a5a08; transform: rotate(-4deg); }
+.stampMarkCode {
+  font-weight: 800; letter-spacing: 0.14em; font-size: 1.05rem;
+}
+.stampMarkDate { font-size: 0.66rem; font-weight: 700; padding-inline: 0.4rem; }
+.stampBody { padding: 0.85rem 0.95rem 1rem; }
+.stampBody strong { display: block; font-size: 1.12rem; line-height: 1.4; }
+.stampBody strong a {
+  color: var(--pp-ink);
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+.stampMeta { color: var(--pp-muted); font-size: 0.85rem; margin: 0 0 0.35rem; }
+.stampStory {
+  display: flex; align-items: center; gap: 0.4rem;
+  min-height: 44px;
+  font-size: 0.92rem; font-weight: 700; color: var(--pp-accent);
+  overflow-wrap: break-word;
 }
 
-.lbStats {
-  color: var(--muted);
-  font-size: 0.88rem;
-  white-space: nowrap;
+/* ---------- Check-ins + leaderboard rows ---------- */
+.lbRow {
+  display: flex; align-items: center; gap: 0.75rem;
+  min-height: 60px;
+  padding: 0.65rem 0.45rem;
+  border-bottom: 1px solid var(--pp-line);
+  min-width: 0;
 }
-
-.lbStats b {
-  color: var(--purple);
+.lbRow:last-child { border-bottom: none; }
+.lbRank {
+  width: 36px; height: 36px; flex: 0 0 auto;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.95rem;
+  background: var(--pp-muted-bg); color: var(--pp-accent);
+  border: 1px solid var(--pp-line);
+  font-variant-numeric: tabular-nums;
 }
-
-@media (max-width: 480px) {
-  .stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .stampsGrid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.7rem;
-  }
-
-  .rankPill {
-    margin-inline-start: 0;
-  }
-}
-
-/* Guest passport view (phase 1) */
-.guestActions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
-
-.lbRowLink {
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
-  border-radius: 12px;
-  transition: background 0.15s ease;
-}
-.lbRowLink:hover,
-.lbRowLink:active {
-  background: #f6f1fc;
+.lbRank1 { background: var(--brand-saffron, #f0b27a); color: #2a1a05; border-color: var(--brand-saffron, #f0b27a); }
+.lbRank2 { background: #d9dee2; color: #374151; border-color: #b9c2ca; }
+.lbRank3 { background: #c96f3b; color: #fff7ed; border-color: #b45309; }
+.checkinMark {
+  width: 36px; height: 36px; flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid var(--pp-saffron);
+  outline: 1px dashed var(--pp-saffron); outline-offset: 2px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--pp-clay);
+  transform: rotate(-8deg);
 }
 .lbAvatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
+  width: 42px; height: 42px; border-radius: 50%;
+  object-fit: cover; flex: 0 0 auto;
+  border: 2px solid var(--pp-line);
 }
 .lbAvatarFallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #6d28d9;
-  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--brand-petrol, #14575a); color: #fbf6ec;
   font-weight: 800;
 }
-.lbUser {
-  display: block;
-  font-weight: 500;
-  color: #8a7ca8;
-  font-size: 0.8rem;
+.lbName {
+  font-weight: 700; flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.lbChevron {
-  font-size: 1.4rem;
-  line-height: 1;
-  color: #b9a8d9;
-  flex-shrink: 0;
+.lbUser {
+  display: block; font-weight: 500;
+  color: var(--pp-muted); font-size: 0.8rem;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.lbStats {
+  color: var(--pp-muted); font-size: 0.9rem; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 0.3rem;
+}
+.lbStats b { color: var(--pp-accent); }
+.lbRowLink { text-decoration: none; color: inherit; border-radius: 12px; }
+.lbRowLink:hover { background: var(--pp-muted-bg); text-decoration: none; }
+.lbRowLink .icon { color: var(--pp-muted); }
+
+/* ---------- Branded empty / error states ---------- */
+.stateCard {
+  text-align: center;
+  background: var(--pp-card);
+  border: 1px dashed var(--pp-saffron);
+  border-radius: 20px;
+  padding: 2.1rem 1.35rem;
+  margin: 0.6rem 0;
+  box-shadow: var(--pp-shadow);
+}
+.stateIcon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 64px; height: 64px; border-radius: 50%;
+  background: var(--badge-petrol-bg, #e6efe7);
+  color: var(--pp-accent);
+  border: 2px dashed var(--pp-saffron);
+  transform: rotate(-8deg);
+}
+.stateTitle { margin: 1rem 0 0.4rem; font-size: 1.4rem; }
+.stateText { margin: 0.35rem auto; max-width: 48ch; color: var(--pp-muted); }
+.stateActions {
+  display: flex; gap: 0.6rem; flex-wrap: wrap;
+  justify-content: center; margin-top: 1.25rem;
+}
+.guestBody .stateActions { justify-content: flex-start; }
+.emptyMini {
+  display: flex; align-items: center; gap: 0.65rem;
+  color: var(--pp-muted);
+  border: 1px dashed var(--pp-line); border-radius: 14px;
+  padding: 0.95rem 1.05rem; margin-top: 0.8rem;
+}
+.emptyMini p { margin: 0; }
+.emptyMini .icon { color: var(--pp-clay); }
+
+/* ---------- Loading skeleton ---------- */
+.skelBook {
+  border-radius: 22px; overflow: hidden;
+  background: var(--brand-petrol-deep, #0e4448);
+  padding: 1.6rem 1.4rem; margin: 1rem 0 1.4rem;
+  display: grid; gap: 0.9rem;
+}
+.skelLineLight {
+  height: 1.5rem; border-radius: 0.5rem;
+  background: rgba(247, 240, 227, 0.3);
+}
+.skelCard {
+  min-height: 170px; border-radius: 18px; margin: 1rem 0;
+  background: var(--pp-card);
+  border: 1px solid var(--pp-line);
+}
+@keyframes ppPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.skelPulse { animation: ppPulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .skelPulse { animation: none; }
+  .progressFill { transition: none; }
+}
+
+@media (max-width: 560px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stampsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .stampPhoto { height: 104px; }
+  .stampMark { width: 62px; height: 62px; }
+  .stampMarkCode { font-size: 0.92rem; }
+  .rankPill { margin-inline-start: 0; }
+  .lbStats { font-size: 0.84rem; }
+  .cover { padding: 1.15rem 1.05rem 1.3rem; }
+  .stats, .progressWrap { padding-inline: 1rem; }
+}
+@media (max-width: 380px) {
+  .stampsGrid { grid-template-columns: minmax(0, 1fr); }
+  .levelSeal { width: 54px; height: 54px; }
+  .coverWord b { font-size: 0.86rem; }
 }

@@ -2,7 +2,7 @@
 
 // Interactive 3D-style globe (canvas, orthographic projection) + flat map,
 // ported from the sfraa public preview's own globe code — same projection,
-// same world polygons (src/lib/world.ts), same colours: royal purple land,
+// same world polygons (src/lib/world.ts), same colours: deep petrol land,
 // gold for countries with experiences. Drag to rotate, slow auto-rotate
 // after 3.5s idle, wheel/pinch zoom, tap a marker to open that country.
 // Works with mouse and touch (pointer events).
@@ -175,7 +175,7 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
       gx.setTransform(dpr, 0, 0, dpr, 0, 0);
       projPrep();
       gx.clearRect(0, 0, w, h);
-      gx.fillStyle = 'rgba(238,230,255,0.85)';
+      gx.fillStyle = 'rgba(247,240,227,0.85)';
       for (let i = 0; i < G.stars.length; i++) {
         const s = G.stars[i];
         gx.globalAlpha = 0.25 + 0.55 * Math.abs(Math.sin(i * 7.3));
@@ -188,9 +188,9 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
       const cy = h * 0.74;
       const R = Math.min(w * 0.62, h * 0.78) * G.zoom;
       const atmo = gx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.22);
-      atmo.addColorStop(0, 'rgba(168,85,247,0)');
-      atmo.addColorStop(0.55, 'rgba(168,85,247,0.22)');
-      atmo.addColorStop(1, 'rgba(168,85,247,0)');
+      atmo.addColorStop(0, 'rgba(233,162,59,0)');
+      atmo.addColorStop(0.55, 'rgba(233,162,59,0.20)');
+      atmo.addColorStop(1, 'rgba(233,162,59,0)');
       gx.fillStyle = atmo;
       gx.beginPath();
       gx.arc(cx, cy, R * 1.22, 0, 6.283);
@@ -203,10 +203,10 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
         cy,
         R,
       );
-      og.addColorStop(0, '#8b3fd9');
-      og.addColorStop(0.45, '#4c1d95');
-      og.addColorStop(0.8, '#2e1065');
-      og.addColorStop(1, '#1e0845');
+      og.addColorStop(0, '#14635f');
+      og.addColorStop(0.45, '#0a4a48');
+      og.addColorStop(0.8, '#14575a');
+      og.addColorStop(1, '#0e4448');
       gx.fillStyle = og;
       gx.beginPath();
       gx.arc(cx, cy, R, 0, 6.283);
@@ -215,7 +215,7 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
       gx.beginPath();
       gx.arc(cx, cy, R, 0, 6.283);
       gx.clip();
-      drawPolys(WORLD.land, R, cx, cy, '#4e2d82', 'rgba(216,180,254,0.38)', 0.6);
+      drawPolys(WORLD.land, R, cx, cy, '#0f5552', 'rgba(247,240,227,0.35)', 0.6);
       for (const code of Object.keys(WORLD.shapes)) {
         const isLit = litRef.current.has(code);
         drawPolys(
@@ -223,18 +223,18 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
           R,
           cx,
           cy,
-          isLit ? '#d99a26' : '#7c3aed',
-          isLit ? '#ffe6ad' : 'rgba(205,166,245,0.5)',
+          isLit ? '#d99a26' : '#1b7a72',
+          isLit ? '#ffe6ad' : 'rgba(247,240,227,0.55)',
           0.7,
         );
       }
       const sh = gx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R);
       sh.addColorStop(0, 'rgba(0,0,0,0)');
-      sh.addColorStop(1, 'rgba(24,8,48,0.45)');
+      sh.addColorStop(1, 'rgba(3,24,23,0.45)');
       gx.fillStyle = sh;
       gx.fillRect(cx - R, cy - R, R * 2, R * 2);
       gx.restore();
-      gx.strokeStyle = 'rgba(216,180,254,0.55)';
+      gx.strokeStyle = 'rgba(247,240,227,0.45)';
       gx.lineWidth = 1;
       gx.beginPath();
       gx.arc(cx, cy, R, 0, 6.283);
@@ -247,7 +247,7 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
         const litC = litRef.current.get(c.code);
         if (!litC) {
           G.proj[c.code] = [q[0], q[1]];
-          gx.fillStyle = 'rgba(205,166,245,0.85)';
+          gx.fillStyle = 'rgba(247,240,227,0.85)';
           gx.beginPath();
           gx.arc(q[0], q[1], 3, 0, 6.283);
           gx.fill();
@@ -361,7 +361,7 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
   return (
     <div>
       <div
-        style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}
+        style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}
         role="tablist"
         aria-label="طريقة عرض الخريطة"
       >
@@ -370,14 +370,14 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
           className={mode === 'globe' ? 'btn' : 'btn btn-ghost'}
           onClick={() => setMode('globe')}
         >
-          🌍 الكرة الأرضية
+          الكرة الأرضية
         </button>
         <button
           type="button"
           className={mode === 'flat' ? 'btn' : 'btn btn-ghost'}
           onClick={() => setMode('flat')}
         >
-          🗺️ خريطة مسطحة
+          خريطة مسطحة
         </button>
       </div>
       <div ref={stageRef} className="globe-stage">
@@ -395,8 +395,8 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
             >
               <path
                 d={flatLand}
-                fill="#4e2d82"
-                stroke="rgba(216,180,254,0.38)"
+                fill="#0f5552"
+                stroke="rgba(247,240,227,0.35)"
                 strokeWidth="0.35"
               />
               {flatShapes.map((s) => {
@@ -405,8 +405,8 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
                   <path
                     key={s.code}
                     d={s.d}
-                    fill={isLit ? '#d99a26' : '#7c3aed'}
-                    stroke={isLit ? '#ffe6ad' : 'rgba(205,166,245,0.5)'}
+                    fill={isLit ? '#d99a26' : '#1b7a72'}
+                    stroke={isLit ? '#ffe6ad' : 'rgba(247,240,227,0.55)'}
                     strokeWidth="0.55"
                     style={{ cursor: 'pointer' }}
                     onClick={() => router.push(`/country/${s.code}`)}

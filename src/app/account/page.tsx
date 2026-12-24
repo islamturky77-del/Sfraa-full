@@ -7,6 +7,7 @@ import { MONEY_FEATURES } from '@/lib/features';
 import { cacheSavedExperiences, readCachedSavedExperiences } from '@/lib/native';
 import { coverFor } from '@/lib/images';
 import styles from './account.module.css';
+import ProfileTasksCard from '@/components/ProfileTasksCard';
 
 interface MeUser {
   id: string;
@@ -293,6 +294,8 @@ export default function AccountPage() {
           </div>
         </form>
       </Card>
+
+      <ProfileTasksCard />
 
       <Card>
         <h2 className={styles.sectionTitle}>🖼️ الصورة الشخصية والغلاف</h2>

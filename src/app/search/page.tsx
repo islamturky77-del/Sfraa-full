@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, ErrorBox } from '@/components/ui';
+import { BrandEmptyState, BrandLoadingState } from '@/components/BrandStates';
 import { coverFor, experienceCoverFor } from '@/lib/images';
 import { COUNTRIES, COUNTRY_BY_CODE } from '@/data/countries';
 import {
@@ -11,6 +12,40 @@ import {
   tripTypeLabel, budgetLabel, seasonLabel, normalizeSort, type ExperienceSort,
 } from '@/lib/travelFilters';
 import s from './search.module.css';
+/* Authored inline SVG icons (1.8px stroke, round caps — DESIGN.md).
+   Brand wave D: no emoji as interface icons on this page. */
+const ICON_PATHS: Record<string, React.ReactNode> = {
+  search: (<><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></>),
+  map: (<><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z" /><path d="M8 2v16M16 6v16" /></>),
+  compass: (<><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88" /></>),
+  book: (<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>),
+  globe: (<><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>),
+  pin: (<><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></>),
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26" />,
+  eye: (<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>),
+  users: (<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>),
+};
+
+function Icon({ name, size = 18, filled = false }: { name: string; size?: number; filled?: boolean }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={s.icon}
+    >
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
 
 type Exp = {
   id: string; title: string; country_code: string; city: string | null;
@@ -105,7 +140,7 @@ function SearchInner() {
   return (
     <Shell>
       <div className={s.hero}>
-        <h1>🔍 ابحث في سفرة</h1>
+        <h1><Icon name="search" size={28} /> ابحث في سفرة</h1>
         <p>دولة، مدينة، تجربة، أو مسافر — وفلتر بالدولة والميزانية ونوع الرحلة، من غير تسجيل دخول.</p>
         <div className={s.searchBar}>
           <input
@@ -117,9 +152,9 @@ function SearchInner() {
           <button className="btn btn-gold" onClick={run}>ابحث</button>
         </div>
         <p className={s.heroLinks}>
-          <Link href="/map">🗺️ خريطة التجارب</Link>
-          <Link href="/planner">🧭 مخطط الرحلة الذكي</Link>
-          <Link href="/passport">🛂 جواز السفر</Link>
+          <Link href="/map"><Icon name="map" size={16} /> خريطة التجارب</Link>
+          <Link href="/planner"><Icon name="compass" size={16} /> مخطط الرحلة الذكي</Link>
+          <Link href="/passport"><Icon name="book" size={16} /> جواز السفر</Link>
         </p>
       </div>
 
@@ -176,19 +211,19 @@ function SearchInner() {
       </div>
 
       <ErrorBox msg={err} />
-      {loading && !results && <p className="muted">جارٍ تحميل التجارب…</p>}
+      {loading && !results && <BrandLoadingState label="جارٍ تحميل التجارب…" />}
 
       {results && (
         <>
           {results.countries.length > 0 && (
             <>
-              <h2 className={s.secTitle}>🌍 دول</h2>
+              <h2 className={s.secTitle}><Icon name="globe" /> دول</h2>
               <div className={s.grid}>
                 {results.countries.map((c) => {
                   const cover = coverFor(c.code, null);
                   return (
                     <div key={c.code} className={s.photoCard}>
-                      {cover && <Link href={`/country/${c.code}`}><img src={cover} alt={c.name_ar} className={s.thumb} /></Link>}
+                      {cover && <Link href={`/country/${c.code}`}><img src={cover} alt={c.name_ar} className={`${s.thumb} img-warm`} loading="lazy" /></Link>}
                       <div className={s.cardBody}>
                         <Link href={`/country/${c.code}`}><b>{c.name_ar}</b></Link>
                         <p className="muted">
@@ -196,8 +231,8 @@ function SearchInner() {
                           {counts[c.code] ? ` · ${counts[c.code]} تجربة` : ''}
                         </p>
                         <p className={s.cardLinks}>
-                          <Link href={`/planner?country=${c.code}`}>🧭 خطّط رحلة</Link>
-                          <Link href={`/map?country=${c.code}`}>🗺️ على الخريطة</Link>
+                          <Link href={`/planner?country=${c.code}`}><Icon name="compass" size={15} /> خطّط رحلة</Link>
+                          <Link href={`/map?country=${c.code}`}><Icon name="map" size={15} /> على الخريطة</Link>
                         </p>
                       </div>
                     </div>
@@ -209,7 +244,7 @@ function SearchInner() {
 
           {results.cities.length > 0 && (
             <>
-              <h2 className={s.secTitle}>🏙️ مدن (عواصم)</h2>
+              <h2 className={s.secTitle}><Icon name="pin" /> مدن (عواصم)</h2>
               <ul className={s.cityList}>
                 {results.cities.map((c, i) => (
                   <li key={i} className={s.cityItem}>
@@ -222,20 +257,23 @@ function SearchInner() {
           )}
 
           <h2 className={s.secTitle}>
-            ✈️ {results.browse && !hasFilters ? 'تجارب حقيقية من المسافرين' : 'التجارب المطابقة'}
+            <Icon name="compass" /> {results.browse && !hasFilters ? 'تجارب حقيقية من المسافرين' : 'التجارب المطابقة'}
             {` (${results.experiences_total})`}
           </h2>
           {loading && <p className="muted">جارٍ التحديث…</p>}
           {results.experiences.length === 0 ? (
-            <div className={s.empty}>
-              <p>🧭 لا توجد تجارب مطابقة لبحثك وفلاترك الحالية.</p>
+            <BrandEmptyState title="لا توجد تجارب مطابقة لبحثك وفلاترك الحالية">
               <p className="muted">
                 جرّب توسيع الميزانية أو إلغاء نوع الرحلة
                 {country ? <>، أو شوف <Link href={`/country/${country}`}>صفحة {COUNTRY_BY_CODE[country]?.name_ar ?? country}</Link> كلها</> : null}
                 {' '}أو <Link href="/map">تصفح الخريطة</Link>.
               </p>
-              {hasFilters && <button type="button" className="btn btn-gold" onClick={clearAll}>عرض كل التجارب</button>}
-            </div>
+              {hasFilters && (
+                <div className="brand-state-actions">
+                  <button type="button" className="btn btn-gold" onClick={clearAll}>عرض كل التجارب</button>
+                </div>
+              )}
+            </BrandEmptyState>
           ) : (
             <div className={s.grid}>
               {results.experiences.map((e) => {
@@ -243,7 +281,7 @@ function SearchInner() {
                 const cName = COUNTRY_BY_CODE[e.country_code]?.name_ar ?? e.country_code;
                 return (
                   <article key={e.id} className={s.photoCard}>
-                    {cover && <Link href={`/experience/${e.id}`}><img src={cover} alt={e.title} className={s.thumb} loading="lazy" /></Link>}
+                    {cover && <Link href={`/experience/${e.id}`}><img src={cover} alt={e.title} className={`${s.thumb} img-warm`} loading="lazy" /></Link>}
                     <div className={s.cardBody}>
                       <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
                       <p className="muted">
@@ -253,9 +291,9 @@ function SearchInner() {
                         {e.season ? ` · ${seasonLabel(e.season)}` : ''}
                         {e.days ? ` · ${e.days} أيام` : ''}
                       </p>
-                      <p className="muted">
-                        ⭐ {Number(e.rating_avg).toFixed(1)}
-                        {e.rating_count ? ` (${e.rating_count})` : ''} · 👁 {Number(e.views_count).toLocaleString('en-US')}
+                      <p className={`muted ${s.metaLine}`}>
+                        <Icon name="star" size={15} filled /> {Number(e.rating_avg).toFixed(1)}
+                        {e.rating_count ? ` (${e.rating_count})` : ''} · <Icon name="eye" size={15} /> {Number(e.views_count).toLocaleString('en-US')}
                         {e.users?.name ? ` · ${e.users.name}` : ''}
                       </p>
                       <p className={s.prices}>
@@ -272,7 +310,7 @@ function SearchInner() {
 
           {results.travelers.length > 0 && (
             <>
-              <h2 className={s.secTitle}>🧳 مسافرون</h2>
+              <h2 className={s.secTitle}><Icon name="users" /> مسافرون</h2>
               <div className={s.grid}>
                 {results.travelers.map((t) => (
                   <Link key={t.id} href={`/profile/${t.id}`} className={s.travelerCard}>
@@ -294,7 +332,7 @@ function SearchInner() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<Shell><p className="muted">جارٍ تحميل البحث…</p></Shell>}>
+    <Suspense fallback={<Shell><BrandLoadingState label="جارٍ تحميل البحث…" /></Shell>}>
       <SearchInner />
     </Suspense>
   );

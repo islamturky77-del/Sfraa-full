@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="سفرة Sfraa (maskable)">
+  <title>سفرة Sfraa (maskable)</title>
+  <rect width="512" height="512" fill="#14575a"/>
+  <circle cx="256" cy="256" r="127.67999999999999" fill="none" stroke="#fbf6ec" stroke-width="21.84"/>
+  <circle cx="256" cy="256" r="77.28" fill="none" stroke="#a8c3a5" stroke-width="13.44"/>
+  <path d="M256 108.16v40.32M256 363.52v40.32M108.16 256h40.32M363.52 256h40.32" stroke="#fbf6ec" stroke-width="20.16" stroke-linecap="round"/>
+  <path d="M175.36 329.92 C215.68 269.44 242.56 309.76 276.16 269.44 C296.32 242.56 316.48 229.12 343.36 229.12" fill="none" stroke="#f0b27a" stroke-width="22.68" stroke-linecap="round" stroke-dasharray="0.1 40.32"/>
+  <circle cx="256" cy="256" r="20.16" fill="#fbf6ec"/>
+  <path d="M343.36 161.92c25.2 0 40.32 15.959999999999999 40.32 35.28 0 26.88 -40.32 58.8 -40.32 58.8s-40.32 -31.919999999999998 -40.32 -58.8c0 -19.32 15.12 -35.28 40.32 -35.28z" fill="#f0b27a"/>
+  <circle cx="343.36" cy="197.2" r="15.12" fill="#14575a"/>
+</svg>

@@ -1,37 +1,171 @@
-/* Search — big purple hero, photo result cards, mobile-first. */
-.hero { background: linear-gradient(135deg, #2e1065, #6d28d9 60%, #7c3aed); color: #fff; border-radius: 1.2rem; padding: 1.8rem 1.4rem; margin: 1rem 0; text-align: center; }
-.hero h1 { margin: 0 0 .3rem; color: #fff; font-size: 1.7rem; }
-.hero p { margin: 0 0 1rem; color: #ede9fe; }
-.searchBar { display: flex; gap: .5rem; max-width: 560px; margin: 0 auto; }
-.searchBar input { flex: 1; background: #fff; border: 2px solid #d4af37; border-radius: .8rem; padding: .7rem .9rem; }
-.searchBar button { width: auto; flex-shrink: 0; }
-.secTitle { margin: 1.6rem 0 .6rem; padding-bottom: .35rem; border-bottom: 2px solid #d4af37; display: inline-block; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
-.photoCard { background: #fff; border: 1px solid var(--border); border-radius: 1rem; overflow: hidden; box-shadow: 0 2px 10px rgba(109,40,217,.08); }
-.photoCard:hover { box-shadow: 0 6px 20px rgba(109,40,217,.16); }
-.thumb { width: 100%; height: 150px; object-fit: cover; display: block; }
-.cardBody { padding: .8rem 1rem 1rem; }
+/* Search — brand wave D: deep-petrol hero on paper, saffron/clay accents.
+   Semantic tokens from globals.css (wave A) so light/dark flip together;
+   the hero stays deep petrol in both themes, so its text is paper. */
+.icon { flex: 0 0 auto; vertical-align: -3px; }
+.hero {
+  background: var(--brand-petrol-deep);
+  color: #fbf6ec;
+  border: 1px solid var(--border-line);
+  border-radius: 24px;
+  padding: clamp(1.4rem, 4vw, 2.2rem) 1.4rem;
+  margin: 1rem 0;
+  text-align: center;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.hero h1 {
+  margin: 0 0 0.3rem;
+  color: #fbf6ec;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.hero h1 .icon { color: var(--brand-saffron); }
+.hero p { margin: 0 0 1rem; color: #e8dcc4; }
+.searchBar { display: flex; gap: 0.5rem; max-width: 560px; margin: 0 auto; }
+.searchBar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border: 2px solid var(--brand-saffron);
+  border-radius: var(--radius-control);
+  padding: 0.7rem 0.9rem;
+}
+.searchBar button { width: auto; flex-shrink: 0; min-height: 44px; }
+.secTitle {
+  margin: 1.6rem 0 0.6rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--brand-saffron);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-primary);
+}
+.secTitle .icon { color: var(--accent-clay-text); }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 1rem;
+}
+.photoCard {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+.photoCard:hover { box-shadow: var(--shadow-raised); }
+.thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+  background: var(--media-fallback);
+}
+.cardBody { padding: 0.8rem 1rem 1rem; min-width: 0; overflow-wrap: break-word; }
 .cardBody b { font-size: 1.02rem; }
-.cardBody p { margin: .25rem 0 0; }
-.cityList { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .5rem; }
+.cardBody p { margin: 0.25rem 0 0; }
+.cityList { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.5rem; }
 @media (min-width: 720px) { .cityList { grid-template-columns: 1fr 1fr; } }
-.cityItem { background: #fff; border: 1px solid var(--border); border-radius: .8rem; padding: .6rem .9rem; }
-.travelerCard { background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: .9rem 1rem; display: flex; gap: .7rem; align-items: center; box-shadow: 0 2px 10px rgba(109,40,217,.06); }
-.avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #6d28d9, #a855f7); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; flex-shrink: 0; border: 2px solid #d4af37; }
-
-/* Filters + browse empty state (phases 1–2) */
-.heroLinks { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin: 1rem 0 0; }
-.heroLinks a { color: #fff; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: .3rem .9rem; font-weight: 700; font-size: .9rem; }
-.heroLinks a:hover { background: rgba(255,255,255,.16); text-decoration: none; }
-.filterBar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: flex-end; background: linear-gradient(135deg, var(--purple-light, #f3e8ff), var(--gold-light, #fef3c7)); border: 1px solid #d4af37; border-radius: 1rem; padding: .8rem; margin: 0 0 1rem; }
-.filterBar label { display: flex; flex-direction: column; gap: .25rem; font-size: .82rem; font-weight: 800; color: var(--purple-dark, #4c1d95); flex: 1 1 140px; min-width: 0; }
-.filterBar select { width: 100%; border: 1px solid var(--purple, #6d28d9); border-radius: .6rem; background: #fff; font: inherit; font-weight: 600; padding: .5rem .6rem; }
-.filterBar select:focus { outline: 2px solid #d4af37; }
-.clearBtn { flex-shrink: 0; }
-.empty { background: #fff; border: 1px dashed #d4af37; border-radius: 1rem; padding: 1.4rem 1.2rem; text-align: center; margin: .6rem 0 1rem; }
-.empty p { margin: .3rem 0 .7rem; }
-.cardLinks { display: flex; gap: .8rem; flex-wrap: wrap; font-size: .88rem; font-weight: 700; }
-.prices { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; font-size: .9rem; }
-.prices b { color: #b45309; }
-.travelerMeta { display: block; }
-a.travelerCard:hover { text-decoration: none; box-shadow: 0 6px 20px rgba(109,40,217,.16); }
+.cityItem {
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-control);
+  padding: 0.6rem 0.9rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.cityItem a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.travelerCard {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-card);
+  padding: 0.9rem 1rem;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  box-shadow: var(--shadow-card);
+  min-height: 44px;
+  min-width: 0;
+}
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--brand-petrol);
+  color: #fbf6ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 2px solid var(--brand-saffron);
+}
+.heroLinks { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin: 1rem 0 0; }
+.heroLinks a {
+  color: #fbf6ec;
+  border: 1px solid rgba(247, 240, 227, 0.55);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}
+.heroLinks a:hover { background: rgba(247, 240, 227, 0.12); text-decoration: none; }
+.filterBar {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-card);
+  padding: 0.8rem;
+  margin: 0 0 1rem;
+  box-shadow: var(--shadow-card);
+}
+.filterBar label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--accent-strong);
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+}
+.filterBar select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-control);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 0.6rem;
+}
+.filterBar select:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.clearBtn { flex-shrink: 0; min-height: 44px; }
+.cardLinks { display: flex; gap: 0.8rem; flex-wrap: wrap; font-size: 0.88rem; font-weight: 700; }
+.cardLinks a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; }
+.metaLine { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.metaLine .icon { color: var(--accent-clay-text); }
+.prices { display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center; font-size: 0.9rem; }
+.prices b { color: var(--accent-clay-text); font-variant-numeric: tabular-nums; }
+.travelerMeta { display: block; overflow-wrap: anywhere; }
+a.travelerCard:hover { text-decoration: none; box-shadow: var(--shadow-raised); }

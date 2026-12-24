@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="سفرة Sfraa">
+  <title>سفرة Sfraa</title>
+  <rect width="512" height="512" rx="112" fill="#14575a"/>
+  <circle cx="256" cy="256" r="152" fill="none" stroke="#fbf6ec" stroke-width="26"/>
+  <circle cx="256" cy="256" r="92" fill="none" stroke="#a8c3a5" stroke-width="16"/>
+  <path d="M256 80v48M256 384v48M80 256h48M384 256h48" stroke="#fbf6ec" stroke-width="24" stroke-linecap="round"/>
+  <path d="M160 344 C208 272 240 320 280 272 C304 240 328 224 360 224" fill="none" stroke="#f0b27a" stroke-width="27" stroke-linecap="round" stroke-dasharray="0.1 48"/>
+  <circle cx="256" cy="256" r="24" fill="#fbf6ec"/>
+  <path d="M360 144c30 0 48 19 48 42 0 32 -48 70 -48 70s-48 -38 -48 -70c0 -23 18 -42 48 -42z" fill="#f0b27a"/>
+  <circle cx="360" cy="186" r="18" fill="#14575a"/>
+</svg>

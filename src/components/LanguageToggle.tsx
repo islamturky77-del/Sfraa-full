@@ -12,8 +12,7 @@
  * Placement note: the topbar/nav lives in src/components/ui.tsx (Shell),
  * which this worker does not own, so the toggle cannot be mounted inside
  * the header yet. It is mounted site-wide from the root layout as a
- * fixed pill (bottom corner, always reachable, mobile-first, royal
- * purple #6d28d9 + gold) until the Shell owner drops this same
+ * fixed pill (bottom corner, always reachable, mobile-first, brand petrol + saffron) until the Shell owner drops this same
  * <LanguageToggle /> into the topbar — the component is written for
  * that move: pass `fixed={false}` and it renders as an inline pill.
  */
@@ -21,12 +20,12 @@
 import { usePathname } from 'next/navigation';
 import { useLanguage, type DictKey } from '@/lib/i18n';
 
-const PURPLE = '#6d28d9';
-const GOLD = '#d4af37';
 
 /**
- * The toggle button. Mirrors the preview: it always shows the TARGET
- * language ('🌐 EN' while Arabic, '🌐 عربي' while English).
+ * The toggle button. It always shows the TARGET language
+ * ('EN' while Arabic, 'عربي' while English). Brand wave D: semantic
+ * tokens only (petrol/saffron via --btn-* / --accent-saffron), so it
+ * flips correctly in the petrol dark theme; 44px touch target.
  */
 export function LanguageToggle({ fixed = true }: { fixed?: boolean }) {
   const { lang, toggleLang, t } = useLanguage();
@@ -43,13 +42,15 @@ export function LanguageToggle({ fixed = true }: { fixed?: boolean }) {
               bottom: '1rem',
               insetInlineEnd: '1rem',
               zIndex: 90,
-              boxShadow: '0 4px 16px rgba(31,41,55,0.35)',
+              boxShadow: 'var(--shadow-raised)',
             }
           : {}),
-        background: PURPLE,
-        color: '#fff',
-        border: `2px solid ${GOLD}`,
+        background: 'var(--btn-bg)',
+        color: 'var(--btn-fg)',
+        border: '2px solid var(--accent-saffron)',
         borderRadius: '999px',
+        minWidth: 44,
+        minHeight: 44,
         padding: '0.5rem 0.95rem',
         fontWeight: 800,
         fontSize: '0.95rem',
@@ -57,7 +58,7 @@ export function LanguageToggle({ fixed = true }: { fixed?: boolean }) {
         lineHeight: 1.4,
       }}
     >
-      🌐 {lang === 'ar' ? 'EN' : 'عربي'}
+      {lang === 'ar' ? 'EN' : 'عربي'}
     </button>
   );
 }
@@ -76,9 +77,9 @@ export function LangNotice() {
     <div
       role="note"
       style={{
-        background: '#fef9c3',
-        borderBottom: '1px solid #facc15',
-        color: '#92400e',
+        background: 'var(--notice-bg)',
+        borderBottom: '1px solid var(--border-line)',
+        color: 'var(--notice-fg)',
         textAlign: 'center',
         padding: '0.5rem 1rem',
         fontSize: '0.9rem',

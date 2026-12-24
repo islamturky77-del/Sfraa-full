@@ -1,4 +1,8 @@
-/* Country profile — royal purple + gold, mobile-first, RTL-friendly. */
+/* Country profile — brand wave D: deep-petrol hero, paper cards,
+   saffron/clay accents, mobile-first, RTL-friendly. Semantic tokens
+   (globals wave A) flip light/dark; hero/photo-overlay surfaces stay
+   deep petrol in both themes, so their text is paper. */
+.icon { flex: 0 0 auto; vertical-align: -3px; }
 
 /* ===== Hero ===== */
 .hero {
@@ -9,8 +13,9 @@
   min-height: 240px;
   display: flex;
   align-items: flex-end;
-  background: linear-gradient(135deg, #2e1065, var(--purple) 60%, #7c3aed);
-  box-shadow: 0 8px 30px rgba(76, 29, 149, 0.35);
+  background: var(--brand-petrol-deep);
+  border: 1px solid var(--border-line);
+  box-shadow: var(--shadow-card);
 }
 .heroImg {
   position: absolute;
@@ -22,28 +27,29 @@
 .heroFallback {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 5rem;
-  opacity: 0.5;
+  background-color: var(--brand-petrol-deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Cpath d='M14 62c18-30 30-8 44-24 10-12 24-14 40-10' fill='none' stroke='%23e9a23b' stroke-width='3' stroke-linecap='round' stroke-dasharray='1 8'/%3E%3Ccircle cx='14' cy='62' r='5' fill='%23c8552e'/%3E%3Ccircle cx='100' cy='28' r='6' fill='%23e9a23b'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 220px auto;
 }
 .heroOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(46, 16, 101, 0.15) 0%, rgba(46, 16, 101, 0.55) 55%, rgba(30, 10, 66, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(5, 46, 45, 0.12) 0%, rgba(5, 46, 45, 0.5) 55%, rgba(4, 31, 30, 0.92) 100%);
 }
 .heroContent {
   position: relative;
   z-index: 1;
   padding: 1.4rem 1.3rem 1.3rem;
-  color: #fff;
+  color: #fbf6ec;
   width: 100%;
+  min-width: 0;
 }
 .heroCode {
   display: inline-block;
-  background: rgba(212, 175, 55, 0.9);
-  color: #1f2937;
+  background: var(--brand-saffron);
+  color: #2a1a05;
   font-weight: 800;
   font-size: 0.75rem;
   letter-spacing: 0.12em;
@@ -53,14 +59,15 @@
 }
 .heroTitle {
   margin: 0;
-  font-size: 2.1rem;
-  line-height: 1.15;
-  color: #fff;
+  font-size: clamp(1.9rem, 6vw, 2.1rem);
+  line-height: 1.25;
+  color: #fbf6ec;
+  overflow-wrap: break-word;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
 .heroSub {
   margin: 0.2rem 0 0.9rem;
-  color: #e9d5ff;
+  color: #e8dcc4;
   font-size: 1rem;
 }
 .heroActions {
@@ -70,11 +77,14 @@
   flex-wrap: wrap;
 }
 .followBtn {
-  box-shadow: 0 4px 14px rgba(212, 175, 55, 0.45);
+  box-shadow: var(--shadow-card);
 }
 .followers {
   font-weight: 700;
-  color: #fef3c7;
+  color: #fbf6ec;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
 }
 
@@ -86,30 +96,34 @@
   margin: 0 0 0.5rem;
 }
 .stat {
-  background: #fff;
-  border: 1px solid var(--border);
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
   border-radius: 0.9rem;
   padding: 0.6rem 0.5rem;
   text-align: center;
-  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.06);
+  box-shadow: var(--shadow-card);
 }
 .statLabel {
   display: block;
   font-size: 0.78rem;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 .statValue {
   display: block;
   font-size: 1.05rem;
-  color: var(--purple-dark);
+  color: var(--accent-strong);
   overflow-wrap: anywhere;
 }
 
 /* ===== Section titles ===== */
 .sectionTitle {
-  color: var(--purple-dark);
-  border-inline-start: 4px solid var(--gold);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  border-inline-start: 4px solid var(--brand-saffron);
   padding-inline-start: 0.6rem;
   margin: 1.4rem 0 0.8rem;
 }
@@ -123,22 +137,25 @@
 .search {
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-line);
   border-radius: 0.7rem;
   padding: 0.55rem 0.8rem;
+  min-height: 44px;
   font: inherit;
-  background: #fff;
+  background: var(--input-bg);
+  color: var(--text-primary);
 }
 .search:focus {
-  outline: 2px solid var(--gold);
-  border-color: var(--gold);
+  outline: 2px solid var(--focus-ring);
+  border-color: var(--brand-saffron);
 }
 .placesSort {
   width: auto;
-  border: 1px solid var(--gold);
-  border-radius: 0.7rem;
-  background: var(--gold-light);
-  color: #92400e;
+  border: 1px solid var(--brand-saffron);
+  border-radius: var(--radius-control);
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  min-height: 44px;
   font-weight: 700;
   padding: 0.55rem 0.6rem;
   font: inherit;
@@ -150,10 +167,11 @@
   margin-bottom: 0.9rem;
 }
 .chip {
-  border: 1px solid var(--purple);
-  background: #fff;
-  color: var(--purple);
+  border: 1px solid var(--border-line);
+  background: var(--chip-bg);
+  color: var(--text-primary);
   border-radius: 999px;
+  min-height: 44px;
   padding: 0.3rem 0.85rem;
   font: inherit;
   font-size: 0.88rem;
@@ -161,27 +179,27 @@
   cursor: pointer;
 }
 .chipActive {
-  background: var(--purple);
-  color: #fff;
-  border-color: var(--purple);
-  box-shadow: 0 0 0 2px var(--gold);
+  background: var(--chip-active-bg);
+  color: var(--chip-active-fg);
+  border-color: var(--chip-active-bg);
+  box-shadow: 0 0 0 2px var(--brand-saffron);
 }
 .placesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 0.8rem;
 }
 .placeCard {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-line);
   border-radius: 0.9rem;
   overflow: hidden;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.07);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
 }
 .placeImgWrap {
   position: relative;
   aspect-ratio: 16 / 10;
-  background: linear-gradient(135deg, var(--purple-light), #fef3c7);
+  background: var(--media-fallback);
 }
 .placeImg {
   width: 100%;
@@ -201,8 +219,8 @@
   position: absolute;
   top: 0.5rem;
   inset-inline-start: 0.5rem;
-  background: rgba(109, 40, 217, 0.92);
-  color: #fff;
+  background: rgba(5, 46, 45, 0.9);
+  color: #fbf6ec;
   font-size: 0.75rem;
   font-weight: 700;
   border-radius: 999px;
@@ -223,7 +241,7 @@
 .placeCity {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .placeDesc {
   margin: 0;
@@ -235,15 +253,16 @@
   flex-wrap: wrap;
   gap: 0.35rem 0.9rem;
   font-size: 0.83rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .placeTip {
   margin: 0;
   font-size: 0.86rem;
   line-height: 1.5;
-  background: var(--gold-light);
-  border: 1px solid var(--gold);
-  border-radius: 0.6rem;
+  background: var(--notice-bg);
+  color: var(--notice-fg);
+  border: 1px solid var(--brand-saffron);
+  border-radius: var(--radius-control);
   padding: 0.45rem 0.6rem;
 }
 .placeFoot {
@@ -256,19 +275,26 @@
 }
 .placeBest {
   font-size: 0.83rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .placeMap {
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
 }
 .realBadge {
   position: absolute;
   top: 0.5rem;
   inset-inline-end: 0.5rem;
-  background: rgba(180, 83, 9, 0.92);
-  color: #fff;
+  background: var(--brand-clay);
+  color: #fbf6ec;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   font-size: 0.72rem;
   font-weight: 700;
   border-radius: 999px;
@@ -278,8 +304,8 @@
   position: absolute;
   bottom: 0.5rem;
   inset-inline-start: 0.5rem;
-  background: rgba(17, 24, 39, 0.78);
-  color: #fff;
+  background: rgba(5, 46, 45, 0.82);
+  color: #fbf6ec;
   font-size: 0.72rem;
   font-weight: 700;
   border-radius: 999px;
@@ -294,9 +320,10 @@
   margin: 0.6rem 0 0.9rem;
 }
 .sosNum {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-line);
   border-radius: 0.9rem;
-  background: linear-gradient(160deg, #fff, var(--purple-light));
+  background: var(--surface-card);
+  color: var(--text-primary);
   padding: 0.7rem 0.8rem;
   display: flex;
   flex-direction: column;
@@ -307,13 +334,14 @@
 .sosLabel {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--purple-dark);
+  color: var(--accent-strong);
 }
 .sosNumber {
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--purple);
+  color: var(--accent-clay-text);
   direction: ltr;
+  font-variant-numeric: tabular-nums;
 }
 .sosActions {
   display: flex;
@@ -322,9 +350,13 @@
   margin: 0.2rem 0 0.7rem;
 }
 .sosActions a {
-  background: var(--purple-light);
-  border: 1px solid var(--purple);
+  background: var(--badge-petrol-bg);
+  color: var(--badge-petrol-fg);
+  border: 1px solid var(--border-line);
   border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.35rem 0.8rem;
   font-size: 0.88rem;
   font-weight: 700;
@@ -332,8 +364,9 @@
 .sosNote {
   font-size: 0.9rem;
   line-height: 1.6;
-  background: #fff7e0;
-  border: 1px solid #e8c15a;
+  background: var(--notice-bg);
+  color: var(--notice-fg);
+  border: 1px solid var(--brand-saffron);
   border-radius: 0.7rem;
   padding: 0.5rem 0.75rem;
   margin: 0.5rem 0;
@@ -357,17 +390,24 @@
   margin: 0.7rem 0;
 }
 .tmode {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-line);
   border-radius: 0.9rem;
-  background: #fff;
+  background: var(--surface-card);
   padding: 0.7rem 0.8rem;
   display: flex;
   gap: 0.7rem;
   align-items: flex-start;
 }
 .ticon {
-  font-size: 1.5rem;
-  line-height: 1.2;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--badge-petrol-bg);
+  color: var(--badge-petrol-fg);
 }
 .tmode > span:last-child {
   display: flex;
@@ -377,14 +417,15 @@
   line-height: 1.5;
 }
 .tprice {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .tpay {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .warnbox {
-  background: #fff7e0;
-  border: 1px solid #e8c15a;
+  background: var(--notice-bg);
+  color: var(--notice-fg);
+  border: 1px solid var(--brand-saffron);
   border-radius: 0.7rem;
   padding: 0.6rem 0.8rem;
   font-size: 0.9rem;
@@ -396,29 +437,29 @@
 }
 .rating {
   flex-shrink: 0;
-  color: #b45309;
+  color: var(--badge-fg);
   font-weight: 800;
   font-size: 0.9rem;
-  background: var(--gold-light);
-  border: 1px solid var(--gold);
+  background: var(--badge-bg);
+  border: 1px solid var(--brand-saffron);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   border-radius: 999px;
   padding: 0.1rem 0.55rem;
 }
 
 /* ===== Phrases strip ===== */
 .phrasesStrip {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 0.7rem;
-  overflow-x: auto;
-  padding-bottom: 0.4rem;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
 }
 .phraseCard {
-  flex: 0 0 220px;
-  scroll-snap-align: start;
-  background: linear-gradient(160deg, #fff, var(--gold-light));
-  border: 1px solid var(--gold);
+  min-width: 0;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--brand-saffron);
   border-radius: 0.9rem;
   padding: 0.8rem 0.9rem;
   display: flex;
@@ -427,16 +468,16 @@
 }
 .phraseText {
   font-size: 1.05rem;
-  color: var(--purple-dark);
+  color: var(--accent-strong);
 }
 .phraseMeaning {
   font-size: 0.88rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .votes {
   font-size: 0.85rem;
   font-weight: 800;
-  color: #b45309;
+  color: var(--accent-clay-text);
 }
 
 /* ===== Apps ===== */
@@ -449,11 +490,11 @@
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-line);
   border-radius: 0.9rem;
   padding: 0.8rem;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.06);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
 }
 .appIcon {
   flex-shrink: 0;
@@ -465,9 +506,9 @@
   justify-content: center;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
-  border: 2px solid var(--gold);
+  color: #fbf6ec;
+  background: var(--brand-petrol);
+  border: 2px solid var(--brand-saffron);
 }
 .appInfo {
   flex: 1;
@@ -478,11 +519,11 @@
 }
 .appName {
   font-size: 1rem;
-  color: var(--purple-dark);
+  color: var(--accent-strong);
 }
 .appPurpose {
   font-size: 0.88rem;
-  color: var(--muted);
+  color: var(--text-muted);
   line-height: 1.4;
 }
 .appOpen {
@@ -495,11 +536,14 @@
   display: inline-block;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--purple-dark);
-  background: var(--gold-light);
-  border: 1px solid var(--gold);
+  color: var(--accent-strong);
+  background: var(--badge-bg);
+  border: 1px solid var(--brand-saffron);
   border-radius: 999px;
   padding: 0.25rem 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0 0 0.9rem;
 }
 .appCatHead {
@@ -507,21 +551,21 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 1.05rem;
-  color: var(--purple-dark);
+  color: var(--accent-strong);
   margin: 1rem 0 0.6rem;
 }
 .appCatCount {
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--muted);
-  background: var(--purple-light);
+  color: var(--text-muted);
+  background: var(--badge-petrol-bg);
   border-radius: 999px;
   padding: 0.1rem 0.55rem;
 }
 .appTag {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #92400e;
+  color: var(--accent-clay-text);
 }
 
 /* ===== Experience filter bar ===== */
@@ -530,8 +574,9 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
-  background: linear-gradient(135deg, var(--purple-light), var(--gold-light));
-  border: 1px solid var(--gold);
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
+  box-shadow: var(--shadow-card);
   border-radius: 0.9rem;
   padding: 0.7rem;
 }
@@ -539,25 +584,27 @@
   width: auto;
   flex: 1 1 40%;
   min-width: 0;
-  border: 1px solid var(--purple);
-  border-radius: 0.6rem;
-  background: #fff;
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-control);
+  background: var(--input-bg);
+  min-height: 44px;
   font: inherit;
   font-weight: 600;
-  color: var(--purple-dark);
+  color: var(--text-primary);
   padding: 0.5rem 0.6rem;
 }
 .filterBar select:focus {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 /* ===== Experience cards ===== */
 .expCard {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-line);
   border-radius: 1rem;
   overflow: hidden;
-  background: #fff;
-  box-shadow: 0 2px 12px rgba(109, 40, 217, 0.08);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
 }
@@ -565,7 +612,7 @@
   position: relative;
   display: block;
   aspect-ratio: 16 / 9;
-  background: linear-gradient(135deg, var(--purple-light), #fef3c7);
+  background: var(--media-fallback);
 }
 .expImg {
   width: 100%;
@@ -576,17 +623,18 @@
 .expImgFallback {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.5rem;
+  background-color: var(--media-fallback);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Cpath d='M14 62c18-30 30-8 44-24 10-12 24-14 40-10' fill='none' stroke='%23e9a23b' stroke-width='3' stroke-linecap='round' stroke-dasharray='1 8'/%3E%3Ccircle cx='14' cy='62' r='5' fill='%23c8552e'/%3E%3Ccircle cx='100' cy='28' r='6' fill='%23e9a23b'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 120px auto;
 }
 .daysBadge {
   position: absolute;
   bottom: 0.5rem;
   inset-inline-start: 0.5rem;
-  background: var(--gold);
-  color: #1f2937;
+  background: var(--brand-saffron);
+  color: #2a1a05;
   font-weight: 800;
   font-size: 0.8rem;
   border-radius: 999px;
@@ -596,8 +644,8 @@
   position: absolute;
   top: 0.5rem;
   inset-inline-start: 0.5rem;
-  background: rgba(109, 40, 217, 0.92);
-  color: #fff;
+  background: rgba(5, 46, 45, 0.9);
+  color: #fbf6ec;
   font-weight: 700;
   font-size: 0.78rem;
   border-radius: 999px;
@@ -613,13 +661,13 @@
 .expTitle {
   font-weight: 800;
   font-size: 1.05rem;
-  color: var(--purple-dark);
+  color: var(--accent-strong);
   line-height: 1.35;
 }
 .expMeta {
   margin: 0;
   font-size: 0.88rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .expPrices {
   margin: auto 0 0;
@@ -628,10 +676,11 @@
   gap: 1rem;
   flex-wrap: wrap;
   font-size: 0.92rem;
-  border-top: 1px dashed var(--border);
+  border-top: 1px dashed var(--border-line);
 }
 .expPrices b {
-  color: #b45309;
+  color: var(--accent-clay-text);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ===== Wider screens ===== */
@@ -664,9 +713,10 @@
   padding: 0.8rem;
   font-size: 0.85rem;
   font-weight: 700;
-  color: #991b1b;
-  background: #fef2f2;
-  border: 1px dashed #fca5a5;
+  color: var(--error-fg);
+  background: var(--error-bg);
+  border: 1px dashed var(--error-line);
+  overflow-wrap: anywhere;
 }
 
 /* ===== Phrase speaker button ===== */
@@ -678,12 +728,14 @@
 }
 .speakBtn {
   flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 999px;
-  border: 1px solid var(--gold);
-  background: #fff;
-  color: var(--purple-dark);
+  border: 1px solid var(--brand-saffron);
+  background: var(--surface-card);
+  color: var(--accent-strong);
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
@@ -692,72 +744,66 @@
   justify-content: center;
 }
 .speakBtn:hover {
-  background: var(--gold-light);
+  background: var(--badge-bg);
+  color: var(--badge-fg);
 }
 
-/* ===== Sticky tab bar (professional country navigation) ===== */
+/* ===== Section grid navigation: all sections visible, no swipe =====
+   Mobile: 3-column tiles (7 sections = 3+3+1, emergency spans the row).
+   Desktop: one wrapped row of tiles. Never a horizontal scroller. */
 .tabBar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  gap: 0.4rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 0.6rem 0.7rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  padding: 0.7rem;
   margin: 0.9rem 0 1rem;
-  background: linear-gradient(135deg, #faf5ff, #fff);
-  border: 1px solid var(--border);
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
   border-radius: 1rem;
-  box-shadow: 0 4px 18px rgba(76, 29, 149, 0.14);
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
-}
-.tabBar::-webkit-scrollbar {
-  display: none;
+  box-shadow: var(--shadow-card);
+  scroll-margin-top: 0.75rem;
 }
 .tabBtn {
-  flex: 0 0 auto;
-  min-height: 44px;
-  min-width: 44px;
-  display: inline-flex;
+  min-height: 64px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.55rem 0.95rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: #fff;
-  color: var(--purple-dark);
+  gap: 0.3rem;
+  padding: 0.6rem 0.35rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--border-line);
+  background: var(--surface-page, var(--surface-card));
+  color: var(--accent-strong);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.3;
+  text-align: center;
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
+.tabBtn:last-child { grid-column: 1 / -1; flex-direction: row; min-height: 52px; }
 .tabBtn:hover {
-  border-color: var(--gold);
-  background: var(--gold-light);
+  border-color: var(--brand-saffron);
+  background: var(--badge-bg);
+  color: var(--badge-fg);
 }
 .tabBtn:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .tabActive {
-  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
-  color: #fff;
-  border-color: var(--purple);
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35), 0 0 0 2px var(--gold);
+  background: var(--chip-active-bg);
+  color: var(--chip-active-fg);
+  border-color: var(--chip-active-bg);
+  box-shadow: var(--shadow-card), 0 0 0 2px var(--brand-saffron);
 }
-/* .tabBtn:hover is more specific than .tabActive, so without this the active
-   tab turned pale gold-cream on hover while keeping white text (unreadable).
-   The active tab must stay dark on hover, like its resting state. */
 .tabActive:hover {
-  background: linear-gradient(135deg, var(--purple-dark), #4c1d95);
-  color: #fff;
-  border-color: var(--purple-dark);
+  background: var(--chip-active-bg);
+  color: var(--chip-active-fg);
+  border-color: var(--chip-active-bg);
 }
 .tabCount {
   display: inline-flex;
@@ -767,42 +813,41 @@
   height: 1.35rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  background: var(--gold);
-  color: #1f2937;
+  background: var(--brand-saffron);
+  color: #2a1a05;
   font-size: 0.72rem;
   font-weight: 800;
   line-height: 1;
 }
 .tabPanel {
-  /* Leave room for the sticky tab bar when a panel is scrolled into view
-     (deep links, anchor jumps) so its heading never hides under the bar. */
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 0.75rem;
   animation: tabFade 0.25s ease;
 }
 @keyframes tabFade {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (min-width: 760px) {
+  .tabBar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .tabBtn:last-child { grid-column: auto; flex-direction: column; min-height: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tabPanel {
-    animation: none;
-  }
-  .tabBar {
-    scroll-behavior: auto;
-  }
+  .tabPanel { animation: none; }
 }
 
 
 /* Guest/empty-state additions (phases 1, 6, 7 links) */
-.heroLink { color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; padding: .35rem .9rem; font-weight: 700; font-size: .9rem; background: rgba(30,8,69,.35); }
-.heroLink:hover { background: rgba(255,255,255,.18); text-decoration: none; }
-.factsLine { background: #fff; border: 1px solid var(--border); border-radius: .9rem; padding: .6rem .9rem; margin: .4rem 0 0; font-size: .92rem; color: var(--purple-dark); }
-.emptyBox { background: #fff; border: 1px dashed var(--gold); border-radius: 1rem; padding: 1.2rem; margin: .8rem 0; text-align: center; }
+.heroLink { color: #fbf6ec; border: 1px solid rgba(247,240,227,.6); border-radius: 999px; padding: .35rem .9rem; font-weight: 700; font-size: .9rem; background: rgba(5,46,45,.45); display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+.heroLink:hover { background: rgba(247,240,227,.16); text-decoration: none; }
+.factsLine { background: var(--surface-card); border: 1px solid var(--border-line); border-radius: var(--radius-card); padding: .6rem .9rem; margin: .4rem 0 0; font-size: .92rem; color: var(--text-primary); overflow-wrap: anywhere; }
+.emptyBox { background: var(--surface-card); border: 1px dashed var(--brand-saffron); border-radius: var(--radius-card); padding: 1.2rem; margin: .8rem 0; text-align: center; }
 .fallbackActions { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; margin-top: .8rem; }
 .appOpenBoth { display: flex; flex-direction: column; gap: 0.4rem; flex-shrink: 0; }
+
+.sectionTitle .icon { color: var(--accent-clay-text); }
+.sosNum a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-weight: 800; }
+.sosTips li { display: flex; gap: 0.45rem; align-items: flex-start; }
+.sosTips .icon { color: var(--ok-fg); margin-top: 0.25rem; }
+.metaIcon { display: inline-flex; align-items: center; gap: 0.3rem; }
+.placeCard, .expCard, .appCard, .tmode, .stat { min-width: 0; }
+.expTitle, .placeName, .appName { overflow-wrap: break-word; }

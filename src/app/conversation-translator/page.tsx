@@ -121,10 +121,10 @@ export default function ConversationTranslator(){
   return <main className="container">
     <div style={{maxWidth:600,margin:'0 auto',display:'grid',gap:'0.9rem'}}>
       <div style={{display:'flex',alignItems:'center',gap:'0.7rem'}}><Link href="/" aria-label="رجوع" className="btn">✕</Link><h1 style={{margin:0}}>🗣️ مترجم المحادثة</h1></div>
-      <div role="radiogroup" aria-label="لغة البلد" style={{display:'flex',gap:'0.5rem',overflowX:'auto',paddingBottom:4}}>
+      <div role="radiogroup" aria-label="لغة البلد" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(104px,1fr))',gap:'0.5rem'}}>
         {LANGS.map(([c,n])=><button key={c} role="radio" aria-checked={lang===c} onClick={()=>setLang(c)}
           className={lang===c?'btn btn-gold':'btn'}
-          style={{whiteSpace:'nowrap',fontSize:'1.05rem',padding:'0.7rem 1.1rem',borderRadius:999}}>{n}</button>)}
+          style={{minHeight:48,fontSize:'1.05rem',padding:'0.7rem 0.6rem',borderRadius:999}}>{n}</button>)}
       </div>
       <div className="card" style={{minHeight:190,display:'flex',flexDirection:'column',justifyContent:'center',gap:'0.5rem',textAlign:'center'}}>
         {listening
