@@ -2,8 +2,8 @@
 
 /**
  * Mobile bottom navigation (brand wave A) — five destinations max:
- * home, search, publish (raised saffron CTA in the center), passport,
- * account. Rendered by the Shell (src/components/ui.tsx) on every page
+ * home, discover, publish (raised CTA in the center), passport,
+ * and More (grouped sheet for every secondary section). Rendered by the Shell (src/components/ui.tsx) on every page
  * that uses it; visible only ≤760px (see globals.css .bottom-nav, which
  * also reserves body bottom padding + safe-area while it is present).
  * Hidden on auth and immersive/full-screen routes where a fixed bar
@@ -12,6 +12,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useT, type DictKey } from '@/lib/i18n';
+import { SECONDARY_ROUTE_PREFIXES } from '@/components/MoreMenu';
 
 const HIDDEN_PREFIXES = [
   '/auth',
@@ -24,7 +25,8 @@ const HIDDEN_PREFIXES = [
 ];
 
 type Item = {
-  href: string;
+  href?: string;
+  action?: 'more';
   labelKey: DictKey;
   icon: React.ReactNode;
   cta?: boolean;
@@ -58,7 +60,7 @@ const ITEMS: Item[] = [
   },
   {
     href: '/search',
-    labelKey: 'nav.search',
+    labelKey: 'nav.discover',
     also: ['/country', '/experience', '/creators'],
     icon: (
       <svg {...iconProps}>
@@ -89,13 +91,12 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    href: '/account',
-    labelKey: 'nav.account',
-    also: ['/profile', '/notifications'],
+    action: 'more',
+    labelKey: 'nav.more',
+    also: SECONDARY_ROUTE_PREFIXES,
     icon: (
       <svg {...iconProps}>
-        <circle cx="12" cy="8" r="3.6" />
-        <path d="M5 20c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8" />
+        <path d="M4 7h16M4 12h16M4 17h16" />
       </svg>
     ),
   },
@@ -103,11 +104,11 @@ const ITEMS: Item[] = [
 
 function isActive(pathname: string, item: Item): boolean {
   if (item.href === '/') return pathname === '/';
-  const prefixes = [item.href, ...(item.also ?? [])];
+  const prefixes = [...(item.href ? [item.href] : []), ...(item.also ?? [])];
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-export function BottomNav() {
+export function BottomNav({ onMore, moreOpen = false }: { onMore: () => void; moreOpen?: boolean }) {
   const pathname = usePathname() ?? '/';
   const t = useT();
 
@@ -119,18 +120,37 @@ export function BottomNav() {
     <nav className="bottom-nav" aria-label={t('nav.bottomLabel')}>
       <ul className="bottom-nav-list">
         {ITEMS.map((item) => {
-          const active = isActive(pathname, item);
+          const active = isActive(pathname, item) || (item.action === 'more' && moreOpen);
+          const className = `bottom-nav-link${item.cta ? ' bottom-nav-cta' : ''}${active ? ' is-active' : ''}`;
+          const content = (
+            <>
+              <span className="bottom-nav-icon">{item.icon}</span>
+              <span className="bottom-nav-label">{t(item.labelKey)}</span>
+            </>
+          );
           return (
-            <li key={item.href} className="bottom-nav-item">
-              <Link
-                href={item.href}
-                className={`bottom-nav-link${item.cta ? ' bottom-nav-cta' : ''}${active ? ' is-active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                aria-label={item.cta ? t('nav.publishAria') : undefined}
-              >
-                <span className="bottom-nav-icon">{item.icon}</span>
-                <span className="bottom-nav-label">{t(item.labelKey)}</span>
-              </Link>
+            <li key={item.href ?? item.action} className="bottom-nav-item">
+              {item.action === 'more' ? (
+                <button
+                  type="button"
+                  className={className}
+                  onClick={onMore}
+                  aria-haspopup="dialog"
+                  aria-expanded={moreOpen}
+                  aria-label={t('nav.moreAria')}
+                >
+                  {content}
+                </button>
+              ) : (
+                <Link
+                  href={item.href!}
+                  className={className}
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={item.cta ? t('nav.publishAria') : undefined}
+                >
+                  {content}
+                </Link>
+              )}
             </li>
           );
         })}
