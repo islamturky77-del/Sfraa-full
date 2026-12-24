@@ -242,7 +242,7 @@ export default async function HomePage() {
 
       <HomeFeed experiences={feedExps} />
 
-      <AtlasSection countries={atlasCountries} placeCounts={placeCounts} appCounts={appCounts} />
+      <AtlasSection countries={atlasCountries} placeCounts={placeCounts} appCounts={appCounts} preview />
 
       <PwaInstallSection />
 

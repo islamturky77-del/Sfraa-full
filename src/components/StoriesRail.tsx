@@ -45,8 +45,8 @@ const DIM = '#5f6f68';
 const BORDER = '#e3d8c6';
 const CARD_BG = '#fffdf7';
 
-const sectionTitle: CSSProperties = { fontSize: '1.35rem', margin: '1.6rem 0 0.2rem' };
-const sectionSub: CSSProperties = { color: DIM, margin: '0 0 0.8rem' };
+const sectionTitle: CSSProperties = { fontSize: '1.35rem', margin: '1.6rem 0 0.2rem', color: 'var(--text-primary)' };
+const sectionSub: CSSProperties = { color: 'var(--text-muted)', margin: '0 0 0.8rem' };
 const chipBtn = (on: boolean): CSSProperties => ({
   border: `1.5px solid ${on ? PURPLE : BORDER}`,
   background: on ? PURPLE : CARD_BG,
@@ -522,7 +522,7 @@ export function TrendingSection({ topCountry }: { topCountry: TopCountry | null 
             <Link href={`/experience/${topExp.id}`} style={trendCard}>
               <span style={{ fontSize: '0.8rem', color: DIM, fontWeight: 700 }}>التجربة الأكثر مشاهدة</span>
               <b style={{ display: 'block', fontSize: '1.05rem', marginTop: '0.3rem', lineHeight: 1.5 }}>{topExp.title}</b>
-              <span style={{ color: DIM, fontSize: '0.9rem' }}>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                 {topExp.views_count.toLocaleString('en-US')} مشاهدة · {topExp.country_code}
               </span>
             </Link>
@@ -536,12 +536,12 @@ export function TrendingSection({ topCountry }: { topCountry: TopCountry | null 
                     {data.mostTalkedCountry.name_ar}
                   </Link>
                 </b>
-                <span style={{ color: DIM, fontSize: '0.9rem' }}>{data.mostTalkedCountry.comments} تعليق على تجاربها</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{data.mostTalkedCountry.comments} تعليق على تجاربها</span>
               </>
             ) : data?.mostTippedTraveler ? (
               <>
                 <b style={{ display: 'block', fontSize: '1.05rem', marginTop: '0.3rem' }}>{data.mostTippedTraveler.name}</b>
-                <span style={{ color: DIM, fontSize: '0.9rem' }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                   {data.fallbacks?.mostTippedTraveler
                     ? 'صاحب التجربة الأكثر مشاهدة'
                     : `إجمالي هدايا: ${fmtUsd(data.mostTippedTraveler.total_cents)}`}
@@ -630,10 +630,10 @@ export function HomeGiftSection({ recipients }: { recipients: GiftRecipient[] })
         مسافرك المفضل — وآخر ٥ هدايا في القائمة هي الأفخم والأغلى على الإطلاق.
       </p>
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
-        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: 'var(--badge-petrol-bg)', color: 'var(--badge-petrol-fg)', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           هدايا أرسلتها: <b>{myCount}</b>
         </span>
-        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: 'var(--badge-petrol-bg)', color: 'var(--badge-petrol-fg)', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           إجمالي دعمك: <b dir="ltr">{fmtUsd(myTotalCents)}</b>
         </span>
       </div>
@@ -918,10 +918,12 @@ export function AtlasSection({
   countries,
   placeCounts,
   appCounts,
+  preview = false,
 }: {
   countries: AtlasCountry[];
   placeCounts: Record<string, number>;
   appCounts: Record<string, number>;
+  preview?: boolean;
 }) {
   const [reg, setReg] = useState<'all' | RegKey>('all');
   const [q, setQ] = useState('');
@@ -933,7 +935,7 @@ export function AtlasSection({
   }
 
   const needle = q.trim().toLowerCase();
-  const list = countries.filter((c) => {
+  const filtered = countries.filter((c) => {
     if (reg !== 'all') {
       const k = c.region ? REGION_NAME_TO_KEY[c.region] : undefined;
       if (k !== reg) return false;
@@ -944,14 +946,31 @@ export function AtlasSection({
     }
     return true;
   });
+  // Homepage preview: a few highlighted countries only (Egypt + Saudi first,
+  // then most experiences / famous places) so the atlas never dominates the
+  // home page. The full searchable atlas lives at /atlas.
+  const list = preview
+    ? [...filtered]
+        .sort((a, b) => {
+          const pin = (c: AtlasCountry) => (c.code === 'EG' ? 0 : c.code === 'SA' ? 1 : 2);
+          return (
+            pin(a) - pin(b) ||
+            b.experience_count - a.experience_count ||
+            (placeCounts[b.code] ?? 0) - (placeCounts[a.code] ?? 0)
+          );
+        })
+        .slice(0, 6)
+    : filtered;
 
   return (
     <section id="atlasSec" aria-label="أطلس العالم">
       <h2 style={sectionTitle}>أطلس العالم — كل دول العالم وأشهر أماكنها</h2>
       <p style={sectionSub}>
-        كل دول العالم في مكان واحد: اختر أي دولة — حتى لو لسه ما عليهاش تجارب — لتفتح ملفها الكامل: معلومات سريعة،
-        وقسم تجارب المسافرين فيها، ودليل «أشهر الأماكن»، وخانة «تطبيقاتي في الدولة».
+        {preview
+          ? 'دول مختارة من الأطلس — افتح أي دولة لتشوف أماكنها المشهورة وتجارب المسافرين وتطبيقاتها، أو شوف كل الدول من زر المزيد.'
+          : 'كل دول العالم في مكان واحد: اختر أي دولة — حتى لو لسه ما عليهاش تجارب — لتفتح ملفها الكامل: معلومات سريعة، وقسم تجارب المسافرين فيها، ودليل «أشهر الأماكن»، وخانة «تطبيقاتي في الدولة».'}
       </p>
+      {!preview && (
       <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
         <input
           type="search"
@@ -965,6 +984,8 @@ export function AtlasSection({
           {list.length} / {countries.length} دولة
         </span>
       </div>
+      )}
+      {!preview && (
       <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.8rem' }} id="atlasChips">
         <button type="button" onClick={() => setReg('all')} style={chipBtn(reg === 'all')}>
           كل القارات · {countries.length}
@@ -975,23 +996,24 @@ export function AtlasSection({
           </button>
         ))}
       </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.7rem' }} id="atlasGrid">
         {list.map((c) => (
           <Link
             key={c.code}
             href={`/country/${c.code}`}
             style={{
-              background: CARD_BG,
-              border: `1px solid ${BORDER}`,
+              background: 'var(--surface-card)',
+              border: '1px solid var(--border-line)',
               borderRadius: '0.9rem',
               padding: '0.7rem 0.85rem',
               textDecoration: 'none',
-              color: INK,
+              color: 'var(--text-primary)',
               display: 'block',
             }}
           >
             <b style={{ display: 'block', fontSize: '1rem' }}>{c.name_ar}</b>
-            <small style={{ display: 'block', color: DIM, marginTop: '0.15rem' }}>
+            <small style={{ display: 'block', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
               🏛️ العاصمة: {c.capital_ar ?? c.capital_en ?? '—'} ·{' '}
               {c.region ? REGS[REGION_NAME_TO_KEY[c.region] ?? 'as'] : '—'}
             </small>
@@ -999,11 +1021,11 @@ export function AtlasSection({
               <span style={{ background: GOLD_BG, color: '#92600a', borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                 {placeCounts[c.code] ?? 0} مكانًا مشهورًا
               </span>
-              <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
+              <span style={{ background: 'var(--badge-petrol-bg)', color: 'var(--badge-petrol-fg)', borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                 📱 {appCounts[c.code] ?? 0} تطبيقًا
               </span>
               {c.experience_count > 0 && (
-                <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
+                <span style={{ background: 'var(--badge-petrol-bg)', color: 'var(--badge-petrol-fg)', borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                   ✈️ {c.experience_count} تجربة
                 </span>
               )}
@@ -1012,6 +1034,17 @@ export function AtlasSection({
         ))}
       </div>
       {list.length === 0 && <p className="muted">لا دول مطابقة — جرّب كلمة أخرى.</p>}
+      {preview && (
+        <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+          <Link
+            href="/atlas"
+            className="btn btn-gold"
+            style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', padding: '0.7rem 1.6rem', fontWeight: 800 }}
+          >
+            المزيد — شوف كل دول العالم ({countries.length} دولة)
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
@@ -1237,10 +1270,12 @@ export function PwaInstallSection() {
 
   const stepBox = (on: boolean): CSSProperties => ({
     flex: '1 1 260px',
-    background: CARD_BG,
-    border: `2px solid ${on ? GOLD : BORDER}`,
+    background: 'var(--surface-card)',
+    color: 'var(--text-primary)',
+    border: `2px solid ${on ? 'var(--brand-saffron)' : 'var(--border-line)'}`,
     borderRadius: '1rem',
     padding: '0.9rem 1rem',
+    boxShadow: 'var(--shadow-card)',
   });
 
   return (
@@ -1248,13 +1283,13 @@ export function PwaInstallSection() {
       <h2 style={sectionTitle}>📲 ثبّت sfraa على موبايلك</h2>
       <p style={sectionSub}>افتح التطبيق بملء الشاشة من الشاشة الرئيسية — مجاني، بدون متجر تطبيقات.</p>
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
-        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: 'var(--badge-petrol-bg)', color: 'var(--badge-petrol-fg)', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           ⚡ فتح فوري بملء الشاشة
         </span>
-        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: 'var(--badge-petrol-bg)', color: 'var(--badge-petrol-fg)', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           🆓 مجاني — بدون متجر تطبيقات
         </span>
-        <span style={{ background: '#dcfce7', color: '#166534', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: 'var(--ok-bg)', color: 'var(--ok-fg)', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           ✅ التخزين دون اتصال مفعّل — الصفحة الرئيسية والصوت والملفات تُفتح بدون إنترنت، أما بيانات الرحلات
           والتجارب فتتحدّث وتحتاج اتصالًا
         </span>
@@ -1265,8 +1300,8 @@ export function PwaInstallSection() {
           onClick={() => void install()}
           disabled={installed}
           style={{
-            background: installed ? '#d1d5db' : GOLD,
-            color: '#1f2937',
+            background: installed ? 'var(--surface-muted)' : 'var(--brand-saffron)',
+            color: installed ? 'var(--text-muted)' : '#20302e',
             border: 'none',
             borderRadius: '0.7rem',
             padding: '0.65rem 1.3rem',
@@ -1277,7 +1312,7 @@ export function PwaInstallSection() {
         >
           {installed ? '✅ التطبيق مثبّت على جهازك' : '⬇️ ثبّت التطبيق'}
         </button>
-        <span style={{ color: DIM, fontSize: '0.9rem' }}>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
           حالة التثبيت:{' '}
           <b>
             {installed
@@ -1288,13 +1323,13 @@ export function PwaInstallSection() {
           </b>
         </span>
       </div>
-      {msg && <p style={{ color: PURPLE_DARK, fontWeight: 700, marginTop: '0.6rem' }}>{msg}</p>}
+      {msg && <p style={{ color: 'var(--accent-strong)', fontWeight: 700, marginTop: '0.6rem' }}>{msg}</p>}
       <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', marginTop: '0.8rem' }}>
         <div style={stepBox(flash === 'android' || platform === 'android')}>
           <h3 style={{ margin: '0 0 0.4rem', fontSize: '1rem' }}>
             🤖 أندرويد — متصفح Chrome{' '}
             {platform === 'android' && (
-              <span style={{ background: GOLD, color: '#1f2937', borderRadius: '999px', padding: '0.05rem 0.5rem', fontSize: '0.75rem' }}>
+              <span style={{ background: 'var(--brand-saffron)', color: '#20302e', borderRadius: '999px', padding: '0.05rem 0.5rem', fontSize: '0.75rem' }}>
                 جهازك
               </span>
             )}
@@ -1309,7 +1344,7 @@ export function PwaInstallSection() {
           <h3 style={{ margin: '0 0 0.4rem', fontSize: '1rem' }}>
             🍎 آيفون — متصفح Safari{' '}
             {platform === 'ios' && (
-              <span style={{ background: GOLD, color: '#1f2937', borderRadius: '999px', padding: '0.05rem 0.5rem', fontSize: '0.75rem' }}>
+              <span style={{ background: 'var(--brand-saffron)', color: '#20302e', borderRadius: '999px', padding: '0.05rem 0.5rem', fontSize: '0.75rem' }}>
                 جهازك
               </span>
             )}
@@ -1321,7 +1356,7 @@ export function PwaInstallSection() {
           </ol>
         </div>
       </div>
-      <p style={{ color: DIM, fontSize: '0.85rem', marginTop: '0.7rem' }}>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.7rem' }}>
         على الكمبيوتر: افتح sfraa في Chrome أو Edge واضغط أيقونة التثبيت في شريط العنوان أو زر «ثبّت التطبيق»
         فوق. ملاحظة: حتى بعد التثبيت لن يعمل التطبيق دون اتصال، لأن هذا الإصدار لا يحتوي على Service Worker بعد.
       </p>
