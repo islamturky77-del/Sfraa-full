@@ -26,18 +26,15 @@ export async function getCatalogData(): Promise<CatalogData> {
   const [countriesRes, experiencesRes, usersRes] = await Promise.all([
     db.from('countries').select('*').order('name_ar', { ascending: true }),
     db.from('experiences').select('*').order('views_count', { ascending: false }),
-    db.from('users').select('*'),
+    // Server-side home read: only public author fields + role for stats.
+    db.from('users').select('id, name, username, avatar_url, role'),
   ]);
   if (countriesRes.error) throw new Error(countriesRes.error.message);
   if (experiencesRes.error) throw new Error(experiencesRes.error.message);
 
   const countries = (countriesRes.data ?? []) as CountryRow[];
   const experiences = (experiencesRes.data ?? []) as ExperienceRow[];
-  const users = ((usersRes.data ?? []) as UserRow[]).map((u) => {
-    const { password_hash: _pw, ...rest } = u as UserRow & { password_hash: string };
-    void _pw;
-    return rest;
-  });
+  const users = (usersRes.data ?? []) as Pick<UserRow, 'id' | 'name' | 'username' | 'avatar_url' | 'role'>[];
 
   const counts = new Map<string, number>();
   for (const e of experiences) counts.set(e.country_code, (counts.get(e.country_code) ?? 0) + 1);

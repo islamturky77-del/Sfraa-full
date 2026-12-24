@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { getServerClient } from './supabase';
 import type { UserRow } from './types';
@@ -30,11 +30,20 @@ export function newSessionToken(): string {
   return randomBytes(32).toString('hex');
 }
 
+// Sessions are stored as SHA-256 hashes so a database leak does not leak
+// usable session tokens. Legacy plaintext rows (created before this change)
+// are still accepted on lookup until they expire or are logged out.
+export function hashSessionToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
 export async function createSession(userId: string): Promise<string> {
   const db = getServerClient();
   const token = newSessionToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const { error } = await db.from('sessions').insert({ user_id: userId, token, expires_at: expiresAt });
+  const { error } = await db
+    .from('sessions')
+    .insert({ user_id: userId, token: hashSessionToken(token), expires_at: expiresAt });
   if (error) throw new Error(error.message);
   return token;
 }
@@ -42,6 +51,7 @@ export async function createSession(userId: string): Promise<string> {
 export function setSessionCookie(token: string): void {
   cookies().set(SESSION_COOKIE, token, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
     maxAge: SESSION_DAYS * 24 * 60 * 60,
@@ -49,7 +59,13 @@ export function setSessionCookie(token: string): void {
 }
 
 export function clearSessionCookie(): void {
-  cookies().set(SESSION_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0 });
+  cookies().set(SESSION_COOKIE, '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
 }
 
 export async function getSessionUser(): Promise<UserRow | null> {
@@ -59,7 +75,7 @@ export async function getSessionUser(): Promise<UserRow | null> {
   const { data: session } = await db
     .from('sessions')
     .select('user_id, expires_at')
-    .eq('token', token)
+    .in('token', [hashSessionToken(token), token])
     .gt('expires_at', new Date().toISOString())
     .maybeSingle();
   if (!session) return null;

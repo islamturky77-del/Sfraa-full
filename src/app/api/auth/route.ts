@@ -17,6 +17,7 @@ import {
   createSession,
   getSessionUser,
   hashPassword,
+  hashSessionToken,
   publicUser,
   setSessionCookie,
   verifyPassword,
@@ -25,8 +26,39 @@ import type { UserRow } from '@/lib/types';
 
 const SESSION_COOKIE = 'sfraa_session';
 
-function fail(error: string, status = 400): Response {
-  return Response.json({ ok: false, error }, { status });
+function fail(error: string, status = 400, headers?: Record<string, string>): Response {
+  return Response.json({ ok: false, error }, { status, headers });
+}
+
+// --- Rate limiting (in-memory, per serverless instance) -------------------
+// Best-effort abuse brake for login/register without a paid service. Limits
+// reset on cold start and are per-instance, so treat this as a floor, not a
+// guarantee; move to a shared store (DB/Redis) if abuse appears.
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function clientIp(req: Request): string {
+  const fwd = req.headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim();
+  return req.headers.get('x-real-ip') || 'unknown';
+}
+
+/** Returns seconds to wait if the key is over its limit, else null. */
+function rateLimit(key: string, limit: number, windowMs: number): number | null {
+  const now = Date.now();
+  const bucket = rateBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return null;
+  }
+  bucket.count += 1;
+  if (bucket.count > limit) return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+  return null;
+}
+
+function tooMany(retryAfter: number): Response {
+  return fail('محاولات كثيرة، حاول مرة أخرى بعد قليل', 429, {
+    'Retry-After': String(retryAfter),
+  });
 }
 
 function ok(data: Record<string, unknown> = {}): Response {
@@ -117,7 +149,7 @@ function str(v: unknown): string {
 }
 
 // ---------------------------------------------------------------- register
-async function register(body: Record<string, unknown>): Promise<Response> {
+async function register(body: Record<string, unknown>, req: Request): Promise<Response> {
   const email = str(body.email).toLowerCase();
   const password = typeof body.password === 'string' ? body.password : '';
   const name = str(body.name);
@@ -126,11 +158,15 @@ async function register(body: Record<string, unknown>): Promise<Response> {
   const referralInput = str(body.referral_code);
 
   if (!isValidEmail(email)) return fail('بريد إلكتروني غير صالح');
-  if (password.length < 6) return fail('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+  if (password.length < 8) return fail('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
   if (!name) return fail('الاسم مطلوب');
   if (!isValidUsername(username)) {
     return fail('اسم المستخدم يجب أن يكون 3–20 حرفاً (أحرف وأرقام ونقطة و _ فقط)');
   }
+
+  const ip = clientIp(req);
+  const retry = rateLimit(`register:ip:${ip}`, 5, 60 * 60 * 1000) ?? rateLimit(`register:email:${email}`, 3, 60 * 60 * 1000);
+  if (retry) return tooMany(retry);
 
   const db = getServerClient();
   const { data: byEmail } = await db.from('users').select('id').eq('email', email).maybeSingle();
@@ -138,9 +174,9 @@ async function register(body: Record<string, unknown>): Promise<Response> {
   const { data: byUsername } = await db.from('users').select('id').eq('username', username).maybeSingle();
   if (byUsername) return fail('اسم المستخدم محجوز بالفعل', 409);
 
-  // setuseradmin logic: the first account ever created becomes admin.
-  const { data: existingAdmin } = await db.from('users').select('id').eq('is_admin', true).limit(1);
-  const isAdmin = !existingAdmin || existingAdmin.length === 0;
+  // Admin is never granted automatically; it is set manually in the
+  // database by the owner (existing admins are unaffected).
+  const isAdmin = false;
 
   let referredBy: string | null = null;
   let referrerId: string | null = null;
@@ -175,7 +211,7 @@ async function register(body: Record<string, unknown>): Promise<Response> {
     })
     .select('*')
     .single();
-  if (error || !user) return fail(error?.message || 'تعذّر إنشاء الحساب', 500);
+  if (error || !user) { console.error('register failed', error); return fail('تعذّر إنشاء الحساب، حاول مرة أخرى', 500); }
 
   // Record the referral link; any reward is paid by the earnings batch logic.
   if (referrerId) {
@@ -188,10 +224,15 @@ async function register(body: Record<string, unknown>): Promise<Response> {
 }
 
 // ------------------------------------------------------------------- login
-async function login(body: Record<string, unknown>): Promise<Response> {
+async function login(body: Record<string, unknown>, req: Request): Promise<Response> {
   const email = str(body.email).toLowerCase();
   const password = typeof body.password === 'string' ? body.password : '';
   if (!email || !password) return fail('البريد وكلمة المرور مطلوبان');
+  const ip = clientIp(req);
+  const retry =
+    rateLimit(`login:ip-email:${ip}:${email}`, 10, 15 * 60 * 1000) ??
+    rateLimit(`login:ip:${ip}`, 30, 15 * 60 * 1000);
+  if (retry) return tooMany(retry);
   // Seeded demo accounts are content authors only; login is disabled for
   // them in production (their old shared password was public in the repo).
   if (email.endsWith('@sfraa.demo')) return fail('البريد أو كلمة المرور غير صحيحة', 401);
@@ -210,7 +251,7 @@ async function logout(): Promise<Response> {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (token) {
     const db = getServerClient();
-    await db.from('sessions').delete().eq('token', token);
+    await db.from('sessions').delete().in('token', [hashSessionToken(token), token]);
   }
   clearSessionCookie();
   return ok();
@@ -339,9 +380,9 @@ export async function POST(req: Request): Promise<Response> {
   try {
     switch (action) {
       case 'register':
-        return register(body instanceof FormData ? {} : body);
+        return register(body instanceof FormData ? {} : body, req);
       case 'login':
-        return login(body instanceof FormData ? {} : body);
+        return login(body instanceof FormData ? {} : body, req);
       case 'logout':
         return logout();
       case 'switchrole':
@@ -362,6 +403,7 @@ export async function POST(req: Request): Promise<Response> {
         return fail(`إجراء غير معروف: ${action || '(فارغ)'}`, 400);
     }
   } catch (e) {
-    return fail(e instanceof Error ? e.message : 'خطأ غير متوقع', 500);
+    console.error('auth action failed', e);
+    return fail('حدث خطأ غير متوقع، حاول مرة أخرى', 500);
   }
 }

@@ -15,18 +15,16 @@ export async function GET() {
     const [countriesRes, experiencesRes, usersRes] = await Promise.all([
       db.from('countries').select('*').order('name_ar', { ascending: true }),
       db.from('experiences').select('*').order('views_count', { ascending: false }),
-      db.from('users').select('*'),
+      // Public endpoint: fetch only fields safe to expose (never email,
+      // referral_code, is_admin, points or password_hash).
+      db.from('users').select('id, name, username, avatar_url, role, is_verified, points'),
     ]);
     if (countriesRes.error) throw new Error(countriesRes.error.message);
     if (experiencesRes.error) throw new Error(experiencesRes.error.message);
 
     const countries = (countriesRes.data ?? []) as CountryRow[];
     const experiences = (experiencesRes.data ?? []) as ExperienceRow[];
-    const users = ((usersRes.data ?? []) as UserRow[]).map((u) => {
-      const { password_hash: _pw, ...rest } = u as UserRow & { password_hash: string };
-      void _pw;
-      return rest;
-    });
+    const users = (usersRes.data ?? []) as Pick<UserRow, 'id' | 'name' | 'username' | 'avatar_url' | 'role' | 'is_verified' | 'points'>[];
 
     const counts = new Map<string, number>();
     for (const e of experiences) counts.set(e.country_code, (counts.get(e.country_code) ?? 0) + 1);
@@ -49,9 +47,18 @@ export async function GET() {
     for (const e of experiences) expByAuthor.set(e.author_id, (expByAuthor.get(e.author_id) ?? 0) + 1);
     const topTravelers = users
       .filter((u) => u.role === 'traveler')
-      .map((u) => ({ ...u, experience_count: expByAuthor.get(u.id) ?? 0 }))
-      .sort((a, b) => b.experience_count - a.experience_count || b.points - a.points)
-      .slice(0, 6);
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        username: u.username,
+        avatar_url: u.avatar_url,
+        is_verified: u.is_verified,
+        experience_count: expByAuthor.get(u.id) ?? 0,
+        _points: u.points,
+      }))
+      .sort((a, b) => b.experience_count - a.experience_count || b._points - a._points)
+      .slice(0, 6)
+      .map(({ _points: _p, ...u }) => u);
 
     const stats = {
       countries: countries.length,
@@ -71,6 +78,7 @@ export async function GET() {
       user: me ? publicUser(me) : null,
     });
   } catch (err) {
-    return Response.json({ ok: false, error: err instanceof Error ? err.message : 'catalog failed' }, { status: 500 });
+    console.error('catalog failed', err);
+    return Response.json({ ok: false, error: 'تعذّر تحميل البيانات' }, { status: 500 });
   }
 }
