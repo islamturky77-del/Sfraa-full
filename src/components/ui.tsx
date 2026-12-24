@@ -21,8 +21,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <Link href="/" className="logo">
-            sfraa <span>سفرة</span>
+          <Link href="/" className="logo" aria-label="سفرة — الرئيسية">
+            <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#073b3a"/><path d="M14 42c7-14 12-4 18-12 5-7 10-8 16-6" fill="none" stroke="#f7f0e3" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="14" cy="42" r="4" fill="#c8552e"/><circle cx="49" cy="24" r="5" fill="#e9a23b"/></svg>
+            <span>سفرة <small>SFRAA</small></span>
           </Link>
           <nav className="nav">
             <Link href="/">{t('nav.home')}</Link>
@@ -31,17 +32,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/phrases">{t('nav.phrases')}</Link>
             <Link href="/passport">{t('nav.passport')}</Link>
             <Link href="/planner">{t('nav.planner')}</Link>
-            <Link href="/map">🗺️ الخريطة</Link>
-            <Link href="/search">🔍 بحث</Link>
-            <Link href="/around">🌍 لف العالم</Link>
-            <Link href="/group-trips">👥 رحلات جماعية</Link>
-            <Link href="/golden-ticket">🎫 التذكرة الذهبية</Link>
-            <Link href="/creators">⭐ صنّاع المحتوى</Link>
-            <Link href="/visa">🛂 فحص الفيزا</Link>
-            <Link href="/scam-shield">🛡️ درع النصب</Link>
-            <Link href="/camera-translator">📷 مترجم الكاميرا</Link>
-            <Link href="/conversation-translator">🗣️ مترجم المحادثة</Link>
-            <Link href="/cultures">🎭 ثقافات</Link>
+            <Link href="/map">الخريطة</Link>
+            <Link href="/search">بحث</Link>
+            <Link href="/around">لف العالم</Link>
+            <Link href="/group-trips">رحلات جماعية</Link>
+            <Link href="/golden-ticket">التذكرة الذهبية</Link>
+            <Link href="/creators">صنّاع المحتوى</Link>
+            <Link href="/visa">فحص الفيزا</Link>
+            <Link href="/scam-shield">درع النصب</Link>
+            <Link href="/camera-translator">مترجم الكاميرا</Link>
+            <Link href="/conversation-translator">مترجم المحادثة</Link>
+            <Link href="/cultures">ثقافات</Link>
             {MONEY_FEATURES && (
               <>
                 <Link href="/guides">{t('nav.guides')}</Link>
@@ -57,11 +58,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <LanguageToggle fixed={false} />
           {user ? (
             <>
-              <Link href="/account" style={{ color: '#fff' }}>
-                👤 {user.name} ({user.role === 'traveler' ? t('auth.traveler') : t('auth.explorer')})
+              <Link href="/account" style={{ color: 'var(--brand-petrol)', fontWeight: 700 }}>
+                {user.name} ({user.role === 'traveler' ? t('auth.traveler') : t('auth.explorer')})
               </Link>
-              <Link href="/notifications" style={{ color: '#fff' }}>
-                🔔
+              <Link href="/notifications" aria-label="الإشعارات" style={{ color: 'var(--brand-petrol)', display: 'inline-flex', padding: 10 }}>
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
               </Link>
             </>
           ) : (
@@ -72,7 +73,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="container">{children}</main>
-      <footer style={{ textAlign: 'center', color: '#6b7280', padding: '1.5rem', fontSize: '0.9rem' }}>
+      <footer style={{ textAlign: 'center', color: 'var(--brand-muted)', padding: '1.5rem', fontSize: '0.9rem' }}>
         {t('footer.tagline')}
         <div style={{ marginTop: '0.5rem', display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
           <Link href="/privacy">سياسة الخصوصية</Link>
@@ -100,7 +101,7 @@ export function ErrorBox({ msg }: { msg: string }) {
  * "لا يوجد" line. Optional call-to-action link and/or custom children.
  */
 export function EmptyState({
-  icon = '🧭',
+  icon = '',
   title,
   description,
   actionLabel,
@@ -121,7 +122,7 @@ export function EmptyState({
       style={{
         textAlign: 'center',
         padding: '2rem 1.25rem',
-        background: 'linear-gradient(180deg, #ffffff, var(--purple-light))',
+        background: 'var(--brand-card)',
         borderStyle: 'dashed',
         borderColor: 'var(--purple)',
       }}

@@ -12,8 +12,7 @@
  * Placement note: the topbar/nav lives in src/components/ui.tsx (Shell),
  * which this worker does not own, so the toggle cannot be mounted inside
  * the header yet. It is mounted site-wide from the root layout as a
- * fixed pill (bottom corner, always reachable, mobile-first, royal
- * purple #6d28d9 + gold) until the Shell owner drops this same
+ * fixed pill (bottom corner, always reachable, mobile-first, brand petrol + saffron) until the Shell owner drops this same
  * <LanguageToggle /> into the topbar — the component is written for
  * that move: pass `fixed={false}` and it renders as an inline pill.
  */
@@ -21,8 +20,8 @@
 import { usePathname } from 'next/navigation';
 import { useLanguage, type DictKey } from '@/lib/i18n';
 
-const PURPLE = '#6d28d9';
-const GOLD = '#d4af37';
+const PURPLE = '#073b3a';
+const GOLD = '#e9a23b';
 
 /**
  * The toggle button. Mirrors the preview: it always shows the TARGET
@@ -57,7 +56,7 @@ export function LanguageToggle({ fixed = true }: { fixed?: boolean }) {
         lineHeight: 1.4,
       }}
     >
-      🌐 {lang === 'ar' ? 'EN' : 'عربي'}
+      {lang === 'ar' ? 'EN' : 'عربي'}
     </button>
   );
 }

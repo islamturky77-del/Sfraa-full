@@ -71,7 +71,7 @@ const dictAr = {
   'lang.note':
     'محتوى هذه الصفحة ما زال بالعربية حاليًا — القوائم والأزرار فقط بالإنجليزية.',
   // --- Home page (src/app/page.tsx) ---
-  'home.heroTitle': '🌍 أدر الكرة… واختر وجهتك القادمة',
+  'home.heroTitle': 'السفر أحلى لما يتحكي على سفرة واحدة',
   'home.heroSub':
     'تجارب سفر حقيقية من مسافرين حقيقيين — لا إعلانات. اقرأ تجربة، خطّط رحلتك، واحجز مرشدًا محليًا بالساعة.',
   'home.heroSearchPh': 'ابحث عن دولة أو مدينة أو مسافر…',
@@ -81,12 +81,12 @@ const dictAr = {
   'home.statViews': 'إجمالي المشاهدات',
   'home.noticeTitle': 'أهلاً بيك في سفرة.',
   'home.noticeBody': 'سجّل دخولك عشان تنشر تجاربك وتحفظها وتخطط لرحلتك الجاية.',
-  'home.featuredTitle': '✨ تجارب مميزة',
+  'home.featuredTitle': 'حكايات تستاهل تبدأ بيها',
   'home.featuredEmpty': 'لا توجد تجارب بعد — شغّل ملف seed.sql في Supabase (انظر README).',
   'home.economy': 'اقتصادي',
   'home.luxury': 'فاخر',
   'home.experienceCount': 'تجربة',
-  'home.countriesTitle': '🗺️ دول بها تجارب',
+  'home.countriesTitle': 'وجهات عليها حكايات حقيقية',
   'home.guideTitle': '🧭 مرشد محلي بالساعة',
   'home.guideText':
     'جولات مشي وطعام وتسوق مع مقيمين في مراكش وكيوتو وسانتوريني والقاهرة وإسطنبول ودبي.',
@@ -152,7 +152,7 @@ const dictEn: Dict = {
   'lang.toggleAria': 'Switch language',
   'lang.note':
     'This page’s content is still in Arabic for now — only the site navigation and buttons are in English.',
-  'home.heroTitle': '🌍 Spin the globe… and pick your next destination',
+  'home.heroTitle': 'Travel is better shared around one table',
   'home.heroSub':
     'Real travel experiences from real travelers — no ads. Read an experience, plan your trip, and book a local guide by the hour.',
   'home.heroSearchPh': 'Search for a country, city, or traveler…',
@@ -162,12 +162,12 @@ const dictEn: Dict = {
   'home.statViews': 'total views',
   'home.noticeTitle': 'Welcome to Sfraa.',
   'home.noticeBody': 'Sign in to publish and save experiences and plan your next trip.',
-  'home.featuredTitle': '✨ Featured experiences',
+  'home.featuredTitle': 'Stories worth starting with',
   'home.featuredEmpty': 'No experiences yet — run seed.sql in Supabase (see README).',
   'home.economy': 'Budget',
   'home.luxury': 'Luxury',
   'home.experienceCount': 'experiences',
-  'home.countriesTitle': '🗺️ Countries with experiences',
+  'home.countriesTitle': 'Destinations with real stories',
   'home.guideTitle': '🧭 Local guide by the hour',
   'home.guideText':
     'Walking, food, and shopping tours with locals in Marrakech, Kyoto, Santorini, Cairo, Istanbul, and Dubai.',

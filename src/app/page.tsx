@@ -19,6 +19,7 @@ import {
 import type { FeedExp, AtlasCountry, HeroCountry, HeroPlace, TopCountry } from '@/components/StoriesRail';
 import type { GiftRecipient } from '@/components/GiftModal';
 import { MONEY_FEATURES } from '@/lib/features';
+import styles from './home.module.css';
 import type { LitCountry } from '@/components/Globe';
 
 // Fresh data on every request, like the old no-store self-fetch — but read
@@ -203,29 +204,41 @@ export default async function HomePage() {
 
       {MONEY_FEATURES && <HomeGiftSection recipients={giftRecipients} />}
 
-      <h2><T k="home.featuredTitle" /></h2>
-      <div className="grid">
-        {featured.map((e: { id: string; title: string; country_code: string; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null }) => {
-          const cover = coverFor(e.country_code, e.cover_image_url ?? null);
-          return (
-            <Card key={e.id}>
-              {cover && (
-                <Link href={`/experience/${e.id}`}>
-                  <img src={cover} alt={e.title} style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: '0.75rem', marginBottom: '0.5rem', display: 'block' }} />
-                </Link>
-              )}
-              <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
-              <p className="muted">
-                {e.country_code} · ⭐ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}
-              </p>
-              <p>
-                <T k="home.economy" />: ${e.economy_total ?? '—'} · <T k="home.luxury" />: ${e.luxury_total ?? '—'}
-              </p>
-            </Card>
-          );
-        })}
-        {featured.length === 0 && <p className="muted"><T k="home.featuredEmpty" /></p>}
-      </div>
+      <div className={styles.sectionHead}><h2><T k="home.featuredTitle" /></h2></div>
+      {featured.length === 0 && <p className="muted"><T k="home.featuredEmpty" /></p>}
+      {featured.length > 0 && (
+        <div className={styles.leadGrid}>
+          {featured.slice(0, 3).map((e: { id: string; title: string; country_code: string; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null }, i: number) => {
+            const cover = coverFor(e.country_code, e.cover_image_url ?? null);
+            const card = (
+              <article className={i === 0 ? styles.lead : styles.story}>
+                {cover && <Link href={`/experience/${e.id}`}><img src={cover} alt={e.title} /></Link>}
+                <div className={styles.body}>
+                  <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
+                  <p className={styles.meta}>{countryName.get(e.country_code) ?? e.country_code} · تقييم {Number(e.rating_avg).toFixed(1)} · {Number(e.views_count).toLocaleString('en-US')} مشاهدة</p>
+                  <p className={styles.price}><T k="home.economy" /> ${e.economy_total ?? '—'} · <T k="home.luxury" /> ${e.luxury_total ?? '—'}</p>
+                </div>
+              </article>
+            );
+            return i === 0 ? <div key={e.id}>{card}</div> : null;
+          })}
+          <div className={styles.stack}>
+            {featured.slice(1, 3).map((e: { id: string; title: string; country_code: string; economy_total: number | null; luxury_total: number | null; rating_avg: number; views_count: number; cover_image_url?: string | null }) => {
+              const cover = coverFor(e.country_code, e.cover_image_url ?? null);
+              return (
+                <article key={e.id} className={styles.story}>
+                  {cover && <Link href={`/experience/${e.id}`}><img src={cover} alt={e.title} /></Link>}
+                  <div className={styles.body}>
+                    <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
+                    <p className={styles.meta}>{countryName.get(e.country_code) ?? e.country_code} · تقييم {Number(e.rating_avg).toFixed(1)} · {Number(e.views_count).toLocaleString('en-US')} مشاهدة</p>
+                    <p className={styles.price}><T k="home.economy" /> ${e.economy_total ?? '—'} · <T k="home.luxury" /> ${e.luxury_total ?? '—'}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <HomeFeed experiences={feedExps} />
 
@@ -233,24 +246,20 @@ export default async function HomePage() {
 
       <PwaInstallSection />
 
-      <h2><T k="home.countriesTitle" /></h2>
-      <div className="grid">
-        {countries
-          .filter((c: { experience_count: number }) => c.experience_count > 0)
-          .map((c: { code: string; name_ar: string; name_en: string; experience_count: number }) => {
-            const cover = coverFor(c.code, null);
-            return (
-              <Card key={c.code}>
-                {cover && (
-                  <Link href={`/country/${c.code}`}>
-                    <img src={cover} alt={c.name_ar} style={{ width: '100%', height: 110, objectFit: 'cover', borderRadius: '0.75rem', marginBottom: '0.5rem', display: 'block' }} />
-                  </Link>
-                )}
+      <div className={styles.sectionHead}><h2><T k="home.countriesTitle" /></h2></div>
+      <div className={styles.rail}>
+        {countries.filter((c: { experience_count: number }) => c.experience_count > 0).map((c: { code: string; name_ar: string; name_en: string; experience_count: number }) => {
+          const cover = coverFor(c.code, null);
+          return (
+            <article key={c.code} className={styles.country}>
+              {cover && <Link href={`/country/${c.code}`}><img src={cover} alt={c.name_ar} /></Link>}
+              <div className={styles.body}>
                 <Link href={`/country/${c.code}`}><b><Localized ar={c.name_ar} en={c.name_en} /></b></Link>
-                <p className="muted">{c.experience_count} <T k="home.experienceCount" /></p>
-              </Card>
-            );
-          })}
+                <p className={styles.meta}>{c.experience_count} <T k="home.experienceCount" /></p>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       {MONEY_FEATURES && (<div className="grid">

@@ -36,14 +36,14 @@ import { GiftModal } from './GiftModal';
 import type { GiftRecipient } from './GiftModal';
 import type { StoryRow } from '@/lib/types';
 
-const PURPLE = '#6d28d9';
-const PURPLE_DARK = '#5b21b6';
-const GOLD = '#d99a26';
-const GOLD_BG = '#fef9c3';
-const INK = '#1f2937';
-const DIM = '#6b7280';
-const BORDER = '#e5e7eb';
-const CARD_BG = '#ffffff';
+const PURPLE = '#073b3a';
+const PURPLE_DARK = '#052e2d';
+const GOLD = '#e9a23b';
+const GOLD_BG = '#f7ead2';
+const INK = '#17201d';
+const DIM = '#5d6a64';
+const BORDER = '#ddd2bf';
+const CARD_BG = '#fffdf8';
 
 const sectionTitle: CSSProperties = { fontSize: '1.35rem', margin: '1.6rem 0 0.2rem' };
 const sectionSub: CSSProperties = { color: DIM, margin: '0 0 0.8rem' };
@@ -228,7 +228,7 @@ export function StoriesRail() {
 
   return (
     <section id="storiesSec" aria-label="قصص 24 ساعة">
-      <h2 style={sectionTitle}>📸 قصص 24 ساعة — يوم المسافر لحظة بلحظة</h2>
+      <h2 style={sectionTitle}>قصص 24 ساعة — يوم المسافر لحظة بلحظة</h2>
       <p style={sectionSub}>
         مسافرون يوثّقون يومهم الآن بصور لحظية من رحلاتهم — القصة تختفي بعد 24 ساعة من أول لقطة، فارجع كل يوم
         لتشاهد الجديد قبل أن يختفي.
@@ -286,7 +286,7 @@ export function StoriesRail() {
                     height: '100%',
                     borderRadius: '50%',
                     overflow: 'hidden',
-                    background: '#ede9fe',
+                    background: '#e7efec',
                     border: '3px solid #fff',
                   }}
                 >
@@ -313,7 +313,7 @@ export function StoriesRail() {
               <b style={{ display: 'block', fontSize: '0.82rem', marginTop: '0.3rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {g.author.name}
               </b>
-              <span style={{ display: 'block', fontSize: '0.72rem', color: DIM }}>⏳ تختفي بعد {remain} ساعة</span>
+              <span style={{ display: 'block', fontSize: '0.72rem', color: DIM }}>تختفي بعد {remain} ساعة</span>
             </button>
           );
         })}
@@ -419,7 +419,7 @@ export function StoriesRail() {
               style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '65%', background: 'none', border: 'none', cursor: 'pointer' }}
             />
             <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.9rem 1rem 1.1rem', color: '#fff' }}>
-              <div style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>📍 {STORY_PLACE[seg.id] ?? seg.country_code ?? ''}</div>
+              <div style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>{STORY_PLACE[seg.id] ?? seg.country_code ?? ''}</div>
               <p style={{ margin: 0, fontSize: '1rem', lineHeight: 1.6 }}>{seg.caption ?? ''}</p>
             </div>
           </div>
@@ -498,7 +498,7 @@ export function TrendingSection({ topCountry }: { topCountry: TopCountry | null 
   return (
     <section id="trendSec" aria-label="الترند دلوقتي">
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginTop: '1.4rem' }}>
-        <h2 style={{ ...sectionTitle, margin: 0 }}>🔥 الترند دلوقتي</h2>
+        <h2 style={{ ...sectionTitle, margin: 0 }}>الترند دلوقتي</h2>
         <span style={liveBadge}>
           <span style={liveDot} />
           مباشر
@@ -511,16 +511,16 @@ export function TrendingSection({ topCountry }: { topCountry: TopCountry | null 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem', marginTop: '0.8rem' }}>
           {topCountry && (
             <Link href={`/country/${topCountry.code}`} style={trendCard}>
-              <span style={{ fontSize: '0.8rem', color: DIM, fontWeight: 700 }}>🏆 الدولة الأكثر مشاهدة</span>
+              <span style={{ fontSize: '0.8rem', color: DIM, fontWeight: 700 }}>الدولة الأكثر مشاهدة</span>
               <b style={{ display: 'block', fontSize: '1.25rem', marginTop: '0.3rem' }}>{topCountry.name_ar}</b>
               <p style={{ margin: '0.3rem 0 0', color: DIM, fontSize: '0.9rem' }}>
-                👁 {topCountry.views.toLocaleString('en-US')} مشاهدة · {topCountry.expCount} تجربة
+                {topCountry.views.toLocaleString('en-US')} مشاهدة · {topCountry.expCount} تجربة
               </p>
             </Link>
           )}
           {topExp && (
             <Link href={`/experience/${topExp.id}`} style={trendCard}>
-              <span style={{ fontSize: '0.8rem', color: DIM, fontWeight: 700 }}>⭐ التجربة الأكثر مشاهدة</span>
+              <span style={{ fontSize: '0.8rem', color: DIM, fontWeight: 700 }}>التجربة الأكثر مشاهدة</span>
               <b style={{ display: 'block', fontSize: '1.05rem', marginTop: '0.3rem', lineHeight: 1.5 }}>{topExp.title}</b>
               <span style={{ color: DIM, fontSize: '0.9rem' }}>
                 {topExp.views_count.toLocaleString('en-US')} مشاهدة · {topExp.country_code}
@@ -528,7 +528,7 @@ export function TrendingSection({ topCountry }: { topCountry: TopCountry | null 
             </Link>
           )}
           <div style={trendCard}>
-            <span style={{ fontSize: '0.8rem', color: DIM, fontWeight: 700 }}>💬 الأكثر نقاشًا / دعمًا</span>
+            <span style={{ fontSize: '0.8rem', color: DIM, fontWeight: 700 }}>الأكثر نقاشًا / دعمًا</span>
             {data?.mostTalkedCountry ? (
               <>
                 <b style={{ display: 'block', fontSize: '1.05rem', marginTop: '0.3rem' }}>
@@ -619,7 +619,7 @@ export function HomeGiftSection({ recipients }: { recipients: GiftRecipient[] })
   return (
     <section id="giftsSec" aria-label="هدايا مباشرة">
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-        <h2 style={{ ...sectionTitle, margin: 0 }}>🎁 هدايا السفر — ادعم مسافرًا</h2>
+        <h2 style={{ ...sectionTitle, margin: 0 }}>هدايا السفر — ادعم مسافرًا</h2>
         <span style={liveBadge}>
           <span style={liveDot} />
           مباشر
@@ -630,10 +630,10 @@ export function HomeGiftSection({ recipients }: { recipients: GiftRecipient[] })
         مسافرك المفضل — وآخر ٥ هدايا في القائمة هي الأفخم والأغلى على الإطلاق.
       </p>
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
-        <span style={{ background: '#ede9fe', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           هدايا أرسلتها: <b>{myCount}</b>
         </span>
-        <span style={{ background: '#ede9fe', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           إجمالي دعمك: <b dir="ltr">{fmtUsd(myTotalCents)}</b>
         </span>
       </div>
@@ -679,7 +679,7 @@ export function HomeGiftSection({ recipients }: { recipients: GiftRecipient[] })
             opacity: recipient ? 1 : 0.6,
           }}
         >
-          🎁 افتح قائمة الهدايا المباشرة
+          افتح قائمة الهدايا المباشرة
         </button>
       </div>
       <div
@@ -698,7 +698,7 @@ export function HomeGiftSection({ recipients }: { recipients: GiftRecipient[] })
             style={{
               flex: '0 0 auto',
               width: 132,
-              background: `linear-gradient(160deg, #fffbeb, ${CARD_BG})`,
+              background: CARD_BG,
               border: `2px solid ${GOLD}`,
               borderRadius: '0.9rem',
               padding: '0.6rem 0.5rem',
@@ -861,7 +861,7 @@ export function HomeFeed({ experiences }: { experiences: FeedExp[] }) {
             )}
             <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
             <p className="muted">
-              {e.country_name} · ⭐ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')} · {e.author_name}
+              {e.country_name} · {Number(e.rating_avg).toFixed(1)} · {Number(e.views_count).toLocaleString('en-US')} · {e.author_name}
             </p>
             <p>
               اقتصادي: ${e.economy_total ?? '—'} · فاخر: ${e.luxury_total ?? '—'}
@@ -947,7 +947,7 @@ export function AtlasSection({
 
   return (
     <section id="atlasSec" aria-label="أطلس العالم">
-      <h2 style={sectionTitle}>🌍 أطلس العالم — كل دول العالم وأشهر أماكنها</h2>
+      <h2 style={sectionTitle}>أطلس العالم — كل دول العالم وأشهر أماكنها</h2>
       <p style={sectionSub}>
         كل دول العالم في مكان واحد: اختر أي دولة — حتى لو لسه ما عليهاش تجارب — لتفتح ملفها الكامل: معلومات سريعة،
         وقسم تجارب المسافرين فيها، ودليل «أشهر الأماكن»، وخانة «تطبيقاتي في الدولة».
@@ -967,7 +967,7 @@ export function AtlasSection({
       </div>
       <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.8rem' }} id="atlasChips">
         <button type="button" onClick={() => setReg('all')} style={chipBtn(reg === 'all')}>
-          🌍 كل القارات · {countries.length}
+          كل القارات · {countries.length}
         </button>
         {(Object.keys(REGS) as RegKey[]).map((r) => (
           <button key={r} type="button" onClick={() => setReg(r)} style={chipBtn(reg === r)}>
@@ -997,13 +997,13 @@ export function AtlasSection({
             </small>
             <span style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
               <span style={{ background: GOLD_BG, color: '#92600a', borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
-                📍 {placeCounts[c.code] ?? 0} مكانًا مشهورًا
+                {placeCounts[c.code] ?? 0} مكانًا مشهورًا
               </span>
-              <span style={{ background: '#ede9fe', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
+              <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                 📱 {appCounts[c.code] ?? 0} تطبيقًا
               </span>
               {c.experience_count > 0 && (
-                <span style={{ background: '#ede9fe', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
+                <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                   ✈️ {c.experience_count} تجربة
                 </span>
               )}
@@ -1119,9 +1119,9 @@ export function HeroSearch({
                 borderBottom: `1px solid ${BORDER}`,
               }}
             >
-              <span style={{ fontWeight: 700 }}>🌍 {c.name_ar}</span>
+              <span style={{ fontWeight: 700 }}>{c.name_ar}</span>
               <span style={{ color: DIM, fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
-                {c.experience_count} تجربة · 📍 {placeCounts[c.code] ?? 0} مكانًا
+                {c.experience_count} تجربة · {placeCounts[c.code] ?? 0} مكانًا
               </span>
             </Link>
           ))}
@@ -1140,7 +1140,7 @@ export function HeroSearch({
                 borderBottom: `1px solid ${BORDER}`,
               }}
             >
-              <span>📍 {p.name}</span>
+              <span>{p.name}</span>
               <span style={{ color: DIM, fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{countryName(p.country_code)}</span>
             </Link>
           ))}
@@ -1248,10 +1248,10 @@ export function PwaInstallSection() {
       <h2 style={sectionTitle}>📲 ثبّت sfraa على موبايلك</h2>
       <p style={sectionSub}>افتح التطبيق بملء الشاشة من الشاشة الرئيسية — مجاني، بدون متجر تطبيقات.</p>
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
-        <span style={{ background: '#ede9fe', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           ⚡ فتح فوري بملء الشاشة
         </span>
-        <span style={{ background: '#ede9fe', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           🆓 مجاني — بدون متجر تطبيقات
         </span>
         <span style={{ background: '#dcfce7', color: '#166534', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
