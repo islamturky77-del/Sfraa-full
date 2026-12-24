@@ -97,11 +97,11 @@ const TAB_HASH: Record<TabId, string> = {
 const TAB_META: { id: TabId; icon: string; label: string }[] = [
   { id: 'overview', icon: 'home', label: 'نظرة عامة' },
   { id: 'places', icon: 'map', label: 'الأماكن المشهورة' },
-  { id: 'transport', icon: 'bus', label: 'دليل المواصلات' },
-  { id: 'apps', icon: 'phone', label: 'التطبيقات' },
-  { id: 'cinema', icon: 'film', label: 'السينما دلوقتي' },
+  { id: 'transport', icon: 'bus', label: 'المواصلات' },
+  { id: 'apps', icon: 'phone', label: 'التطبيقات المشهورة' },
+  { id: 'cinema', icon: 'film', label: 'السينما' },
   { id: 'phrases', icon: 'message', label: 'العبارات' },
-  { id: 'emergency', icon: 'alert', label: 'دليل الطوارئ' },
+  { id: 'emergency', icon: 'alert', label: 'الطوارئ والأمان' },
 ];
 
 // Arabic-aware search normalisation: أ/إ/آ → ا, ة → ه, ى → ي, strip
@@ -211,21 +211,6 @@ export default function CountryPage() {
     tabBarRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
   }, [data]);
 
-  // Keep the active tab button visible inside the horizontally scrolling bar.
-  // Horizontal-only: this must never scroll the page itself — a deep link
-  // used to land mid-panel because the bar sits below the hero and
-  // block:'nearest' dragged the whole page. It only runs while the button is
-  // fully on screen (after the landing scroll above, or after a click), so
-  // the vertical part can never move the page.
-  useEffect(() => {
-    const btn = tabBtnRefs.current[tab];
-    if (!btn) return;
-    const b = btn.getBoundingClientRect();
-    if (b.top >= 0 && b.bottom <= window.innerHeight) {
-      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  }, [tab, data]);
-
   const selectTab = (id: TabId) => {
     setTab(id);
     try {
@@ -233,7 +218,7 @@ export default function CountryPage() {
     } catch {
       /* history unavailable — tab still switches */
     }
-    // Bring the panel top into view (the sticky bar pins to the viewport top).
+    // Bring the section grid + panel top into view.
     tabBarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -243,6 +228,8 @@ export default function CountryPage() {
     // RTL: ArrowLeft moves to the visually-next tab (next in DOM order).
     if (e.key === 'ArrowLeft') next = (idx + 1) % TAB_IDS.length;
     else if (e.key === 'ArrowRight') next = (idx - 1 + TAB_IDS.length) % TAB_IDS.length;
+    else if (e.key === 'ArrowDown') next = Math.min(idx + 3, TAB_IDS.length - 1);
+    else if (e.key === 'ArrowUp') next = Math.max(idx - 3, 0);
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = TAB_IDS.length - 1;
     if (next !== null) {
@@ -384,7 +371,7 @@ export default function CountryPage() {
         </div>
       </section>
 
-      {/* ===== Sticky tab bar ===== */}
+      {/* ===== Section grid: every section visible, no horizontal swipe ===== */}
       <div
         ref={tabBarRef}
         className={styles.tabBar}
@@ -405,7 +392,7 @@ export default function CountryPage() {
             className={`${styles.tabBtn} ${tab === t.id ? styles.tabActive : ''}`}
             onClick={() => selectTab(t.id)}
           >
-            <Icon name={t.icon} size={17} />
+            <Icon name={t.icon} size={22} />
             <span>{t.label}</span>
             {tabCounts[t.id] !== undefined ? (
               <span className={styles.tabCount}>{tabCounts[t.id]}</span>
@@ -505,7 +492,7 @@ export default function CountryPage() {
                   : 'لا توجد تجارب منشورة عن ' + data.country.name_ar + ' بعد'}
                 description={(tripType || budget || season)
                   ? undefined
-                  : 'كن أول من يشارك، أو استكشف دليل الأماكن والمواصلات من التبويبات فوق.'}
+                  : 'كن أول من يشارك، أو استكشف دليل الأماكن والمواصلات من أقسام الدولة فوق.'}
               >
                 <div className="brand-state-actions">
                   {(tripType || budget || season) && (
