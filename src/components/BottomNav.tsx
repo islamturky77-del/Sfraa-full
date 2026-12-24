@@ -2,7 +2,7 @@
 
 /**
  * Mobile bottom navigation (brand wave A) — five destinations max:
- * home, discover, publish (raised CTA in the center), passport,
+ * home, discover, publish (raised CTA in the center), reels,
  * and More (grouped sheet for every secondary section). Rendered by the Shell (src/components/ui.tsx) on every page
  * that uses it; visible only ≤760px (see globals.css .bottom-nav, which
  * also reserves body bottom padding + safe-area while it is present).
@@ -80,13 +80,13 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    href: '/passport',
-    labelKey: 'nav.passportShort',
+    href: '/reels',
+    labelKey: 'nav.reels',
     icon: (
       <svg {...iconProps}>
-        <rect x="5.5" y="3.5" width="13" height="17" rx="2" />
-        <circle cx="12" cy="10.5" r="3" />
-        <path d="M9 17.5h6" />
+        <rect x="5" y="3.5" width="14" height="17" rx="3" />
+        <path d="m10.5 9 5 3-5 3z" fill="currentColor" stroke="none" />
+        <path d="M5 8h14M5 16h14" />
       </svg>
     ),
   },

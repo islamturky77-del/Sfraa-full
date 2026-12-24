@@ -36,7 +36,7 @@ const inSeason=(v:unknown)=>String(v||'').slice(0,7)===seasonKey();
 
 async function computeProgress(db: Db, me: Row): Promise<Record<string, number>> {
   const uid = me.id;
-  const [referrals, myExps, comments, ratings, follows, pollVotes, polls, views, games, plans, phraseVotes, checkins, groupTrips, bookings] = await Promise.all([
+  const [referrals, myExps, comments, ratings, follows, pollVotes, polls, views, games, plans, phraseVotes, checkins, groupTrips, bookings, reelWatch] = await Promise.all([
     rows(db,'referrals','referred_id,created_at',q=>q.eq('referrer_id',uid)),
     rows(db,'experiences','id,country_code,title,body,tip,avoid,economy_total,cover_image_url,images,title_en,body_en,created_at',q=>q.eq('author_id',uid)),
     rows(db,'comments','id,created_at',q=>q.eq('author_id',uid)),
@@ -51,6 +51,7 @@ async function computeProgress(db: Db, me: Row): Promise<Record<string, number>>
     rows(db,'checkins','checked_on,streak',q=>q.eq('user_id',uid).order('checked_on',{ascending:false}).limit(400)),
     rows(db,'group_trips','id,program',q=>q.limit(300)),
     rows(db,'group_bookings','trip_id,user_id,status',q=>q.limit(1000)),
+    rows(db,'points_ledger','reason,created_at,delta',q=>q.eq('user_id',uid).eq('reason','reel_watch').limit(1000)),
   ]);
   const seasonReferrals=referrals.filter(r=>inSeason(r.created_at)); const referredIds = seasonReferrals.map(r=>String(r.referred_id));
   let activeReferred = new Set<string>();
@@ -120,6 +121,7 @@ async function computeProgress(db: Db, me: Row): Promise<Record<string, number>>
     passport_level: myCountries.size>=5 ? 500 : seasonExps.length*100,
     stamps_10: myCountries.size,
     group_trip_5: groupInterested,
+    watch_reels_complete: reelWatch.filter(r=>String(r.created_at||'').slice(0,10)===new Date().toISOString().slice(0,10)).length,
   };
 }
 

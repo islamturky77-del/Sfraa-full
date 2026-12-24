@@ -27,7 +27,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const primaryLinks = [
     { href: '/', label: t('nav.home') },
     { href: '/search', label: t('nav.discover') },
-    { href: '/passport', label: t('nav.passport') },
+    { href: '/reels', label: t('nav.reels') },
     { href: '/game', label: t('nav.game') },
   ];
   const isPrimaryActive = (href: string) =>

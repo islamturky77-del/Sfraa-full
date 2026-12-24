@@ -161,7 +161,7 @@ function buildGroups(user: NavUser): NavGroup[] {
 }
 
 export const SECONDARY_ROUTE_PREFIXES = [
-  '/map', '/around', '/cultures', '/creators', '/planner', '/group-trips',
+  '/map', '/around', '/passport', '/cultures', '/creators', '/planner', '/group-trips',
   '/visa', '/scam-shield', '/phrases', '/camera-translator',
   '/conversation-translator', '/game', '/challenges', '/golden-ticket',
   '/polls', '/notifications', '/support', '/privacy', '/terms',
