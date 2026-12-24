@@ -76,7 +76,7 @@ const dictAr = {
   'auth.traveler': 'مسافر',
   'auth.explorer': 'مستكشف',
   // --- App chrome: footer (Shell) ---
-  'footer.tagline': 'sfraa — سفرة · تجارب سفر حقيقية من مسافرين حقيقيين · برعاية Islam Turky',
+  'footer.tagline': 'Sfraa — سفرة · تجارب سفر حقيقية من مسافرين حقيقيين · برعاية Islam Turky',
   // --- Language toggle + untranslated-page note ---
   'lang.toggleAria': 'تغيير اللغة',
   'lang.note':
@@ -134,7 +134,7 @@ const dictAr = {
   'sections.atlasSub':
     'كل دول العالم في مكان واحد: اختر أي دولة — حتى لو لسه ما عليهاش تجارب — لتفتح ملفها الكامل: معلومات سريعة، وقسم تجارب المسافرين فيها، ودليل «أشهر الأماكن»، وخانة «تطبيقاتي في الدولة».',
   'sections.atlasSearchPh': 'ابحث عن دولة أو عاصمة…',
-  'sections.pwaTitle': '📲 ثبّت sfraa على موبايلك',
+  'sections.pwaTitle': '📲 ثبّت Sfraa على موبايلك',
   'sections.pwaSub': 'افتح التطبيق بملء الشاشة من الشاشة الرئيسية — مجاني، بدون متجر تطبيقات.',
 } as const;
 
@@ -170,7 +170,7 @@ const dictEn: Dict = {
   'auth.login': 'Sign in',
   'auth.traveler': 'Traveler',
   'auth.explorer': 'Explorer',
-  'footer.tagline': 'sfraa — Safra · Real travel experiences from real travelers · Sponsored by Islam Turky',
+  'footer.tagline': 'Sfraa — Sfraa · Real travel experiences from real travelers · Sponsored by Islam Turky',
   'lang.toggleAria': 'Switch language',
   'lang.note':
     'This page’s content is still in Arabic for now — only the site navigation and buttons are in English.',
@@ -182,7 +182,7 @@ const dictEn: Dict = {
   'home.statCountriesWithExp': 'countries with experiences',
   'home.statExperiences': 'experiences',
   'home.statViews': 'total views',
-  'home.noticeTitle': 'Welcome to Sfraa.',
+  'home.noticeTitle': 'Welcome to sfraa.',
   'home.noticeBody': 'Sign in to publish and save experiences and plan your next trip.',
   'home.featuredTitle': 'Stories worth starting with',
   'home.featuredEmpty': 'No experiences yet — run seed.sql in Supabase (see README).',
@@ -223,7 +223,7 @@ const dictEn: Dict = {
   'sections.atlasSub':
     'Every country in the world in one place: pick any country — even one with no experiences yet — to open its full profile: quick info, its traveler experiences, the “famous places” guide, and “my apps in this country”.',
   'sections.atlasSearchPh': 'Search for a country or capital…',
-  'sections.pwaTitle': '📲 Install sfraa on your phone',
+  'sections.pwaTitle': '📲 Install Sfraa on your phone',
   'sections.pwaSub': 'Open the app full-screen from your home screen — free, no app store needed.',
 };
 

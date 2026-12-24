@@ -525,7 +525,7 @@ export default function CountryPage() {
                   {places.length} مكانًا
                   {placesGenerated
                     ? ' · أماكن مولّدة من قوالب عامة حسب العاصمة — ليست أماكن موثّقة بعد'
-                    : ' · أماكن موثّقة من دليل sfraa'}
+                    : ' · أماكن موثّقة من دليل Sfraa'}
                 </p>
                 <div className={styles.placesToolbar}>
                   <input

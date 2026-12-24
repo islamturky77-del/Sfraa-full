@@ -21,7 +21,7 @@
 }
 
 .statCard {
-  background: #fff;
+  background: var(--surface-card);
   border: 1px solid #e9ddf7;
   border-radius: 1rem;
   padding: 1rem 1.1rem;
@@ -98,7 +98,7 @@
 }
 
 .table tr:hover td {
-  background: #faf7ff;
+  background: var(--surface-muted);
 }
 
 .userCell b {
@@ -127,7 +127,7 @@
 
 .adminYes {
   display: inline-block;
-  background: #ede9fe;
+  background: var(--surface-muted);
   color: var(--purple-dark);
   border: 1px solid #6d28d9;
   border-radius: 999px;
@@ -187,7 +187,7 @@
 .seedResult {
   white-space: pre-wrap;
   word-break: break-word;
-  background: #f9fafb;
+  background: var(--surface-muted);
   border: 1px solid #e9ddf7;
   padding: 0.8rem;
   border-radius: 0.6rem;

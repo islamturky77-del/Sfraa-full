@@ -43,9 +43,9 @@ export function storeUrlFor(platform: StorePlatform, appName: string): string | 
 }
 
 /**
- * Open a store URL outside Sfraa. In the Capacitor shell '_system' hands the
+ * Open a store URL outside sfraa. In the Capacitor shell '_system' hands the
  * URL to the OS, which opens the App Store / Google Play app; Back returns
- * to Sfraa. On the web the caller renders a normal target="_blank" anchor
+ * to sfraa. On the web the caller renders a normal target="_blank" anchor
  * (universal links open the store app on phones), so this is only needed
  * for the native click path.
  */

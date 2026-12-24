@@ -95,7 +95,7 @@ function cropTo(img: HTMLImageElement, W: number, H: number, q: number): Promise
   });
 }
 
-/** Upload one cropped image through the shared /api/uploads route (Sfraa-uploads bucket). */
+/** Upload one cropped image through the shared /api/uploads route (sfraa-uploads bucket). */
 async function uploadImage(blob: Blob, kind: 'cover' | 'experience'): Promise<string | null> {
   const fd = new FormData();
   fd.append('file', blob, kind === 'cover' ? 'cover.jpg' : 'photo.jpg');
@@ -405,7 +405,7 @@ export default function PublishPage() {
               ))}
             </div>
             <div
-              style={{ border: '2px dashed #c4b5fd', borderRadius: '.8rem', padding: '1.2rem', textAlign: 'center', cursor: 'pointer', background: '#faf7ff' }}
+              style={{ border: '2px dashed #c4b5fd', borderRadius: '.8rem', padding: '1.2rem', textAlign: 'center', cursor: 'pointer', background: 'var(--surface-muted)', color: 'var(--text-primary)' }}
               onClick={() => coverFileRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); void onCoverFile(e.dataTransfer.files); }}
@@ -440,7 +440,7 @@ export default function PublishPage() {
 
             <label style={{ marginTop: '1.2rem', display: 'block' }}>📸 صور التجربة — الحد الأدنى {GAL_MIN} صورة</label>
             <div
-              style={{ border: '2px dashed #c4b5fd', borderRadius: '.8rem', padding: '1.2rem', textAlign: 'center', cursor: 'pointer', background: '#faf7ff' }}
+              style={{ border: '2px dashed #c4b5fd', borderRadius: '.8rem', padding: '1.2rem', textAlign: 'center', cursor: 'pointer', background: 'var(--surface-muted)', color: 'var(--text-primary)' }}
               onClick={() => galFileRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); onGalleryFiles(e.dataTransfer.files); }}

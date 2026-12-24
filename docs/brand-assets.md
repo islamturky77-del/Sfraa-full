@@ -38,7 +38,7 @@ font wherever it is loaded. Outline SVG text before any print use.
 | `favicon.svg` | 64 viewBox | browser tab (layout already points here) |
 | `brand/icon.svg` / `icon-dark.svg` / `icon-light.svg` | 512 viewBox | icon-only, primary / on-dark / on-light |
 | `brand/icon-maskable.svg` | 512 viewBox | maskable source (full-bleed, 0.84 safe scale) |
-| `brand/logo-on-light.svg`, `logo-on-dark.svg` | 560×240 | RTL lockup «سفرة + sfraa», transparent |
+| `brand/logo-on-light.svg`, `logo-on-dark.svg` | 560×240 | RTL lockup «سفرة + Sfraa», transparent |
 | `brand/logo-ltr-on-light.svg`, `logo-ltr-on-dark.svg` | 560×240 | LTR lockup for English contexts |
 | `brand/logo-on-light.png`, `logo-on-dark.png` | 1240×534 | font-independent lockups, transparent |
 | `brand/icon-192.png`, `icon-512.png` | 192 / 512 | PWA `any` (rounded, transparent corners) |

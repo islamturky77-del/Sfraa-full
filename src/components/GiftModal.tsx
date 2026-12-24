@@ -266,7 +266,7 @@ export function GiftModal({
           display: flex; align-items: flex-end; justify-content: center;
         }
         .gift-sheet {
-          background: #fff; color: #1f2937;
+          background: var(--surface-card); color: var(--text-primary);
           border-radius: 20px 20px 0 0;
           max-width: 680px; width: 100%; max-height: 90vh; overflow: auto;
           position: relative; padding: 18px 18px 24px;
@@ -282,7 +282,7 @@ export function GiftModal({
         .gift-lbl { font-size: 13.5px; font-weight: 700; color: #4b5563; }
         .tochip {
           display: inline-flex; align-items: center; gap: 7px;
-          border: 1px solid #d1d5db; background: #f9fafb; color: #1f2937;
+          border: 1px solid var(--border-line); background: var(--surface-muted); color: var(--text-primary);
           border-radius: 999px; padding: 5px 13px 5px 6px;
           font-size: 14px; font-weight: 700; min-height: 36px; cursor: pointer; font-family: inherit;
         }
@@ -346,7 +346,7 @@ export function GiftModal({
         }
         @media (max-width: 520px) { .ggrid { grid-template-columns: repeat(3, 1fr); } }
         .gtile {
-          position: relative; border: 1.5px solid #d1d5db; background: #fff;
+          position: relative; border: 1.5px solid var(--border-line); background: var(--surface-card); color: var(--text-primary);
           border-radius: 14px; padding: 13px 6px 10px; text-align: center; color: #1f2937;
           cursor: pointer; font-family: inherit;
         }

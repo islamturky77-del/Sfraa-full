@@ -1,6 +1,6 @@
 # بناء نسخ المتاجر — سفرة
 
-appId المقترح: `com.islamturky.sfraa` (لازم يطابق المسجل في App Store Connect وPlay Console؛ غيّره في capacitor.config.ts ومشاريع android/ios قبل أول رفع لو عايز غيره).
+appId المقترح: `com.islamturky.Sfraa` (لازم يطابق المسجل في App Store Connect وPlay Console؛ غيّره في capacitor.config.ts ومشاريع android/ios قبل أول رفع لو عايز غيره).
 
 ## Android (AAB)
 المتطلبات: JDK 21 + Android SDK (compile/target API 37 — فوق حد Google ‏API 36).

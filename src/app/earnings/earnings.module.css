@@ -25,7 +25,7 @@
 }
 
 .statCard {
-  background: #fff;
+  background: var(--surface-card);
   border: 1px solid #e9ddf7;
   border-radius: 1rem;
   padding: 1rem 1.1rem;
@@ -87,7 +87,7 @@
 .barTrack {
   height: 10px;
   border-radius: 999px;
-  background: #efe7fa;
+  background: var(--surface-muted);
   overflow: hidden;
 }
 
@@ -111,7 +111,7 @@
 /* --- Withdrawal progress --- */
 .withdrawProgress {
   margin-top: 1rem;
-  background: #f6f1fc;
+  background: var(--surface-muted);
   border: 1px solid #e9ddf7;
   border-radius: 0.9rem;
   padding: 0.9rem 1rem;
@@ -135,7 +135,7 @@
 .progressTrack {
   height: 10px;
   border-radius: 999px;
-  background: #e9ddf7;
+  background: var(--surface-muted);
   overflow: hidden;
 }
 
@@ -217,7 +217,7 @@
 }
 
 .statusPending {
-  background: #fef3c7;
+  background: var(--badge-bg);
   color: #92400e;
   border: 1px solid #d4af37;
 }
@@ -229,7 +229,7 @@
 }
 
 .statusRejected {
-  background: #fee2e2;
+  background: var(--error-bg);
   color: #991b1b;
   border: 1px solid #fca5a5;
 }
@@ -237,7 +237,7 @@
 /* --- Referral --- */
 .referralCode {
   display: inline-block;
-  background: #f6f1fc;
+  background: var(--surface-muted);
   border: 1px dashed #6d28d9;
   color: var(--purple-dark);
   border-radius: 0.7rem;
@@ -256,7 +256,7 @@
 }
 
 .referralStat {
-  background: #fdf3e0;
+  background: var(--badge-bg);
   border: 1px solid #d9c08a;
   border-radius: 0.8rem;
   padding: 0.55rem 0.9rem;

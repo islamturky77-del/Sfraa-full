@@ -1,5 +1,5 @@
 /**
- * sfraa service worker (Worker H, round 4 wave 2b).
+ * Sfraa service worker (Worker H, round 4 wave 2b).
  *
  * SAFE, simple, and deliberately boring:
  *  - App shell precached at install: '/', manifest, favicon, generated icons.
@@ -18,7 +18,7 @@
  * experiences, trips, gifts, standings — still needs a connection.
  */
 
-const CACHE_VERSION = 'sfraa-v2';
+const CACHE_VERSION = 'sfraa-v3-table-compass';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 const AUDIO_CACHE = `${CACHE_VERSION}-audio`;
@@ -26,11 +26,11 @@ const AUDIO_CACHE = `${CACHE_VERSION}-audio`;
 // App shell: precached on install so the app opens offline.
 const PRECACHE_URLS = [
   '/',
-  '/manifest.webmanifest',
-  '/favicon.svg',
-  '/api/icon/192',
-  '/api/icon/512',
-  '/api/icon/apple',
+  '/manifest.webmanifest?v=table-compass-3',
+  '/favicon.svg?v=table-compass-3',
+  '/api/icon/192?v=table-compass-3',
+  '/api/icon/512?v=table-compass-3',
+  '/api/icon/apple?v=table-compass-3',
 ];
 
 self.addEventListener('install', (event) => {

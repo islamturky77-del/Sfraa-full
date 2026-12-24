@@ -4,7 +4,7 @@
 // have no recording and fall back to labelled device speech (see speak.ts).
 
 export const PHRASE_AUDIO_BASE_URL =
-  'https://xqxxzsdpzglnlmgfjuvo.supabase.co/storage/v1/object/public/Sfraa-uploads/audio';
+  'https://xqxxzsdpzglnlmgfjuvo.supabase.co/storage/v1/object/public/sfraa-uploads/audio';
 
 // Key: `${language}|||${phrase}` — phrase text exactly as stored in the DB.
 export const PHRASE_AUDIO_FILES: Record<string, string> = {

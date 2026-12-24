@@ -210,7 +210,7 @@ export default function CameraTranslator(){
         onChange={e=>{const f=e.target.files?.[0]; if(f) onFile(f); e.target.value='';}}/>
       <button className="btn btn-gold" style={{fontSize:'1.15rem',padding:'1rem'}}
         onClick={()=>fileRef.current?.click()}>📸 صوّر أو ارفع صورة</button>
-      <div style={{background:'#fffbeb',borderRadius:14,padding:'0.8rem 1rem',lineHeight:1.9}}>
+      <div style={{background:'var(--badge-bg)',color:'var(--text-primary)',borderRadius:14,padding:'0.8rem 1rem',lineHeight:1.9}}>
         💡 <strong>عشان القراءة تطلع صح:</strong> قرّب لحد ما النص يملأ الشاشة، إضاءة كويسة من غير ظل أو لمعة، صوّر مستقيم، وثبّت إيدك ثانية.
       </div>
       <ErrorBox msg={err}/>{busy&&<p style={{margin:0}}>⏳ {busy}</p>}

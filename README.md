@@ -1,16 +1,16 @@
-# sfraa — سفرة: النسخة الكاملة — حزمة الاستضافة المجانية (Vercel + Supabase)
+# Sfraa — سفرة: النسخة الكاملة — حزمة الاستضافة المجانية (Vercel + Supabase)
 
 > **الحالة: حزمة جاهزة للنشر، وليست موقعًا منشورًا.**
 > لا يوجد لينك عام حي بعد. النشر يتم فقط بعد أن تنشئ أنت الحسابات (GitHub + Supabase + Vercel) وتنفذ الخطوات بالأسفل.
 > **Status: deployment-ready package, NOT a live site.** No public link exists yet.
 
-هذه حزمة نقل **النسخة الكاملة** من منصة «سفرة» (sfraa) — المنصة الاجتماعية للسفر — من Muse إلى مشروع مستقل يعمل على Vercel + Supabase مجانًا. نسخة المعاينة العامة الثابتة الموجودة أصلًا على Vercel **تبقى كما هي** ولا تُستبدل بهذه الحزمة.
+هذه حزمة نقل **النسخة الكاملة** من منصة «سفرة» (Sfraa) — المنصة الاجتماعية للسفر — من Muse إلى مشروع مستقل يعمل على Vercel + Supabase مجانًا. نسخة المعاينة العامة الثابتة الموجودة أصلًا على Vercel **تبقى كما هي** ولا تُستبدل بهذه الحزمة.
 
 ---
 
 ## 0) حالة النقل — Porting status (4 ديسمبر 2026)
 
-نُقلت النسخة الكاملة (السلج `sfraa` في Muse) إلى هذه الحزمة. التحقق المستقل: `npx tsc --noEmit` بلا أخطاء، و`npm run build` نجح من نسخة نظيفة (Compiled successfully, 23 صفحة)، وملفا SQL يمرّان من محلل Postgres الحقيقي (170 عبارة في schema.sql و22 في seed.sql)، وعدد الدول 196 والتجارب 11 ومجموع المشاهدات 12,639 بالظبط.
+نُقلت النسخة الكاملة (السلج `Sfraa` في Muse) إلى هذه الحزمة. التحقق المستقل: `npx tsc --noEmit` بلا أخطاء، و`npm run build` نجح من نسخة نظيفة (Compiled successfully, 23 صفحة)، وملفا SQL يمرّان من محلل Postgres الحقيقي (170 عبارة في schema.sql و22 في seed.sql)، وعدد الدول 196 والتجارب 11 ومجموع المشاهدات 12,639 بالظبط.
 
 | البند | الحالة | التفصيل |
 |---|---|---|
@@ -34,7 +34,7 @@
 
 ## 1) ما هذه الحزمة؟
 
-مشروع Next.js 14 (App Router) + مخطط Supabase مطابق لجداول النسخة الأصلية، فيه كل الصفحات والأكشنات والبيانات التجريبية. المصادقة بنفس نموذج الأصل: بريد + كلمة مرور (تشفير scrypt) + رمز جلسة في جدول `sessions`، وتبديل مسافر/مستكشف بلا فقدان بيانات. الصور تُرفع إلى Supabase Storage (باكت `sfraa-uploads`).
+مشروع Next.js 14 (App Router) + مخطط Supabase مطابق لجداول النسخة الأصلية، فيه كل الصفحات والأكشنات والبيانات التجريبية. المصادقة بنفس نموذج الأصل: بريد + كلمة مرور (تشفير scrypt) + رمز جلسة في جدول `sessions`، وتبديل مسافر/مستكشف بلا فقدان بيانات. الصور تُرفع إلى Supabase Storage (باكت `Sfraa-uploads`).
 
 **وهي ليست نسخة حرفية من كود Muse** — أُعيد بناؤها كمشروع مستقل بنفس الميزات والبيانات، والأماكن الحية والجولات 360° غير منقولة (انظر الجدول أعلاه).
 
@@ -59,11 +59,11 @@
 
 ## 3) الخطوة 1 — أنشئ مشروع Supabase وشغّل ملفات SQL
 
-1. ادخل على https://supabase.com → **New Project** → اختر اسمًا (مثل `sfraa`) وكلمة مرور قوية لقاعدة البيانات → اختر أقرب منطقة (مثل `eu-west` أو `us-east`) → **Create new project** (يأخذ دقيقة أو دقيقتين).
+1. ادخل على https://supabase.com → **New Project** → اختر اسمًا (مثل `Sfraa`) وكلمة مرور قوية لقاعدة البيانات → اختر أقرب منطقة (مثل `eu-west` أو `us-east`) → **Create new project** (يأخذ دقيقة أو دقيقتين).
 2. من القائمة اليسرى افتح **SQL Editor** → **New query**.
 3. انسخ محتوى ملف `supabase/schema.sql` كاملًا والصقه في المحرر → اضغط **Run**. يجب أن ترى "Success. No rows returned" (43 جدولًا).
 4. افتح **New query** جديدة → انسخ محتوى `supabase/seed.sql` كاملًا والصقه → **Run**. يجب أن ترى "Success".
-5. من القائمة اليسرى افتح **Storage** → **New bucket** → الاسم: `sfraa-uploads` → اجعله **Public** (عام) → **Create bucket**. (الصور تُرفع من السيرفر بمفتاح service_role، والقراءة العامة مطلوبة لعرضها.)
+5. من القائمة اليسرى افتح **Storage** → **New bucket** → الاسم: `Sfraa-uploads` → اجعله **Public** (عام) → **Create bucket**. (الصور تُرفع من السيرفر بمفتاح service_role، والقراءة العامة مطلوبة لعرضها.)
 6. من **Project Settings** (أيقونة الترس) → **API**، انسخ:
    - **Project URL** → هذا هو `NEXT_PUBLIC_SUPABASE_URL`
    - **anon public key** → هذا هو `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -78,16 +78,16 @@
 من جهازك (أو من أي طرفية) داخل مجلد الحزمة:
 
 ```bash
-cd sfraa-vercel-supabase
+cd Sfraa-vercel-supabase
 git init
 git add .
-git commit -m "sfraa full version — Vercel + Supabase port"
+git commit -m "Sfraa full version — Vercel + Supabase port"
 git branch -M main
-git remote add origin https://github.com/<اسم-حسابك>/sfraa-full.git
+git remote add origin https://github.com/<اسم-حسابك>/Sfraa-full.git
 git push -u origin main
 ```
 
-- أنشئ المستودع `sfraa-full` على GitHub أولًا (من https://github.com/new — عام Public أو خاص Private، كما تفضل).
+- أنشئ المستودع `Sfraa-full` على GitHub أولًا (من https://github.com/new — عام Public أو خاص Private، كما تفضل).
 - **لا ترفع ملف `.env` أبدًا** — هو مستثنى أصلًا في `.gitignore`. المفاتيح تُضبط في Vercel فقط.
 - مجلدا `node_modules/` و`.next/` مستثنيان أيضًا — لا داعي لرفعهما.
 
@@ -95,7 +95,7 @@ git push -u origin main
 
 ## 5) الخطوة 3 — أنشئ مشروع Vercel واربطه بالمستودع
 
-1. ادخل على https://vercel.com → **Add New…** → **Project** → اختر **Import Git Repository** واختر مستودع `sfraa-full` (إذا طلب ربط GitHub، ثبّت تطبيق Vercel واختر المستودع).
+1. ادخل على https://vercel.com → **Add New…** → **Project** → اختر **Import Git Repository** واختر مستودع `Sfraa-full` (إذا طلب ربط GitHub، ثبّت تطبيق Vercel واختر المستودع).
 2. اترك الإعدادات كما هي (Framework Preset: **Next.js**، وسيتعرف عليه تلقائيًا) → قبل الضغط على **Deploy**، افتح **Environment Variables** وأضف هذه المتغيرات الأربعة بالظبط:
 
 | الاسم | القيمة | أين تجدها |
@@ -103,9 +103,9 @@ git push -u origin main
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://YOUR-PROJECT.supabase.co` | Supabase → Settings → API → Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | مفتاح anon | Supabase → Settings → API → anon public |
 | `SUPABASE_SERVICE_ROLE_KEY` | مفتاح service_role | Supabase → Settings → API → service_role (سري) |
-| `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET` | `sfraa-uploads` | اسم الباكت الذي أنشأته في الخطوة 3 |
+| `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET` | `Sfraa-uploads` | اسم الباكت الذي أنشأته في الخطوة 3 |
 
-3. اضغط **Deploy** وانتظر حتى تظهر **Congratulations** واللينك (مثل `https://sfraa-full-xxxx.vercel.app`).
+3. اضغط **Deploy** وانتظر حتى تظهر **Congratulations** واللينك (مثل `https://Sfraa-full-xxxx.vercel.app`).
 4. **مهم — إذا ظهرت صفحة تسجيل دخول Vercel بدل التطبيق:** هذا يعني أن حماية Vercel (SSO Protection) مفعّلة. أوقفها من لوحة المشروع: **Settings → Deployment Protection → Vercel Authentication → Disabled**، ثم أعد النشر (Deployments → آخر نشر → **Redeploy**).
 
 > بعد أي تعديل على الكود في GitHub، يعيد Vercel النشر تلقائيًا على نفس اللينك.
@@ -136,7 +136,7 @@ npm run build          # للتحقق من نجاح البناء قبل النش
 ## 8) بنية المشروع
 
 ```
-sfraa-vercel-supabase/
+Sfraa-vercel-supabase/
 ├── README.md                 ← هذا الملف
 ├── CONTRACT.md               ← عقد البناء (أسماء الجداول والأعمدة والاتفاقيات)
 ├── package.json / next.config.mjs / vercel.json / tsconfig.json
@@ -170,6 +170,6 @@ sfraa-vercel-supabase/
 | الصفحة تفتح لكن بلا تجارب (0 تجربة) | تأكد أن seed.sql اشتغل في Supabase بعد schema.sql؛ تحقق من جدول experiences في Table Editor |
 | خطأ `Missing NEXT_PUBLIC_SUPABASE_URL` | متغيرات البيئة غير مضبوطة في Vercel (الخطوة 5) — أضفها ثم Redeploy |
 | صفحة تسجيل دخول Vercel تظهر للزوار | أوقف Vercel Authentication من Settings → Deployment Protection (الخطوة 5، نقطة 4) |
-| رفع الصور يفشل | تأكد من إنشاء باكت `sfraa-uploads` كـ Public في Supabase Storage |
+| رفع الصور يفشل | تأكد من إنشاء باكت `Sfraa-uploads` كـ Public في Supabase Storage |
 | المشروع في Supabase "Paused" | ادخل على لوحة Supabase واضغط **Restore / Resume** — الباقة المجانية تتوقف بعد 7 أيام بدون استخدام |
 | خطأ 500 عند تسجيل الدخول | تأكد أن `SUPABASE_SERVICE_ROLE_KEY` مضبوط في Vercel (وليس مفتاح anon) |

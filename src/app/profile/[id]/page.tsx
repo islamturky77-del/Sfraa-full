@@ -313,7 +313,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
       {/* Round 4 (Worker G) — passport mini (preview: pvPassMini): stamp count
           + latest stamps, linking to the full passport page. */}
       <Card>
-        <h2 className={styles.sectionTitle}><Icon name="book" /> جواز سفر sfraa الرقمي</h2>
+        <h2 className={styles.sectionTitle}><Icon name="book" /> جواز سفر Sfraa الرقمي</h2>
         {passport ? (
           <>
             <p style={{ margin: '0.4rem 0 0.6rem' }}>

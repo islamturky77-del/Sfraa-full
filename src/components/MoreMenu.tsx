@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Professional overflow navigation for Sfraa.
+ * Professional overflow navigation for sfraa.
  *
  * Primary navigation stays intentionally small (header on desktop,
  * five-item bottom bar on mobile). Every secondary destination lives

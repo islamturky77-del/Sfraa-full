@@ -1,6 +1,6 @@
 /* Auth — centered gold-accent card, mobile-first. */
 .wrap { max-width: 480px; margin: 1.5rem auto; }
-.card { background: #fff; border: 1px solid var(--border); border-radius: 1.2rem; overflow: hidden; box-shadow: 0 8px 30px rgba(109,40,217,.12); }
+.card { background: var(--surface-card); border: 1px solid var(--border); border-radius: 1.2rem; overflow: hidden; box-shadow: 0 8px 30px rgba(109,40,217,.12); }
 .topBar { height: 6px; background: linear-gradient(90deg, #6d28d9, #d4af37, #6d28d9); }
 .inner { padding: 1.4rem 1.3rem 1.5rem; }
 .logo { font-size: 1.9rem; font-weight: 800; color: #6d28d9; text-align: center; margin: 0; }
@@ -22,6 +22,6 @@
 .demoBox { background: linear-gradient(180deg, #fffbeb, #fff); border: 1px solid #d4af37; border-radius: .9rem; padding: .9rem 1rem; }
 .demoBox h3 { margin: 0 0 .2rem; }
 .demoBox p { color: var(--muted); font-size: .9rem; margin: .2rem 0 .7rem; }
-.demoBox code { direction: ltr; unicode-bidi: plaintext; background: #fff; border: 1px solid #e5e7eb; border-radius: .4rem; padding: .05rem .45rem; font-size: .88rem; }
+.demoBox code { direction: ltr; unicode-bidi: plaintext; background: var(--surface-card); border: 1px solid #e5e7eb; border-radius: .4rem; padding: .05rem .45rem; font-size: .88rem; }
 .demoBtns { display: flex; gap: .5rem; flex-wrap: wrap; }
 .demoBtns button { flex: 1; min-width: 150px; }

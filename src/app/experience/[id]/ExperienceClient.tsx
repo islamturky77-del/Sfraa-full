@@ -283,7 +283,7 @@ export default function ExperienceClient() {
         )}
         {isFallback && (
           <p className={s.estNote}>
-            <Icon name="info" size={16} /> خطة تقديرية مقترحة من فريق sfraa بناءً على وصف التجربة — وليست خطة الكاتب الأصلية.
+            <Icon name="info" size={16} /> خطة تقديرية مقترحة من فريق Sfraa بناءً على وصف التجربة — وليست خطة الكاتب الأصلية.
           </p>
         )}
         {days.length > 0 ? (

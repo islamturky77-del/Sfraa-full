@@ -78,7 +78,7 @@ export async function generateMetadata({
       openGraph: {
         type: 'article',
         locale: 'ar_EG',
-        siteName: 'سفرة sfraa',
+        siteName: 'سفرة Sfraa',
         title: `${title} | سفرة`,
         description,
         url,

@@ -42,7 +42,7 @@
 .author { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.5rem; }
 .author img, .authorFallback {
   width: 42px; height: 42px; border-radius: 50%; object-fit: cover;
-  border: 2px solid #d4af37; background: #ede9fe;
+  border: 2px solid #d4af37; background: var(--surface-muted);
   display: inline-flex; align-items: center; justify-content: center;
 }
 .title { font-size: 1.45rem; font-weight: 800; line-height: 1.35; margin: 0.2rem 0; }
@@ -79,11 +79,11 @@
 }
 .commentBar input {
   flex: 1; padding: 0.6rem 0.8rem; border-radius: 999px; border: 1px solid #6d28d9;
-  font: inherit; background: #fff;
+  font: inherit; background: var(--surface-card);
 }
 .catHint {
   position: absolute; right: 1rem; left: 1rem; bottom: 6.5rem; z-index: 4;
-  background: rgba(255,255,255,0.96); color: #1f2937; border-radius: 1rem;
+  background: var(--surface-card); color: #1f2937; border-radius: 1rem;
   padding: 0.8rem 1rem; display: flex; gap: 0.7rem; align-items: center;
   box-shadow: 0 8px 30px rgba(0,0,0,0.35);
 }

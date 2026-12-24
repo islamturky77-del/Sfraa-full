@@ -1,7 +1,7 @@
 'use client';
 
 // Interactive 3D-style globe (canvas, orthographic projection) + flat map,
-// ported from the sfraa public preview's own globe code — same projection,
+// ported from the Sfraa public preview's own globe code — same projection,
 // same world polygons (src/lib/world.ts), same colours: deep petrol land,
 // gold for countries with experiences. Drag to rotate, slow auto-rotate
 // after 3.5s idle, wheel/pinch zoom, tap a marker to open that country.

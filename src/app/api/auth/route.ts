@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Auth actions — ONE route, dispatched on POST body `{ action, ... }`.
- * Pattern: POST /api/auth with action = one of the original sfraa actions:
+ * Pattern: POST /api/auth with action = one of the original Sfraa actions:
  *   register | login | logout | switchrole | updateprofile |
  *   uploadavatar | uploadcover | removeavatar | removecover | setconsultprice
  * Session state lives in GET /api/auth/me.

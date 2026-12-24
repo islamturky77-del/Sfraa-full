@@ -127,7 +127,7 @@
 }
 
 .fact {
-  background: #faf7ff;
+  background: var(--surface-muted);
   border: 1px solid var(--border);
   border-radius: 0.7rem;
   padding: 0.5rem 0.7rem;
@@ -154,7 +154,7 @@
 .seatsBar {
   height: 10px;
   border-radius: 99px;
-  background: #ede9fe;
+  background: var(--surface-muted);
   overflow: hidden;
 }
 

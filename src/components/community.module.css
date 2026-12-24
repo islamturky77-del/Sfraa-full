@@ -18,7 +18,7 @@
 .heroGold p { margin: 0; opacity: 0.95; line-height: 1.7; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
 .facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; color: #4b5563; font-size: 0.92rem; margin: 0.5rem 0; }
-.seatsBar { height: 10px; background: #ede9fe; border-radius: 999px; overflow: hidden; margin: 0.4rem 0; }
+.seatsBar { height: 10px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; margin: 0.4rem 0; }
 .seatsFill { height: 100%; background: linear-gradient(90deg, var(--purple, #6d28d9), #d4af37); border-radius: 999px; }
 .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.7rem; }
 .breakdown { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.95rem; }
@@ -37,7 +37,7 @@
 .avatarBig { width: 84px; height: 84px; font-size: 2.2rem; }
 .statGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 0.7rem; margin: 1rem 0; }
 .stat {
-  background: #fff; border: 1px solid var(--border, #e5e7eb); border-radius: 0.9rem;
+  background: var(--surface-card); border: 1px solid var(--border, #e5e7eb); border-radius: 0.9rem;
   padding: 0.8rem 0.5rem; text-align: center;
 }
 .stat b { display: block; font-size: 1.35rem; color: var(--purple-dark, #4c1d95); }
@@ -46,7 +46,7 @@
 .formGrid label, .field label { display: block; font-weight: 700; margin-bottom: 0.3rem; font-size: 0.92rem; }
 .formGrid input, .formGrid select, .field input, .field textarea, .field select {
   width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--border, #d1d5db);
-  border-radius: 0.6rem; font: inherit; background: #fff; box-sizing: border-box;
+  border-radius: 0.6rem; font: inherit; background: var(--surface-card); box-sizing: border-box;
 }
 .field { margin: 0.7rem 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }

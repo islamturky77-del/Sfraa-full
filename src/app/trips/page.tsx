@@ -184,7 +184,7 @@ export default function TripsPage() {
               <article key={t.id} className={styles.tripCard}>
                 <div className={styles.poster} style={{ backgroundImage: `url(${poster})` }}>
                   <span className={styles.posterShade} />
-                  <span className={styles.posterBrand}>✦ sfraa سفرة</span>
+                  <span className={styles.posterBrand}>✦ Sfraa سفرة</span>
                   <span className={styles.statusBadge}>{t.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>
                   <div className={styles.posterTitle}>
                     <b>{t.title}</b>

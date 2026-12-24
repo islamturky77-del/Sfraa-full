@@ -65,7 +65,7 @@ export default function AuthPage() {
         <div className={s.card}>
           <div className={s.topBar} />
           <div className={s.inner}>
-            <p className={s.logo}>sfraa <span>سفرة</span></p>
+            <p className={s.logo}>Sfraa <span>سفرة</span></p>
             <p className={s.tagline}>تجارب سفر حقيقية من مسافرين حقيقيين ✈️</p>
             <h1 className={s.title}>{mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}</h1>
             <p className={s.subtitle}>

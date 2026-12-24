@@ -16,8 +16,8 @@ import { ClientErrorReporter } from '@/components/ClientErrorReporter';
 import { Analytics } from '@vercel/analytics/next';
 import { SITE_URL } from '@/lib/images';
 
-const SITE_NAME = 'سفرة sfraa';
-const SITE_TITLE = 'sfraa — سفرة | تجارب سفر حقيقية';
+const SITE_NAME = 'سفرة Sfraa';
+const SITE_TITLE = 'Sfraa — سفرة | تجارب سفر حقيقية';
 const SITE_DESCRIPTION =
   'منصة سفر اجتماعية: تجارب مسافرين حقيقية لكل دولة، مرشدون محليون بالساعة، سوق تذكارات، ورحلات جماعية.';
 
@@ -27,11 +27,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || SITE_URL),
   title: {
     default: SITE_TITLE,
-    template: '%s | سفرة sfraa',
+    template: '%s | سفرة Sfraa',
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ['سفر', 'تجارب سفر', 'سفرة', 'sfraa', 'رحلات', 'مرشد محلي', 'travel experiences'],
+  keywords: ['سفر', 'تجارب سفر', 'سفرة', 'Sfraa', 'رحلات', 'مرشد محلي', 'travel experiences'],
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
         url: '/api/icon/1024',
         width: 1200,
         height: 630,
-        alt: 'سفرة sfraa — تجارب سفر حقيقية',
+        alt: 'سفرة Sfraa — تجارب سفر حقيقية',
       },
     ],
   },
@@ -55,19 +55,19 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: ['/api/icon/1024'],
   },
-  manifest: '/manifest.webmanifest',
+  manifest: '/manifest.webmanifest?v=table-compass-3',
   icons: {
     icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/api/icon/192', sizes: '192x192', type: 'image/png' },
-      { url: '/api/icon/512', sizes: '512x512', type: 'image/png' },
+      { url: '/favicon.svg?v=table-compass-3', type: 'image/svg+xml' },
+      { url: '/api/icon/192?v=table-compass-3', sizes: '192x192', type: 'image/png' },
+      { url: '/api/icon/512?v=table-compass-3', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: '/api/icon/apple', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: '/api/icon/apple?v=table-compass-3', sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,
-    title: 'sfraa',
-    statusBarStyle: 'black-translucent',
+    title: 'Sfraa',
+    statusBarStyle: 'default',
   },
 };
 

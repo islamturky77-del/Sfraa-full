@@ -1,4 +1,4 @@
-// World land polygons + per-country shapes, extracted from the sfraa public
+// World land polygons + per-country shapes, extracted from the Sfraa public
 // preview (same data that draws its globe and flat map). Rings are flat
 // [lng, lat, lng, lat, ...] arrays. Shapes exist for the 15 countries the
 // preview highlights; every other country is drawn from `land`.

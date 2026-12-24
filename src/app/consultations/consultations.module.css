@@ -179,7 +179,7 @@
   border: 1px solid var(--border);
   border-radius: 0.8rem;
   padding: 0.8rem;
-  background: #faf7ff;
+  background: var(--surface-muted);
 }
 
 .chatMsg {

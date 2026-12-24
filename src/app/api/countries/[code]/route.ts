@@ -111,7 +111,7 @@ export async function GET(req: Request, { params }: { params: { code: string } }
       return Response.json({
         ok: true,
         source: 'curated',
-        note: 'أماكن مختارة من دليل sfraa — ليست نتائج حية من OpenStreetMap',
+        note: 'أماكن مختارة من دليل Sfraa — ليست نتائج حية من OpenStreetMap',
         generated: !curated.some((p) => p.real),
         places: curated,
       });

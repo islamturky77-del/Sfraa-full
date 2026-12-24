@@ -1,4 +1,4 @@
-// Money rules — identical to the original sfraa (demo/test mode throughout:
+// Money rules — identical to the original Sfraa (demo/test mode throughout:
 // no real payment gateway is connected; all payments are recorded in the
 // earnings ledger as test-mode entries).
 
@@ -20,7 +20,7 @@ export interface GiftItem {
   luxury: boolean;
 }
 
-// Gifts catalog — matches the original sfraa preview GIFTS exactly
+// Gifts catalog — matches the original Sfraa preview GIFTS exactly
 // (12 gifts, $1 postcard to $10,000 around-the-world first class;
 // the 5 luxury gifts are yacht, balloon, jet, island, around-the-world).
 export const GIFTS: GiftItem[] = [

@@ -26,7 +26,7 @@ export function RouteMark({ size = 72, animated = false }: { size?: number; anim
 export function BrandWordmark() {
   return (
     <div style={{ textAlign: 'center', fontSize: '1.6rem', fontWeight: 700, color: 'var(--accent-strong)' }}>
-      سفرة <small style={{ fontSize: '0.8rem', letterSpacing: '0.22em', color: 'var(--accent-clay-text)' }}>SFRAA</small>
+      سفرة <small style={{ fontSize: '0.8rem', letterSpacing: '0.22em', color: 'var(--accent-clay-text)' }}>Sfraa</small>
     </div>
   );
 }

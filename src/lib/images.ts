@@ -1,4 +1,4 @@
-// Experience cover photos, extracted from the sfraa public preview.
+// Experience cover photos, extracted from the Sfraa public preview.
 // Pages fall back to these local files (served from /api/img) whenever
 // cover_image_url is null; seed.sql also carries absolute cover URLs.
 export const COUNTRY_IMAGES: Record<string, string> = {

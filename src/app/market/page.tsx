@@ -366,7 +366,7 @@ export default function MarketPage() {
 
       <Card>
         <h3>📣 الحملات المموّلة الحية</h3>
-        <p className="muted">كل حملة تظهر فقط في تجارب مسافر واحد في دولة واحدة — نصيب المسافر 60% من سعر الحملة، ونصيب إدارة sfraa هو 40%.</p>
+        <p className="muted">كل حملة تظهر فقط في تجارب مسافر واحد في دولة واحدة — نصيب المسافر 60% من سعر الحملة، ونصيب إدارة Sfraa هو 40%.</p>
         {campaignsLoading ? <p className="muted">جارٍ تحميل الحملات…</p> : campaigns.length === 0 ? <p className="muted">لا توجد حملات مموّلة حية الآن.</p> : campaigns.map((c) => {
           const travShare = Math.round(c.price_cents * AD_CREATOR_SHARE);
           return (
@@ -375,7 +375,7 @@ export default function MarketPage() {
               {c.body && <p className="muted" style={{ margin: '0 0 0.25rem' }}>{c.body}</p>}
               <p style={{ margin: '0 0 0.25rem' }}>
                 يظهر في تجارب {c.traveler_name ?? 'المسافر'} فقط · سعر الحملة {formatUsd(c.price_cents)} ·{' '}
-                <b>{formatUsd(travShare)}</b> (60%) للمسافر و <b>{formatUsd(c.price_cents - travShare)}</b> (40%) لإدارة sfraa
+                <b>{formatUsd(travShare)}</b> (60%) للمسافر و <b>{formatUsd(c.price_cents - travShare)}</b> (40%) لإدارة Sfraa
               </p>
               {c.first_experience && (
                 <p style={{ margin: '0.25rem 0 0' }}>
@@ -386,7 +386,7 @@ export default function MarketPage() {
           );
         })}
         <h4 style={{ marginTop: '1rem' }}>🧮 حاسبة تقسيم الإعلان</h4>
-        <p className="muted">اكتب سعر الحملة لتعرف نصيب المسافر (60%) ونصيب إدارة sfraa (40%).</p>
+        <p className="muted">اكتب سعر الحملة لتعرف نصيب المسافر (60%) ونصيب إدارة Sfraa (40%).</p>
         <label>سعر الحملة ($)</label>
         <input type="number" min="0" step="1" value={calcPrice} onChange={(e) => setCalcPrice(e.target.value)} placeholder="مثال: 300" />
         {(() => {
@@ -396,7 +396,7 @@ export default function MarketPage() {
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
               <span className="badge">💰 سعر الحملة: {formatUsd(cents)}</span>
               <span className="badge badge-purple">✈️ نصيب المسافر (60%): {formatUsd(trav)}</span>
-              <span className="badge">🏛️ نصيب إدارة sfraa (40%): {formatUsd(cents - trav)}</span>
+              <span className="badge">🏛️ نصيب إدارة Sfraa (40%): {formatUsd(cents - trav)}</span>
             </div>
           );
         })()}

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Home-page client islands for sfraa round 4 (Worker C).
+ * Home-page client islands for Sfraa round 4 (Worker C).
  *
  * All interactive home sections live here because src/app/page.tsx is a
  * Server Component and this is the one new client file assigned to this
@@ -36,21 +36,21 @@ import { GiftModal } from './GiftModal';
 import type { GiftRecipient } from './GiftModal';
 import type { StoryRow } from '@/lib/types';
 
-const PURPLE = '#14575a';
+const PURPLE = 'var(--chip-active-bg)';
 const PURPLE_DARK = '#0e4448';
 const GOLD = '#f0b27a';
-const GOLD_BG = '#fbe8d2';
-const INK = '#20302e';
-const DIM = '#5f6f68';
-const BORDER = '#e3d8c6';
-const CARD_BG = '#fffdf7';
+const GOLD_BG = 'var(--badge-bg)';
+const INK = 'var(--text-primary)';
+const DIM = 'var(--text-muted)';
+const BORDER = 'var(--border-line)';
+const CARD_BG = 'var(--surface-card)';
 
 const sectionTitle: CSSProperties = { fontSize: '1.35rem', margin: '1.6rem 0 0.2rem', color: 'var(--text-primary)' };
 const sectionSub: CSSProperties = { color: 'var(--text-muted)', margin: '0 0 0.8rem' };
 const chipBtn = (on: boolean): CSSProperties => ({
   border: `1.5px solid ${on ? PURPLE : BORDER}`,
   background: on ? PURPLE : CARD_BG,
-  color: on ? '#fff' : INK,
+  color: on ? 'var(--chip-active-fg)' : INK,
   borderRadius: '999px',
   padding: '0.4rem 0.9rem',
   fontWeight: 700,
@@ -1115,7 +1115,7 @@ export function HeroSearch({
         placeholder="ابحث عن دولة أو مدينة أو مسافر…"
         aria-label="ابحث عن دولة أو مدينة أو مسافر"
         autoComplete="off"
-        style={{ ...inputStyle, background: '#fff' }}
+        style={{ ...inputStyle, background: 'var(--input-bg)', color: 'var(--text-primary)' }}
       />
       {open && active && (
         <div
@@ -1244,7 +1244,7 @@ export function PwaInstallSection() {
 
   const install = async () => {
     if (installed) {
-      setMsg('✅ sfraa مثبّت على جهازك بالفعل — افتحه من الشاشة الرئيسية.');
+      setMsg('✅ Sfraa مثبّت على جهازك بالفعل — افتحه من الشاشة الرئيسية.');
       return;
     }
     if (deferred) {
@@ -1280,7 +1280,7 @@ export function PwaInstallSection() {
 
   return (
     <section id="appSec" aria-label="تثبيت التطبيق">
-      <h2 style={sectionTitle}>📲 ثبّت sfraa على موبايلك</h2>
+      <h2 style={sectionTitle}>📲 ثبّت Sfraa على موبايلك</h2>
       <p style={sectionSub}>افتح التطبيق بملء الشاشة من الشاشة الرئيسية — مجاني، بدون متجر تطبيقات.</p>
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
         <span style={{ background: 'var(--badge-petrol-bg)', color: 'var(--badge-petrol-fg)', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
@@ -1335,7 +1335,7 @@ export function PwaInstallSection() {
             )}
           </h3>
           <ol style={{ margin: 0, paddingInlineStart: '1.2rem', lineHeight: 1.8 }}>
-            <li>افتح sfraa في متصفح <b>Chrome</b> على موبايلك.</li>
+            <li>افتح Sfraa في متصفح <b>Chrome</b> على موبايلك.</li>
             <li>اضغط زر <b>«ثبّت التطبيق»</b> الذهبي فوق — أو من قائمة <b>⋮</b> اختر <b>«تثبيت التطبيق»</b>.</li>
             <li>أكّد بـ <b>«تثبيت»</b> — هتلاقي أيقونة الكرة الذهبية على شاشتك الرئيسية.</li>
           </ol>
@@ -1350,14 +1350,14 @@ export function PwaInstallSection() {
             )}
           </h3>
           <ol style={{ margin: 0, paddingInlineStart: '1.2rem', lineHeight: 1.8 }}>
-            <li>افتح sfraa في متصفح <b>Safari</b> على آيفونك.</li>
+            <li>افتح Sfraa في متصفح <b>Safari</b> على آيفونك.</li>
             <li>اضغط زر <b>المشاركة</b> (مربع يخرج منه سهم لفوق) أسفل الشاشة.</li>
-            <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b> — وهيفتح sfraa كتطبيق كامل.</li>
+            <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b> — وهيفتح Sfraa كتطبيق كامل.</li>
           </ol>
         </div>
       </div>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.7rem' }}>
-        على الكمبيوتر: افتح sfraa في Chrome أو Edge واضغط أيقونة التثبيت في شريط العنوان أو زر «ثبّت التطبيق»
+        على الكمبيوتر: افتح Sfraa في Chrome أو Edge واضغط أيقونة التثبيت في شريط العنوان أو زر «ثبّت التطبيق»
         فوق. ملاحظة: حتى بعد التثبيت لن يعمل التطبيق دون اتصال، لأن هذا الإصدار لا يحتوي على Service Worker بعد.
       </p>
     </section>

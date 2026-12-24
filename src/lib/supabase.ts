@@ -14,7 +14,7 @@ export function getBrowserClient(): SupabaseClient {
 
 // Server client: service_role key — SERVER ONLY, never in the browser.
 // Used by API routes (src/app/api/*) for all reads/writes, mirroring the
-// original sfraa server actions.
+// original Sfraa server actions.
 //
 // IMPORTANT — cache: 'no-store' on every request (2026-12-04, plans paradox):
 // Next.js 14 patches the global fetch and caches GETs in its Data Cache by

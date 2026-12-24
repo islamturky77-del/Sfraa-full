@@ -129,7 +129,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; }
 body {
   font-family: var(--font-plex-arabic), 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
   background: var(--surface-page);
@@ -168,7 +168,7 @@ label, .field-label { display: block; font-weight: 600; margin: 0.6rem 0 0.25rem
 .field-error { color: var(--error-fg); font-size: 0.88rem; font-weight: 600; margin-top: 0.25rem; }
 
 .container { max-width: 1120px; margin: 0 auto; padding: 0 1rem 3.5rem; }
-.topbar { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--nav-bg) 94%, transparent); backdrop-filter: blur(14px); color: var(--text-primary); border-bottom: 1px solid var(--border-line); padding: 0.45rem 1rem; transition: background-color 220ms ease; }
+.topbar { position: sticky; top: 0; z-index: 70; background: var(--nav-bg); color: var(--text-primary); border-bottom: 1px solid var(--border-line); padding: calc(0.45rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) 0.45rem max(1rem, env(safe-area-inset-left, 0px)); transition: background-color 220ms ease; }
 .topbar-inner { max-width: 1180px; min-height: 52px; margin: 0 auto; display: flex; align-items: center; gap: 0.85rem; flex-wrap: nowrap; }
 .logo { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; flex: 0 0 auto; font-size: 1.45rem; font-weight: 700; color: var(--accent-strong); line-height: 1; }
 .logo:hover { text-decoration: none; }

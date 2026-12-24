@@ -80,7 +80,7 @@ function CardView({c,active}:{c:CardX;active:boolean}){
       </div>
     </div>
     {showComments&&<div onClick={e=>e.stopPropagation()}
-      style={{position:'absolute',left:0,right:0,bottom:0,zIndex:5,background:'#fff',color:'#111',
+      style={{position:'absolute',left:0,right:0,bottom:0,zIndex:5,background:'var(--surface-card)',color:'var(--text-primary)',
         borderRadius:'20px 20px 0 0',padding:'1rem 1rem calc(1rem + env(safe-area-inset-bottom))',maxHeight:'55dvh',
         display:'grid',gap:'0.6rem',overflowY:'auto'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
@@ -157,7 +157,7 @@ export default function CulturesPage(){
       {panel&&<div style={{position:'absolute',inset:0,zIndex:8,background:'rgba(0,0,0,0.55)'}}
         onClick={()=>setPanel(false)}>
         <div onClick={e=>e.stopPropagation()}
-          style={{position:'absolute',left:0,right:0,bottom:0,background:'#fff',borderRadius:'20px 20px 0 0',
+          style={{position:'absolute',left:0,right:0,bottom:0,background:'var(--surface-card)',color:'var(--text-primary)',borderRadius:'20px 20px 0 0',
             padding:'1rem 1rem calc(1rem + env(safe-area-inset-bottom))',maxHeight:'82dvh',overflowY:'auto',display:'grid',gap:'0.8rem'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
             <strong style={{fontSize:'1.15rem'}}>🎭 ثقافات — فلتر ورفع</strong>

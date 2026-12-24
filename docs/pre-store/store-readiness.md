@@ -1,7 +1,7 @@
 # Store readiness
 ## Identity
-- appId: `com.islamturky.sfraa` (confirm before first upload; must match App Store Connect + Play Console + Capacitor + android/ios projects).
-- Name: سفرة — تجارب سفر حقيقية / Sfraa. Category Travel; secondary Social Networking (Apple), Travel & Local (Google).
+- appId: `com.islamturky.Sfraa` (confirm before first upload; must match App Store Connect + Play Console + Capacitor + android/ios projects).
+- Name: سفرة — تجارب سفر حقيقية / sfraa. Category Travel; secondary Social Networking (Apple), Travel & Local (Google).
 - Legal seller: Islam mohmed. Support: islamturky@maisonforte.org.
 - URLs: /privacy /terms /prize-terms /support /delete-account on production domain after merge approval.
 ## Listing

@@ -272,7 +272,7 @@ function PassportInner() {
                     <circle cx="37" cy="22" r="2.6" fill="#f0b27a" />
                   </svg>
                   <span className={styles.coverWord}>
-                    <b dir="ltr">SFRAA PASSPORT</b>
+                    <b dir="ltr">Sfraa PASSPORT</b>
                     <span>جواز سفر رقمي · Digital Passport</span>
                   </span>
                   <span className={styles.levelSeal} aria-label={`المستوى ${level}: ${LEVEL_NAMES[level]}`}>
@@ -494,7 +494,7 @@ function PassportInner() {
                     <circle cx="37" cy="22" r="2.6" fill="#f0b27a" />
                   </svg>
                   <span className={styles.coverWord}>
-                    <b dir="ltr">SFRAA PASSPORT</b>
+                    <b dir="ltr">Sfraa PASSPORT</b>
                     <span>جواز سفر رقمي · Digital Passport</span>
                   </span>
                 </div>
