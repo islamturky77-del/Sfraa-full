@@ -34,5 +34,15 @@ Task: follow Islam Turky Page and comment on today's video. Reward is points onl
 ## Full profile tasks center
 38 tasks across invite/content/interaction/discovery/streak/community. Server/referral tasks compute progress from existing activity; manual tasks require evidence and admin approval via `/api/admin/profile-tasks`; webhook task verifies Facebook comment. Points only, cash-out disabled.
 
-## Material prizes
-Proposed inactive tiers: shopping voucher/product 5,000 points; cash amount 10,000 points; paid trip 50,000 points. Exact values, stock, expiry, eligible countries and terms are admin-configured before activation. Claims reserve points atomically, go pending review -> approved -> delivered, rejection refunds points/restores stock. No real cash-out/fulfillment enabled yet.
+## Material prizes — Islam's approved season (2026-12-24)
+Config source of truth: `src/lib/prizeSeason.ts`. Inactive until app-store publication AND admin activation; no real fulfillment yet.
+
+- Monthly season; baseline budget 30,000 EGP, hard max 45,000 EGP if more people reach a goal.
+- Baseline 20 winners: 1 trip x 9,000 + 5 cash x 2,000 + 14 shopping/vouchers x 785 = 29,990 EGP.
+- Everyone reaching the goal wins; admin restocks from the 15,000 EGP expansion pool, and `claim_prize` blocks committed season value above 45,000 EGP. One material prize per user per season.
+- Eligible: Egypt + Saudi Arabia. Age 16+, guardian consent under 18.
+- Full identity verification from the start via secure provider or manual admin review. `identity_verifications` stores status/method/opaque provider reference/age band/guardian consent only — never raw ID images, document numbers, or date of birth; never collect ID in chat.
+- Points expire at end of season month. Delivery by prize type and winner country.
+- Calibration: 38 tasks = 11,875 points once + weekly challenge 600 x 3 extra weeks = 13,675 max/month. Goals: shopping 6,000 (43.9% of max, dedicated user), cash 10,000 (73.1%, very active), trip 12,500 (91.4%, near-complete month). Challenging but feasible in month one.
+- Known gap before season two: most tasks are once-ever with cumulative progress, and `users.points` is a global balance, not a monthly ledger. Before repeating seasons, add monthly-scoped task events + a season points ledger with expiry job, otherwise old activity/points carry over. Do not activate a second season until that exists.
+- Activation checklist: publish app in stores; run migration; choose identity provider/manual review process + privacy notice; insert active `prize_seasons` row for the month; set prizes `is_active=true`; confirm voucher/cash/trip fulfillment partners for EG+SA; final legal terms/tax review.

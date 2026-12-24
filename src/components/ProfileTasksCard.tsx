@@ -5,7 +5,7 @@ import styles from './ProfileTasksCard.module.css';
 type Status='not_started'|'pending'|'verified'|'rejected';
 interface Task{key:string;category:string;title:string;description:string;reward:number;target:number;progress:number;status:Status;verification:string;limit:string;href?:string;pageUrl?:string;evidenceLabel?:string;completion?:{reward_granted_at?:string|null;rejection_reason?:string|null}|null}
 const labels:Record<Status,string>={not_started:'لم تبدأ',pending:'قيد التنفيذ/المراجعة',verified:'تم التحقق',rejected:'مرفوضة'};
-interface Prize{id?:string;prize_key:string;category:string;title:string;description?:string;required_points:number;stock:number;per_user_limit:number;eligible_countries?:string[];expires_at?:string|null;terms?:string;is_active:boolean}
+interface Prize{id?:string;prize_key:string;category:string;title:string;description?:string;required_points:number;value_egp?:number;stock:number;per_user_limit:number;eligible_countries?:string[];expires_at?:string|null;terms?:string;is_active:boolean}
 interface PrizeClaim{id:string;status:string;points_reserved:number;prize_catalog?:{title?:string}}
 const prizeStatus:Record<string,string>={pending_review:'قيد المراجعة',approved:'تمت الموافقة',delivered:'تم التسليم',rejected:'مرفوض',cancelled:'ملغي'};
 const verifyLabels:Record<string,string>={server:'تحقق تلقائي من نشاطك',referral:'تحقق من نشاط صديقك الحقيقي',webhook:'تحقق تلقائي من تعليق فيسبوك',manual:'مراجعة يدوية للدليل'};
@@ -53,7 +53,7 @@ export default function ProfileTasksCard(){
   }
   return <section className={styles.card} aria-labelledby="profile-tasks-title">
     <div className={styles.head}><div><p className={styles.kicker}>مهام البروفايل</p><h2 id="profile-tasks-title">اكسب نقاط بنشاط حقيقي</h2></div><span className={styles.count}>{tasks.filter(t=>t.status==='verified').length}/{tasks.length} مكتملة</span></div>
-    <p className={styles.desc}>النقاط فقط دلوقتي، من غير وعد بفلوس أو سحب. مكافأة الدعوة بتتحسب بعد نشاط حقيقي من صديقك، مش مجرد تسجيل أو تثبيت. مفيش مكافأة على تقييم المتجر أو النجوم.</p>
+    <p className={styles.desc}>موسم الجوائز الشهري يبدأ بعد نشر التطبيق وتفعيل الإدارة، ونقاط الموسم تنتهي آخر الشهر.  مكافأة الدعوة بتتحسب بعد نشاط حقيقي من صديقك، مش مجرد تسجيل أو تثبيت. مفيش مكافأة على تقييم المتجر أو النجوم.</p>
     {referralLink&&<div className={styles.referral}><div><strong>لينك دعوتك</strong><span dir="ltr">{referralLink}</span></div><button type="button" className="btn btn-ghost" onClick={()=>navigator.clipboard?.writeText(referralLink).then(()=>setNotice('اتنسخ لينك الدعوة.'))}>نسخ اللينك</button></div>}
     {setup&&<p className={styles.notice}>التقدم محسوب وظاهر، لكن حفظ المطالبات محتاج تفعيل جداول قاعدة البيانات وربط Meta للمهمة الخارجية.</p>}
     {notice&&<p className={styles.success}>{notice}</p>}{error&&<p className={styles.error}>{error}</p>}
@@ -84,7 +84,7 @@ export default function ProfileTasksCard(){
       <div className={styles.grid}>{prizes.map(prize=><article key={prize.prize_key} className={styles.task}>
         <div className={styles.taskHead}><span>{prize.category==='shopping'?'تسوق':prize.category==='cash'?'مبلغ نقدي':'رحلة'}</span><span className={styles.status}>{prize.is_active&&prize.stock>0?'متاحة':'قريبًا'}</span></div>
         <h3>{prize.title}</h3><p>{prize.description}</p>
-        <div className={styles.meta}><strong>{prize.required_points} نقطة</strong><span>المخزون: {prize.stock}</span><span>حد لكل مستخدم: {prize.per_user_limit}</span>{prize.eligible_countries?.length?<span>دول مؤهلة: {prize.eligible_countries.join('، ')}</span>:<span>الدول تحدد قبل التفعيل</span>}</div>
+        <div className={styles.meta}><strong>{prize.required_points} نقطة</strong>{prize.value_egp?<span>القيمة: {prize.value_egp.toLocaleString('ar-EG')} جنيه</span>:null}<span>عدد الجوائز الأساسي: {prize.stock}</span><span>حد لكل مستخدم: {prize.per_user_limit}</span>{prize.eligible_countries?.length?<span>دول مؤهلة: {prize.eligible_countries.map(c=>c==='EG'?'مصر':c==='SA'?'السعودية':c).join('، ')}</span>:<span>الدول تحدد قبل التفعيل</span>}</div>
         {prize.terms&&<p className={styles.privacy}>{prize.terms}</p>}
         <div className={styles.actions}><button type="button" className="btn" disabled={!prize.is_active||prize.stock<=0||points<prize.required_points||busy==='prize-'+prize.prize_key} onClick={()=>claimPrize(prize)}>{prize.is_active?'اطلب الجائزة':'لسه ما اتفعلتش'}</button></div>
       </article>)}</div>

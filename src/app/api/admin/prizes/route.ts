@@ -17,7 +17,7 @@ export async function POST(req:Request){
  const db=getServerClient();
  if(body.action==='configure'){
    const patch:Record<string,unknown>={updated_at:new Date().toISOString()};
-   for(const k of ['title','description','required_points','stock','per_user_limit','eligible_countries','expires_at','terms','is_active']) if(k in body) patch[k]=body[k];
+   for(const k of ['title','description','required_points','stock','per_user_limit','eligible_countries','expires_at','terms','is_active','value_egp','baseline_stock','delivery_method']) if(k in body) patch[k]=body[k];
    const {data,error}=await db.from('prize_catalog').update(patch).eq('id',String(body.prize_id||'')).select('*').maybeSingle();
    if(error||!data) return Response.json({ok:false,error:'تعذر تحديث الجائزة'},{status:409});
    return Response.json({ok:true,prize:data});
