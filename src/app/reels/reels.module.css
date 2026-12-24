@@ -22,3 +22,7 @@
 .row{display:flex;gap:.6rem}.row button{min-height:44px}.note{color:var(--text-muted)}
 .sentinel{height:2px}
 @media(max-width:760px){.feed{height:calc(100dvh - 205px - env(safe-area-inset-bottom,0px));border-radius:18px}.head h1{font-size:1.3rem}}
+
+.stickerTop,.badge,.date{position:absolute;inset-inline:0;margin:auto;width:max-content;max-width:86%;background:rgba(16,46,48,.85);color:#fbf6ec;padding:.35rem .7rem;border-radius:999px;font-weight:800;text-align:center;z-index:2}
+.stickerTop{top:.8rem}.badge{bottom:9.5rem}.date{bottom:7.8rem;font-size:.8rem}
+.overlayText{position:absolute;inset-inline:1rem;text-align:center;font-weight:900;line-height:1.35;text-shadow:0 2px 10px rgba(0,0,0,.7);pointer-events:none;z-index:2}

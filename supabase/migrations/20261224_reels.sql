@@ -32,3 +32,6 @@ alter table reel_watch_rewards enable row level security;
 grant select,insert,update,delete on reel_watch_rewards to service_role;
 revoke all on reel_watch_rewards from anon,authenticated;
 -- Calibration: 10 pts/completed reel, cap 10/day =100/day, max ~3000/month.
+
+-- Quick editor metadata fallback (filters/text/travel stickers/trim) when client export is unavailable.
+alter table reels add column if not exists edit_metadata jsonb;

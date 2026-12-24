@@ -1,7 +1,7 @@
 'use client';
 import{useCallback,useEffect,useRef,useState}from'react';
-import Link from'next/link';import{Shell}from'@/components/ui';import styles from'./reels.module.css';
-type Reel={id:string;kind:string;video_url:string|null;image:string|null;caption:string;body?:string;country_code:string;country_name:string;category:string|null;reason:string;likes_count:number;comments_count:number;views_count:number;liked:boolean;saved:boolean;following_author:boolean;is_mine:boolean;author:{id:string;name:string;avatar_url:string|null}|null};
+import Link from'next/link';import{Shell}from'@/components/ui';import ReelEditor from'@/components/ReelEditor';import{flagEmoji,reelFilterCss,type ReelEdit}from'@/lib/reelEdit';import styles from'./reels.module.css';
+type Reel={id:string;kind:string;video_url:string|null;image:string|null;caption:string;body?:string;country_code:string;country_name:string;category:string|null;reason:string;likes_count:number;comments_count:number;views_count:number;liked:boolean;saved:boolean;following_author:boolean;is_mine:boolean;author:{id:string;name:string;avatar_url:string|null}|null;edit_metadata?:ReelEdit|null;tags?:string[]};
 const CATS=['شاطئ','طعام','مغامرة','ثقافي','تاريخي','عائلي','اقتصادي','فاخر','طبيعة','مدينة'];
 export default function ReelsPage(){
  const[reels,setReels]=useState<Reel[]>([]);const[offset,setOffset]=useState(0);const[loading,setLoading]=useState(true);
@@ -26,11 +26,11 @@ export default function ReelsPage(){
    if(en.intersectionRatio>0.65){bumpInterest(reel);fetch('/api/reels/interact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kind:reel.kind,action:'view',country_code:reel.country_code,category:reel.category})}).catch(()=>{});
      if(video){video.play().catch(()=>{});
        if(signedIn&&!timers.has(id)){let token='';let done=false;
-         const start=async()=>{if(!video.duration)return;const d=await fetch('/api/reels/watch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start',id,kind:reel.kind,duration:video.duration})}).then(r=>r.json()).catch(()=>({}));token=d.token||''};
+         const effDur=()=>{const e=reel.edit_metadata;return e&&!e.exported?Math.max(1,((e.trimEnd??video.duration)-e.trimStart)/(e.speed||1)):video.duration};const start=async()=>{if(!video.duration)return;const d=await fetch('/api/reels/watch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start',id,kind:reel.kind,duration:effDur()})}).then(r=>r.json()).catch(()=>({}));token=d.token||''};
          start();
          const iv=setInterval(async()=>{if(!token||video.paused||done)return;
-           const complete=video.duration&&video.currentTime/video.duration>=0.92;
-           const d=await fetch('/api/reels/watch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:complete?'complete':'heartbeat',token,position:video.currentTime,visible:!document.hidden,playback_rate:video.playbackRate})}).then(r=>r.json()).catch(()=>({}));
+           const e=reel.edit_metadata,rel=e&&!e.exported?Math.max(0,video.currentTime-e.trimStart)/Math.max(.1,(e.trimEnd??video.duration)-e.trimStart):video.currentTime/video.duration;const complete=video.duration&&rel>=0.92;
+           const d=await fetch('/api/reels/watch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:complete?'complete':'heartbeat',token,position:e&&!e.exported?Math.max(0,video.currentTime-e.trimStart)/(e.speed||1):video.currentTime,visible:!document.hidden,playback_rate:1})}).then(r=>r.json()).catch(()=>({}));
            if(d.token)token=d.token;if(d.points){done=true;setMsg(d.message+` · رصيد الموسم ${d.season_balance}`)}else if(d.capped||d.duplicate){done=true;setMsg(d.message)}
          },4000);timers.set(id,iv)}}
    }else{if(video)video.pause();const iv=timers.get(id);if(iv){clearInterval(iv);timers.delete(id)}}
@@ -52,9 +52,12 @@ export default function ReelsPage(){
   setMsg(d.ok?'وصل البلاغ، شكرًا':'تعذر إرسال البلاغ')}
  async function block(r:Reel){if(!r.author)return;const d=await fetch('/api/moderation/block',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({blocked_id:r.author.id})}).then(x=>x.json()).catch(()=>({}));
   if(d.ok){setReels(p=>p.filter(x=>x.author?.id!==r.author!.id));setMsg('تم حظر صاحب المحتوى')}}
- async function upload(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const fd=new FormData(e.currentTarget);setMsg('بنرفع الريل…');
+ async function upload(file:File,edit:ReelEdit,meta:{caption:string;country:string;category:string;tags:string},poster:Blob|null,exported:boolean){
+  const fd=new FormData();fd.set('file',file);fd.set('caption',meta.caption);fd.set('country_code',meta.country);fd.set('category',meta.category);fd.set('tags',meta.tags);
+  fd.set('edit_metadata',JSON.stringify(edit));if(poster)fd.set('poster',poster,'cover.jpg');
   const d=await fetch('/api/reels',{method:'POST',body:fd}).then(r=>r.json()).catch(()=>({}));
-  setMsg(d.message||d.error||'تعذر الرفع');if(d.ok)setUploadOpen(false)}
+  if(!d.ok)throw new Error(d.error||'تعذر الرفع');
+  setMsg((d.message||'اترفع الريل')+(exported?' · اتصدّر بالتعديلات':' · التعديلات هتتطبق في المشغّل'));setUploadOpen(false)}
  async function sendComment(){if(!commentFor||!comment.trim())return;
   const d=await fetch('/api/reels/interact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:commentFor.id,kind:commentFor.kind,action:'comment',body:comment,country_code:commentFor.country_code,category:commentFor.category})}).then(r=>r.json()).catch(()=>({}));
   if(d.ok){patch(commentFor.id,x=>({...x,comments_count:x.comments_count+1}));setComment('');setCommentFor(null)}else setMsg(d.error||'تعذر التعليق')}
@@ -64,12 +67,21 @@ export default function ReelsPage(){
   {msg&&<div className={styles.toast} role="status">{msg}<button onClick={()=>setMsg('')}>×</button></div>}
   {loading?<p className={styles.center}>بنجهز ريلز على ذوقك…</p>:reels.length===0?<div className={styles.center}><p>لسه مفيش ريلز. كن أول مسافر يرفع فيديو.</p><button className={styles.uploadBtn} onClick={()=>setUploadOpen(true)}>ارفع أول ريل</button></div>:
   <div className={styles.feed} ref={feedRef}>{reels.map(r=><section key={r.kind+r.id} data-id={r.id} className={styles.card}>
-    {r.video_url?<video src={r.video_url} poster={r.image||undefined} muted loop playsInline preload="metadata" onClick={e=>{const v=e.currentTarget;v.paused?v.play():v.pause()}}/>:
+    {r.video_url?<video src={r.video_url} poster={r.image||undefined} muted loop playsInline preload="metadata"
+      style={r.edit_metadata&&!r.edit_metadata.exported?{objectFit:r.edit_metadata.fit,filter:reelFilterCss(r.edit_metadata),transform:`rotate(${r.edit_metadata.rotate}deg) scale(${r.edit_metadata.rotate===90||r.edit_metadata.rotate===270?.56:1})`}:undefined}
+      onLoadedMetadata={e=>{const v=e.currentTarget,e2=r.edit_metadata;if(e2&&!e2.exported){v.currentTime=e2.trimStart;v.playbackRate=e2.speed;v.volume=e2.volume/100}}}
+      onTimeUpdate={e=>{const v=e.currentTarget,e2=r.edit_metadata;if(e2&&!e2.exported&&e2.trimEnd&&v.currentTime>=e2.trimEnd)v.currentTime=e2.trimStart}}
+      onClick={e=>{const v=e.currentTarget;v.paused?v.play():v.pause()}}/>:
      r.image?<img src={r.image} alt=""/>:<div className={styles.fallback}>{r.country_name}</div>}
+    {r.edit_metadata&&!r.edit_metadata.exported&&<>{(r.edit_metadata.location||r.edit_metadata.showFlag)&&<span className={styles.stickerTop}>{r.edit_metadata.showFlag?flagEmoji(r.country_code):''} {r.edit_metadata.location}</span>}
+    {r.edit_metadata.text&&<span className={styles.overlayText} style={{color:r.edit_metadata.textColor,fontSize:r.edit_metadata.textSize,top:r.edit_metadata.textPos==='top'?'12%':r.edit_metadata.textPos==='center'?'42%':'64%'}}>{r.edit_metadata.text}</span>}
+    {(r.edit_metadata.route||r.edit_metadata.distance||r.edit_metadata.cost)&&<span className={styles.badge}>{[r.edit_metadata.route,r.edit_metadata.distance,r.edit_metadata.cost].filter(Boolean).join(' · ')}</span>}
+    {r.edit_metadata.showDate&&<span className={styles.date}>{r.edit_metadata.date}</span>}</>}
     <div className={styles.shade}/><div className={styles.meta}>
       <span className={styles.reason}>{r.reason}</span>
       <b>{r.author?.name||'مسافر'} · {r.country_name}{r.category?' · '+r.category:''}</b>
       <h2>{r.caption}</h2>{r.body&&<p>{r.body}</p>}
+      {r.tags?.length?<p>{r.tags.map(t=>t.startsWith('#')?t:'#'+t).join(' ')}</p>:null}
       {r.kind==='experience'&&<Link href={'/experience/'+r.id}>افتح التجربة كاملة</Link>}
     </div>
     <div className={styles.rail}>
@@ -80,14 +92,7 @@ export default function ReelsPage(){
       <button aria-label="بلاغ" onClick={()=>report(r)}>⚑<span>بلاغ</span></button>
       {!r.is_mine&&r.author&&<button aria-label="حظر" onClick={()=>block(r)}>⊘<span>حظر</span></button>}
     </div></section>)}<div data-sentinel className={styles.sentinel}/></div>}
-  {uploadOpen&&<div className={styles.sheetBack}><form className={styles.sheet} onSubmit={upload}>
-    <h2>ارفع ريل سفر</h2><label>الفيديو<input name="file" type="file" accept="video/mp4,video/webm,video/quicktime" required/></label>
-    <label>الوصف<input name="caption" required maxLength={300} placeholder="إيه اللي بيحصل في الفيديو؟"/></label>
-    <label>رمز الدولة<input name="country_code" required maxLength={2} placeholder="EG أو SA" style={{textTransform:'uppercase'}}/></label>
-    <label>النوع<select name="category">{CATS.map(c=><option key={c}>{c}</option>)}</select></label>
-    <label>وسوم<input name="tags" placeholder="بحر، أكل، مدينة"/></label>
-    {setup&&<p className={styles.note}>الرفع هيتفعل نهائيًا بعد تفعيل قاعدة بيانات الريلز.</p>}
-    <div className={styles.row}><button className={styles.uploadBtn}>رفع للمراجعة</button><button type="button" onClick={()=>setUploadOpen(false)}>إلغاء</button></div></form></div>}
+  {uploadOpen&&<ReelEditor setup={setup} onClose={()=>setUploadOpen(false)} onPublish={upload}/>}
   {commentFor&&<div className={styles.sheetBack}><div className={styles.sheet}><h2>تعليقك</h2>
     <textarea value={comment} onChange={e=>setComment(e.target.value)} rows={4} placeholder="اكتب تعليقًا مفيدًا"/>
     <div className={styles.row}><button className={styles.uploadBtn} onClick={sendComment}>انشر</button><button onClick={()=>setCommentFor(null)}>إلغاء</button></div></div></div>}

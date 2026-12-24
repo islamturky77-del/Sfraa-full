@@ -3,6 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {getServerClient,getStorageBucket} from '@/lib/supabase';
 import {getSessionUser} from '@/lib/auth';
 import {usersById} from '@/lib/community';
+import {sanitizeReelEdit} from '@/lib/reelEdit';
 // Reels v1 ranking: explainable affinity (country/category/creator) from
 // watch completion + likes/saves/comments, engagement, recency, quality,
 // small exploration, then greedy diversity. No sensitive inference.
@@ -39,7 +40,7 @@ export async function GET(req:Request){
  const cmap=new Map((countries||[]).map((c:R)=>[c.code,c.name_ar]));
  let items:R[]=[],setup=false;
  const{data:reels,error}=await db.from('reels').select('*').eq('status','approved').order('created_at',{ascending:false}).limit(300);
- if(error)setup=true;else items=(reels||[]).map((r:R)=>({id:r.id,kind:'reel',author_id:r.author_id,video_url:r.video_url,image:r.poster_url,caption:r.caption,country_code:r.country_code,category:r.category,tags:r.tags||[],likes_count:r.likes_count||0,comments_count:r.comments_count||0,views_count:r.views_count||0,created_at:r.created_at,quality:3}));
+ if(error)setup=true;else items=(reels||[]).map((r:R)=>({id:r.id,kind:'reel',author_id:r.author_id,video_url:r.video_url,image:r.poster_url,caption:r.caption,country_code:r.country_code,category:r.category,tags:r.tags||[],edit_metadata:r.edit_metadata||null,likes_count:r.likes_count||0,comments_count:r.comments_count||0,views_count:r.views_count||0,created_at:r.created_at,quality:3}));
  const{data:exps}=await db.from('experiences').select('id,author_id,country_code,city,title,body,tip,trip_type,cover_image_url,images,views_count,likes_count,rating_avg,created_at').order('created_at',{ascending:false}).limit(300);
  items.push(...(exps||[]).map((e:R)=>({id:e.id,kind:'experience',author_id:e.author_id,video_url:null,image:e.cover_image_url||(Array.isArray(e.images)?e.images[0]:null),caption:e.title,body:String(e.body||'').slice(0,220),country_code:e.country_code,city:e.city,category:e.trip_type,tags:[],likes_count:e.likes_count||0,comments_count:0,views_count:e.views_count||0,created_at:e.created_at,quality:e.rating_avg||0})));
  const now=Date.now(),day=new Date().toISOString().slice(0,10);
@@ -70,7 +71,9 @@ export async function POST(req:Request){
  const form=await req.formData().catch(()=>null);if(!form)return Response.json({ok:false,error:'بيانات غير صالحة'},{status:400});
  const file=form.get('file'),caption=String(form.get('caption')||'').trim().slice(0,300);
  const country=String(form.get('country_code')||'').trim().toUpperCase(),category=String(form.get('category')||'').trim().slice(0,40)||null;
- const tags=String(form.get('tags')||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);
+ const tags=String(form.get('tags')||'').split(/[\s,،]+/).map(x=>x.trim().replace(/^#+/,'')).filter(Boolean).slice(0,8);
+ let editMetadata=null;try{editMetadata=sanitizeReelEdit(JSON.parse(String(form.get('edit_metadata')||'null')))}catch{}
+ const poster=form.get('poster');
  if(!(file instanceof File)||!file.size)return Response.json({ok:false,error:'اختر فيديو'},{status:400});
  if(!TYPES.includes(file.type))return Response.json({ok:false,error:'استخدم MP4 أو WebM أو MOV'},{status:400});
  if(file.size>50*1024*1024)return Response.json({ok:false,error:'حجم الفيديو أكبر من 50MB'},{status:400});
@@ -81,8 +84,19 @@ export async function POST(req:Request){
  const{error:upErr}=await db.storage.from(getStorageBucket()).upload(path,buf,{contentType:file.type,upsert:false});
  if(upErr)return Response.json({ok:false,error:'تعذر رفع الفيديو'},{status:500});
  const{data}=db.storage.from(getStorageBucket()).getPublicUrl(path);
- const{data:reel,error}=await db.from('reels').insert({author_id:me.id,video_url:data.publicUrl,caption,country_code:country,category,tags,status:'pending'}).select('*').single();
- if(error){await db.storage.from(getStorageBucket()).remove([path]);
+ let posterUrl:string|null=null,posterPath:string|null=null;
+ if(poster instanceof File&&poster.size>0&&poster.size<=3*1024*1024&&['image/jpeg','image/png','image/webp'].includes(poster.type)){
+  const pbuf=Buffer.from(await poster.arrayBuffer());
+  const ok=poster.type==='image/jpeg'?(pbuf[0]===0xff&&pbuf[1]===0xd8):poster.type==='image/png'?pbuf.subarray(0,4).equals(Buffer.from([137,80,78,71])):pbuf.subarray(0,4).toString()==='RIFF';
+  if(ok){posterPath=`reels/${me.id}/${Date.now()}-cover.${poster.type==='image/png'?'png':poster.type==='image/webp'?'webp':'jpg'}`;
+   const{error:pe}=await db.storage.from(getStorageBucket()).upload(posterPath,pbuf,{contentType:poster.type,upsert:false});
+   if(!pe)posterUrl=db.storage.from(getStorageBucket()).getPublicUrl(posterPath).data.publicUrl;else posterPath=null}}
+ const duration=editMetadata?Math.max(0,((editMetadata.trimEnd??0)-editMetadata.trimStart)/(editMetadata.speed||1))||null:null;
+ let ins=await db.from('reels').insert({author_id:me.id,video_url:data.publicUrl,poster_url:posterUrl,caption,country_code:country,category,tags,status:'pending',duration_seconds:duration,edit_metadata:editMetadata}).select('*').single();
+ if(ins.error&&/edit_metadata|column/i.test(ins.error.message||''))
+  ins=await db.from('reels').insert({author_id:me.id,video_url:data.publicUrl,poster_url:posterUrl,caption,country_code:country,category,tags,status:'pending',duration_seconds:duration}).select('*').single();
+ const{data:reel,error}=ins;
+ if(error){await db.storage.from(getStorageBucket()).remove(posterPath?[path,posterPath]:[path]);
   return Response.json({ok:false,setup_required:true,error:'رفع الريلز جاهز لكنه محتاج تفعيل قاعدة بيانات الريلز أولاً'},{status:503})}
  return Response.json({ok:true,reel,message:'اترفع الريل وهيظهر بعد مراجعة سريعة'});
 }
