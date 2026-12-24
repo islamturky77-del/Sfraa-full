@@ -10,6 +10,7 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 });
 import { LanguageProvider, NO_FLASH_SCRIPT } from '@/lib/i18n';
 import { LangNotice } from '@/components/LanguageToggle';
+import { THEME_NO_FLASH_SCRIPT } from '@/lib/theme';
 import { SwRegister } from '@/components/SwRegister';
 import { ClientErrorReporter } from '@/components/ClientErrorReporter';
 import { Analytics } from '@vercel/analytics/next';
@@ -41,9 +42,9 @@ export const metadata: Metadata = {
     url: '/',
     images: [
       {
-        url: '/api/icon/512',
-        width: 512,
-        height: 512,
+        url: '/brand/og-1200x630.png',
+        width: 1200,
+        height: 630,
         alt: 'سفرة sfraa — تجارب سفر حقيقية',
       },
     ],
@@ -52,7 +53,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ['/api/icon/512'],
+    images: ['/brand/og-1200x630.png'],
   },
   manifest: '/manifest.webmanifest',
   icons: {
@@ -71,19 +72,30 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#073b3a',
+  width: 'device-width',
+  initialScale: 1,
+  // Lets env(safe-area-inset-*) work for the mobile bottom nav (notched phones).
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#073b3a' },
+    { media: '(prefers-color-scheme: dark)', color: '#041f1e' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning: the no-flash script below sets <html>
-    // lang/dir from localStorage before hydration, so the server-rendered
+    // lang/dir and data-theme from localStorage before hydration, so the server-rendered
     // ar/rtl attributes may legitimately differ on first paint.
     <html lang="ar" dir="rtl" className={plexArabic.variable} suppressHydrationWarning>
       <head>
         {/* No-flash language boot: applies the stored language (ar/en)
             to <html> before first paint. See src/lib/i18n.ts. */}
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
+        {/* No-flash theme boot: stored sfraa-theme choice, else the OS
+            color scheme, applied as <html data-theme> before first paint
+            (petrol dark mode). See src/components/ThemeToggle.tsx. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_NO_FLASH_SCRIPT }} />
       </head>
       <body>
         <LanguageProvider>

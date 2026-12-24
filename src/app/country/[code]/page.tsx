@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shell, Card, ErrorBox } from '@/components/ui';
+import { BrandEmptyState, BrandLoadingState } from '@/components/BrandStates';
 import CinemaSection from '@/components/CinemaSection';
 import { coverFor, experienceCoverFor } from '@/lib/images';
 import { placePhotoFor } from '@/lib/placePhotos';
@@ -16,6 +17,55 @@ import { playPhrase, noSpeechMessage, deviceVoiceNote } from '@/lib/speak';
 import { COUNTRY_BY_CODE } from '@/data/countries';
 import { regionLabel } from '@/lib/travelFilters';
 import styles from './country.module.css';
+/* Authored inline SVG icons (1.8px stroke, round caps — DESIGN.md).
+   Brand wave D: no emoji as interface icons on this page; emoji that
+   arrive inside data payloads (place categories, transport modes, app
+   groups) are intentionally not rendered — text labels carry them. */
+const ICON_PATHS: Record<string, React.ReactNode> = {
+  home: (<><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></>),
+  map: (<><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z" /><path d="M8 2v16M16 6v16" /></>),
+  bus: (<><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M3 11h18M7 21v-4M17 21v-4" /><circle cx="7.5" cy="14" r="0.5" /><circle cx="16.5" cy="14" r="0.5" /></>),
+  phone: (<><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M12 18h.01" /></>),
+  film: (<><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5" /></>),
+  message: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  alert: (<><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><path d="M12 9v4M12 17h.01" /></>),
+  compass: (<><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88" /></>),
+  search: (<><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></>),
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26" />,
+  users: (<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>),
+  globe: (<><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>),
+  check: <polyline points="20 6 9 17 4 12" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  eye: (<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>),
+  pin: (<><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></>),
+  clock: (<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>),
+  bulb: <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z" />,
+  sun: (<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></>),
+  speaker: (<><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" /></>),
+  thumbs: <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />,
+  call: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />,
+};
+
+function Icon({ name, size = 18, filled = false }: { name: string; size?: number; filled?: boolean }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={styles.icon}
+    >
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
 
 type EmergencyGuide = {
   police: string; ambulance: string; fire: string;
@@ -45,13 +95,13 @@ const TAB_HASH: Record<TabId, string> = {
   apps: 'apps', cinema: 'cinema', phrases: 'phrases', emergency: 'emergency',
 };
 const TAB_META: { id: TabId; icon: string; label: string }[] = [
-  { id: 'overview', icon: '🏠', label: 'نظرة عامة' },
-  { id: 'places', icon: '🗺️', label: 'الأماكن المشهورة' },
-  { id: 'transport', icon: '🚍', label: 'دليل المواصلات' },
-  { id: 'apps', icon: '📱', label: 'التطبيقات' },
-  { id: 'cinema', icon: '🎬', label: 'السينما دلوقتي' },
-  { id: 'phrases', icon: '🗣️', label: 'العبارات' },
-  { id: 'emergency', icon: '🚨', label: 'دليل الطوارئ' },
+  { id: 'overview', icon: 'home', label: 'نظرة عامة' },
+  { id: 'places', icon: 'map', label: 'الأماكن المشهورة' },
+  { id: 'transport', icon: 'bus', label: 'دليل المواصلات' },
+  { id: 'apps', icon: 'phone', label: 'التطبيقات' },
+  { id: 'cinema', icon: 'film', label: 'السينما دلوقتي' },
+  { id: 'phrases', icon: 'message', label: 'العبارات' },
+  { id: 'emergency', icon: 'alert', label: 'دليل الطوارئ' },
 ];
 
 // Arabic-aware search normalisation: أ/إ/آ → ا, ة → ه, ى → ي, strip
@@ -81,12 +131,12 @@ function StoreButtons({ appName, platform }: { appName: string; platform: StoreP
       onClick={(e) => { if (openStoreExternal(url)) e.preventDefault(); }}
     >{label}</a>
   );
-  if (platform === 'ios') return link(appStoreSearchUrl(appName), '🍎 App Store ↗');
-  if (platform === 'android') return link(googlePlaySearchUrl(appName), '▶ Google Play ↗');
+  if (platform === 'ios') return link(appStoreSearchUrl(appName), 'App Store ↗');
+  if (platform === 'android') return link(googlePlaySearchUrl(appName), 'Google Play ↗');
   return (
     <span className={styles.appOpenBoth}>
-      {link(appStoreSearchUrl(appName), '🍎 App Store ↗')}
-      {link(googlePlaySearchUrl(appName), '▶ Google Play ↗')}
+      {link(appStoreSearchUrl(appName), 'App Store ↗')}
+      {link(googlePlaySearchUrl(appName), 'Google Play ↗')}
     </span>
   );
 }
@@ -260,7 +310,7 @@ export default function CountryPage() {
     return (
       <Shell>
         <section className={styles.hero}>
-          <div className={styles.heroFallback} aria-hidden="true">🌍</div>
+          <div className={styles.heroFallback} aria-hidden="true" />
           <div className={styles.heroOverlay} />
           <div className={styles.heroContent}>
             <span className={styles.heroCode}>{code}</span>
@@ -272,23 +322,23 @@ export default function CountryPage() {
         </section>
         <ErrorBox msg={err} />
         <Card>
-          <h3 className={styles.sectionTitle}>🧭 لسه مفيش محتوى منشور هنا</h3>
+          <h3 className={styles.sectionTitle}><Icon name="compass" /> لسه مفيش محتوى منشور هنا</h3>
           <p className="muted">
             {known
               ? `صفحة ${known.name_ar} الكاملة (تجارب وأماكن ومواصلات وعبارات) لسه بتتجهز. في الوقت ده تقدر تخطط رحلة، أو تشوفها على الخريطة، أو تنشر أول تجربة عنها.`
               : 'الرمز ده مش في قائمة دول سفرة. اختر دولة من الخريطة أو البحث.'}
           </p>
           <p className={styles.fallbackActions}>
-            {known && <Link href={`/planner?country=${code}`} className="btn btn-gold">🧭 خطّط رحلة</Link>}
-            <Link href={known ? `/map?country=${code}` : '/map'} className="btn btn-ghost">🗺️ خريطة التجارب</Link>
-            <Link href="/search" className="btn btn-ghost">🔍 ابحث عن دولة</Link>
-            {known && <Link href="/publish" className="btn btn-ghost">＋ انشر أول تجربة</Link>}
+            {known && <Link href={`/planner?country=${code}`} className="btn btn-gold"><Icon name="compass" size={16} /> خطّط رحلة</Link>}
+            <Link href={known ? `/map?country=${code}` : '/map'} className="btn btn-ghost"><Icon name="map" size={16} /> خريطة التجارب</Link>
+            <Link href="/search" className="btn btn-ghost"><Icon name="search" size={16} /> ابحث عن دولة</Link>
+            {known && <Link href="/publish" className="btn btn-ghost"><Icon name="plus" size={16} /> انشر أول تجربة</Link>}
           </p>
         </Card>
       </Shell>
     );
   }
-  if (!data) return <Shell><p className="muted">جارٍ تحميل الدولة…</p></Shell>;
+  if (!data) return <Shell><BrandLoadingState label="جارٍ تحميل الدولة…" /></Shell>;
   const facts = data.extras?.facts ?? {};
   const heroImg = coverFor(code, null);
   const stats: { label: string; value: string }[] = [
@@ -313,9 +363,9 @@ export default function CountryPage() {
       {/* ===== Hero ===== */}
       <section className={styles.hero}>
         {heroImg && !imgFailed['__hero'] ? (
-          <img src={heroImg} alt={data.country.name_ar} className={styles.heroImg} onError={() => setImgFailed((f) => ({ ...f, __hero: true }))} />
+          <img src={heroImg} alt={data.country.name_ar} className={`${styles.heroImg} img-warm`} onError={() => setImgFailed((f) => ({ ...f, __hero: true }))} />
         ) : (
-          <div className={styles.heroFallback} aria-hidden="true">🌍</div>
+          <div className={styles.heroFallback} aria-hidden="true" />
         )}
         <div className={styles.heroOverlay} />
         <div className={styles.heroContent}>
@@ -324,12 +374,12 @@ export default function CountryPage() {
           <p className={styles.heroSub}>{data.country.name_en}</p>
           <div className={styles.heroActions}>
             <button className={`btn btn-gold ${styles.followBtn}`} onClick={toggleFollow}>
-              {data.following ? '✓ تتابع هذه الدولة' : '＋ تابع الدولة'}
+              <Icon name={data.following ? 'check' : 'plus'} size={16} /> {data.following ? 'تتابع هذه الدولة' : 'تابع الدولة'}
             </button>
-            <span className={styles.followers}>👥 {data.followersCount} متابع</span>
-            <Link href={`/planner?country=${code}`} className={styles.heroLink}>🧭 خطّط رحلة</Link>
-            <Link href={`/map?country=${code}`} className={styles.heroLink}>🗺️ على الخريطة</Link>
-            <Link href={`/search?country=${code}&sort=top-rated`} className={styles.heroLink}>⭐ الأعلى تقييمًا</Link>
+            <span className={styles.followers}><Icon name="users" size={16} /> {data.followersCount} متابع</span>
+            <Link href={`/planner?country=${code}`} className={styles.heroLink}><Icon name="compass" size={15} /> خطّط رحلة</Link>
+            <Link href={`/map?country=${code}`} className={styles.heroLink}><Icon name="map" size={15} /> على الخريطة</Link>
+            <Link href={`/search?country=${code}&sort=top-rated`} className={styles.heroLink}><Icon name="star" size={15} filled /> الأعلى تقييمًا</Link>
           </div>
         </div>
       </section>
@@ -355,7 +405,7 @@ export default function CountryPage() {
             className={`${styles.tabBtn} ${tab === t.id ? styles.tabActive : ''}`}
             onClick={() => selectTab(t.id)}
           >
-            <span aria-hidden="true">{t.icon}</span>
+            <Icon name={t.icon} size={17} />
             <span>{t.label}</span>
             {tabCounts[t.id] !== undefined ? (
               <span className={styles.tabCount}>{tabCounts[t.id]}</span>
@@ -387,10 +437,10 @@ export default function CountryPage() {
             {(() => {
               const langs = Array.isArray(facts.languages) ? (facts.languages as string[]) : data.country.languages;
               const bits = [
-                langs?.length ? `🗣️ اللغات: ${langs.join('، ')}` : null,
-                typeof facts.area_km2 === 'number' ? `📐 المساحة: ${Number(facts.area_km2).toLocaleString('en-US')} كم²` : null,
-                facts.calling_code ? `📞 كود الاتصال: ${String(facts.calling_code)}` : null,
-                data.country.currency ? `💱 العملة: ${data.country.currency}` : null,
+                langs?.length ? `اللغات: ${langs.join('، ')}` : null,
+                typeof facts.area_km2 === 'number' ? `المساحة: ${Number(facts.area_km2).toLocaleString('en-US')} كم²` : null,
+                facts.calling_code ? `كود الاتصال: ${String(facts.calling_code)}` : null,
+                data.country.currency ? `العملة: ${data.country.currency}` : null,
               ].filter(Boolean) as string[];
               return bits.length > 0 ? (
                 <p className={styles.factsLine}>{bits.join(' · ')}</p>
@@ -398,7 +448,7 @@ export default function CountryPage() {
             })()}
 
             {/* ===== Experiences ===== */}
-            <h2 className={styles.sectionTitle}>✈️ تجارب {data.country.name_ar}</h2>
+            <h2 className={styles.sectionTitle}><Icon name="compass" /> تجارب {data.country.name_ar}</h2>
             <div className={styles.filterBar}>
               <select value={tripType} onChange={(e) => setTripType(e.target.value)} aria-label="نوع الرحلة">
                 <option value="">كل الأنواع</option>
@@ -427,9 +477,9 @@ export default function CountryPage() {
                   <article key={e.id} className={styles.expCard}>
                     <Link href={`/experience/${e.id}`} className={styles.expImgLink}>
                       {cover && !imgFailed[`exp:${e.id}`] ? (
-                        <img src={cover} alt={e.title} className={styles.expImg} loading="lazy" onError={() => setImgFailed((f) => ({ ...f, [`exp:${e.id}`]: true }))} />
+                        <img src={cover} alt={e.title} className={`${styles.expImg} img-warm`} loading="lazy" onError={() => setImgFailed((f) => ({ ...f, [`exp:${e.id}`]: true }))} />
                       ) : (
-                        <div className={styles.expImgFallback} aria-hidden="true">✈️</div>
+                        <div className={styles.expImgFallback} aria-hidden="true" />
                       )}
                       {e.days ? <span className={styles.daysBadge}>{e.days} أيام</span> : null}
                       {e.trip_type ? <span className={styles.typeBadge}>{e.trip_type}</span> : null}
@@ -437,7 +487,7 @@ export default function CountryPage() {
                     <div className={styles.expBody}>
                       <Link href={`/experience/${e.id}`} className={styles.expTitle}>{e.title}</Link>
                       <p className={styles.expMeta}>
-                        {e.users?.name ? `${e.users.name} · ` : ''}★ {Number(e.rating_avg).toFixed(1)} · 👁 {Number(e.views_count).toLocaleString('en-US')}
+                        {e.users?.name ? `${e.users.name} · ` : ''}<span className={styles.metaIcon}><Icon name="star" size={14} filled /> {Number(e.rating_avg).toFixed(1)}</span> · <span className={styles.metaIcon}><Icon name="eye" size={14} /> {Number(e.views_count).toLocaleString('en-US')}</span>
                       </p>
                       <p className={styles.expPrices}>
                         <span>اقتصادي: <b>${e.economy_total ?? '—'}</b></span>
@@ -449,13 +499,15 @@ export default function CountryPage() {
               })}
             </div>
             {data.experiences.length === 0 && (
-              <div className={styles.emptyBox}>
-                <p>
-                  {(tripType || budget || season)
-                    ? '🧭 لا توجد تجارب مطابقة للفلاتر الحالية في ' + data.country.name_ar + '.'
-                    : '🧭 لا توجد تجارب منشورة عن ' + data.country.name_ar + ' بعد — كن أول من يشارك، أو استكشف دليل الأماكن والمواصلات من التبويبات فوق.'}
-                </p>
-                <p className={styles.fallbackActions}>
+              <BrandEmptyState
+                title={(tripType || budget || season)
+                  ? 'لا توجد تجارب مطابقة للفلاتر الحالية في ' + data.country.name_ar + '.'
+                  : 'لا توجد تجارب منشورة عن ' + data.country.name_ar + ' بعد'}
+                description={(tripType || budget || season)
+                  ? undefined
+                  : 'كن أول من يشارك، أو استكشف دليل الأماكن والمواصلات من التبويبات فوق.'}
+              >
+                <div className="brand-state-actions">
                   {(tripType || budget || season) && (
                     <button
                       type="button"
@@ -465,18 +517,18 @@ export default function CountryPage() {
                       عرض كل تجارب {data.country.name_ar}
                     </button>
                   )}
-                  <Link href={`/planner?country=${code}`} className="btn btn-ghost">🧭 خطّط رحلة لها</Link>
-                  <Link href="/map" className="btn btn-ghost">🗺️ دول عليها تجارب</Link>
-                </p>
-              </div>
+                  <Link href={`/planner?country=${code}`} className="btn btn-ghost"><Icon name="compass" size={16} /> خطّط رحلة لها</Link>
+                  <Link href="/map" className="btn btn-ghost"><Icon name="map" size={16} /> دول عليها تجارب</Link>
+                </div>
+              </BrandEmptyState>
             )}
-            <p><Link href="/publish" className="btn btn-gold">＋ انشر تجربتك في {data.country.name_ar}</Link></p>
+            <p><Link href="/publish" className="btn btn-gold"><Icon name="plus" size={16} /> انشر تجربتك في {data.country.name_ar}</Link></p>
           </>
         )}
 
         {tab === 'places' && (
           <Card>
-            <h3 className={styles.sectionTitle}>🗺️ أماكن مشهورة</h3>
+            <h3 className={styles.sectionTitle}><Icon name="map" /> أماكن مشهورة</h3>
             {placesNote && <p className="muted">{placesNote}</p>}
             {places === null ? (
               <p className="muted">جارٍ تحميل الأماكن…</p>
@@ -502,7 +554,7 @@ export default function CountryPage() {
                     onChange={(e) => setPlaceSort(e.target.value as 'rating' | 'name')}
                     aria-label="ترتيب الأماكن"
                   >
-                    <option value="rating">★ الأعلى تقييماً</option>
+                    <option value="rating">الأعلى تقييماً</option>
                     <option value="name">أبجدياً</option>
                   </select>
                 </div>
@@ -536,39 +588,39 @@ export default function CountryPage() {
                               <img
                                 src={photo}
                                 alt={p.nameAr}
-                                className={styles.placeImg}
+                                className={`${styles.placeImg} img-warm`}
                                 loading="lazy"
                                 onError={() => setImgFailed((f) => ({ ...f, [p.nameEn]: true }))}
                               />
                             ) : (
-                              <div className={styles.placeImgError} aria-hidden="true">{catMeta?.icon ?? '📍'} {p.nameAr}</div>
+                              <div className={styles.placeImgError} aria-hidden="true">{p.nameAr}</div>
                             )}
-                            <span className={styles.placeCat}>{catMeta ? `${catMeta.icon} ${catMeta.ar}` : p.category}</span>
-                            {p.real ? <span className={styles.realBadge}>⭐ موثّق</span> : null}
-                            {!ownPhoto && photo ? <span className={styles.fallbackBadge}>📷 صورة الدولة</span> : null}
+                            <span className={styles.placeCat}>{catMeta ? catMeta.ar : p.category}</span>
+                            {p.real ? <span className={styles.realBadge}><Icon name="check" size={13} /> موثّق</span> : null}
+                            {!ownPhoto && photo ? <span className={styles.fallbackBadge}>صورة الدولة</span> : null}
                           </div>
                           <div className={styles.placeBody}>
                             <div className={styles.placeHead}>
                               <b className={styles.placeName}>{p.nameAr}</b>
-                              {p.rating ? <span className={styles.rating}>★ {Number(p.rating).toFixed(1)}</span> : null}
+                              {p.rating ? <span className={styles.rating}><Icon name="star" size={14} filled /> {Number(p.rating).toFixed(1)}</span> : null}
                             </div>
                             <p className={styles.placeCity}>
-                              📍 {p.cityAr}
+                              <span className={styles.metaIcon}><Icon name="pin" size={14} /> {p.cityAr}</span>
                               {p.reviewsK > 0 ? ` · ${p.reviewsK.toFixed(1)}K تقييم زائر` : ''}
                             </p>
                             {p.descAr ? <p className={styles.placeDesc}>{p.descAr}</p> : null}
                             <div className={styles.placeMeta}>
-                              {p.hoursAr ? <span>🕐 {p.hoursAr}</span> : null}
-                              {p.durationAr ? <span>⏱️ {p.durationAr}</span> : null}
-                              <span>💰 {priceLabel(p.price, 'ar')}</span>
+                              {p.hoursAr ? <span className={styles.metaIcon}><Icon name="clock" size={14} /> {p.hoursAr}</span> : null}
+                              {p.durationAr ? <span className={styles.metaIcon}><Icon name="clock" size={14} /> {p.durationAr}</span> : null}
+                              <span>{priceLabel(p.price, 'ar')}</span>
                             </div>
                             {p.tipAr ? (
-                              <p className={styles.placeTip}><b>💡 نصيحة المسافرين:</b> {p.tipAr}</p>
+                              <p className={styles.placeTip}><b><Icon name="bulb" size={15} /> نصيحة المسافرين:</b> {p.tipAr}</p>
                             ) : null}
                             <div className={styles.placeFoot}>
-                              {p.bestAr ? <span className={styles.placeBest}>🌤️ الأفضل: {p.bestAr}</span> : null}
+                              {p.bestAr ? <span className={`${styles.placeBest} ${styles.metaIcon}`}><Icon name="sun" size={14} /> الأفضل: {p.bestAr}</span> : null}
                               {p.mapsUrl ? (
-                                <a className={styles.placeMap} target="_blank" rel="noopener noreferrer" href={p.mapsUrl}>🗺️ على الخريطة</a>
+                                <a className={styles.placeMap} target="_blank" rel="noopener noreferrer" href={p.mapsUrl}><Icon name="map" size={15} /> على الخريطة</a>
                               ) : null}
                             </div>
                           </div>
@@ -577,37 +629,37 @@ export default function CountryPage() {
                     })}
                   </div>
                 ) : (
-                  <p className="muted">لا توجد أماكن مطابقة لبحثك.</p>
+                  <BrandEmptyState title="لا توجد أماكن مطابقة لبحثك" description="جرّب اسمًا آخر أو امسح فلتر التصنيف." />
                 )}
               </>
-            ) : <p className="muted">لا توجد أماكن محفوظة لهذه الدولة بعد.</p>}
+            ) : <BrandEmptyState title="لا توجد أماكن محفوظة لهذه الدولة بعد" /> }
           </Card>
         )}
 
         {tab === 'transport' && (
           <Card>
-            <h3 className={styles.sectionTitle}>🚍 دليل المواصلات في {data.country.name_ar}</h3>
+            <h3 className={styles.sectionTitle}><Icon name="bus" /> دليل المواصلات في {data.country.name_ar}</h3>
             {data.extras?.transport ? (
               <>
                 <p className="muted">إزاي تتحرك جوه البلد: الوسائل والأسعار التقريبية (محدثة ٢٠٢٥ للمدن الرئيسية) وطريقة الدفع لكل وسيلة.</p>
                 <div className={styles.transGrid}>
                   {data.extras.transport.modes.map((m) => (
                     <div key={m.nameAr} className={styles.tmode}>
-                      <span className={styles.ticon}>{m.icon}</span>
+                      <span className={styles.ticon} aria-hidden="true"><Icon name="bus" size={20} /></span>
                       <span>
                         <b>{m.nameAr}</b>
-                        <span className={styles.tprice}>💰 {m.priceAr}</span>
-                        <span className={styles.tpay}>💳 الدفع: {m.payAr}</span>
+                        <span className={styles.tprice}>{m.priceAr}</span>
+                        <span className={styles.tpay}>الدفع: {m.payAr}</span>
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> {data.extras.transport.warnAr}</div>
+                <div className={styles.warnbox}><Icon name="alert" size={16} /> <b>إوعى تعمل كده:</b> {data.extras.transport.warnAr}</div>
               </>
             ) : (
               <>
                 <p className="muted">الدليل التفصيلي بالأسعار لهذه الدولة يُضاف تباعًا — وغالبية المدن الكبرى فيها مترو أو ترام أو حافلات تُدفع بالبطاقة أو التطبيق.</p>
-                <div className={styles.warnbox}>⚠️ <b>إوعى تعمل كده:</b> متعتمدش على سيارات غير مرخصة قدام المطارات والمحطات — استخدم التطبيقات الرسمية أو صف التاكسي المرخّص، واتفق على السعر قبل التحرك دائمًا.</div>
+                <div className={styles.warnbox}><Icon name="alert" size={16} /> <b>إوعى تعمل كده:</b> متعتمدش على سيارات غير مرخصة قدام المطارات والمحطات — استخدم التطبيقات الرسمية أو صف التاكسي المرخّص، واتفق على السعر قبل التحرك دائمًا.</div>
               </>
             )}
           </Card>
@@ -615,18 +667,19 @@ export default function CountryPage() {
 
         {tab === 'apps' && (
           <Card>
-            <h3 className={styles.sectionTitle}>📱 تطبيقات مفيدة في {data.country.name_ar}</h3>
+            <h3 className={styles.sectionTitle}><Icon name="phone" /> تطبيقات مفيدة في {data.country.name_ar}</h3>
             <p className="muted">قائمة مختارة حسب الدولة — ليست نتائج بحث حية · الضغط على أي تطبيق يفتح متجر جهازك برة سفرة، وزر الرجوع يرجّعك هنا</p>
             <p className={styles.appsBadge}>
+              <Icon name={data.extras?.appsCurated ? 'check' : 'globe'} size={15} />
               {data.extras?.appsCurated
-                ? '✅ قائمة محلية لهذه الدولة'
-                : '🌍 تطبيقات عالمية وإقليمية شائعة لهذه المنطقة'}
+                ? 'قائمة محلية لهذه الدولة'
+                : 'تطبيقات عالمية وإقليمية شائعة لهذه المنطقة'}
             </p>
             {(data.extras?.appGroups ?? []).length > 0 ? (
               (data.extras?.appGroups ?? []).map((g) => (
                 <div key={g.key}>
                   <h4 className={styles.appCatHead}>
-                    {g.icon} {g.label_ar}
+                    {g.label_ar}
                     <span className={styles.appCatCount}>{g.apps.length} تطبيقات</span>
                   </h4>
                   <div className={styles.appsGrid}>
@@ -636,7 +689,7 @@ export default function CountryPage() {
                         <div className={styles.appInfo}>
                           <b className={styles.appName} dir="ltr">{a.name}</b>
                           <span className={styles.appPurpose}>{a.purpose_ar}</span>
-                          <span className={styles.appTag}>{a.local ? '⭐ محلي' : '🌍 عالمي'}</span>
+                          <span className={styles.appTag}>{a.local ? 'محلي' : 'عالمي'}</span>
                         </div>
                         <StoreButtons appName={a.name} platform={storePlatform} />
                       </article>
@@ -658,9 +711,9 @@ export default function CountryPage() {
                 ))}
               </div>
             ) : (
-              <p className="muted">لا توجد تطبيقات مسجلة لهذه الدولة بعد.</p>
+              <BrandEmptyState title="لا توجد تطبيقات مسجلة لهذه الدولة بعد" />
             )}
-            <p className="muted">⭐ «محلي» = تطبيق محلي أو الأشهر استخدامًا داخل هذه الدولة نفسها · 🌍 «عالمي» = تطبيق دولي أو إقليمي يعمل في دول كثيرة. توفر أي تطبيق قد يختلف من مدينة لأخرى داخل الدولة — تأكد قبل السفر.</p>
+            <p className="muted">«محلي» = تطبيق محلي أو الأشهر استخدامًا داخل هذه الدولة نفسها · «عالمي» = تطبيق دولي أو إقليمي يعمل في دول كثيرة. توفر أي تطبيق قد يختلف من مدينة لأخرى داخل الدولة — تأكد قبل السفر.</p>
           </Card>
         )}
 
@@ -668,7 +721,7 @@ export default function CountryPage() {
 
         {tab === 'phrases' && (
           <section>
-            <h3 className={styles.sectionTitle}>💬 عبارات المسافر</h3>
+            <h3 className={styles.sectionTitle}><Icon name="message" /> عبارات المسافر</h3>
             {phrasesLoading ? (
               <p className="muted">جارٍ تحميل العبارات…</p>
             ) : phrases.length > 0 ? (
@@ -691,56 +744,56 @@ export default function CountryPage() {
                             else if (res === 'device') setVoiceNote(deviceVoiceNote('ar'));
                             else setErr(noSpeechMessage('ar'));
                           }}
-                        >🔊</button>
+                        ><Icon name="speaker" size={19} /></button>
                       </div>
                       {p.meaning_ar ? <span className={styles.phraseMeaning}>{p.meaning_ar}</span> : null}
-                      <span className={styles.votes}>👍 {p.votes}</span>
+                      <span className={styles.votes}><Icon name="thumbs" size={15} /> {p.votes}</span>
                     </article>
                   ))}
                 </div>
                 {voiceNote && (
-                  <p role="status" style={{ background: '#fff7e0', border: '1px solid #e8c15a', color: '#7a5b00', borderRadius: 10, padding: '0.5rem 0.75rem', marginTop: '0.5rem' }}>
+                  <p role="status" style={{ background: 'var(--notice-bg)', border: '1px solid var(--brand-saffron)', color: 'var(--notice-fg)', borderRadius: 10, padding: '0.5rem 0.75rem', marginTop: '0.5rem' }}>
                     {voiceNote}
                   </p>
                 )}
               </>
             ) : (
-              <p className="muted">لا توجد عبارات مسجلة لهذه الدولة بعد.</p>
+              <BrandEmptyState title="لا توجد عبارات مسجلة لهذه الدولة بعد" />
             )}
           </section>
         )}
 
         {tab === 'emergency' && (
           <Card>
-            <h3 className={styles.sectionTitle}>🚨 أرقام الطوارئ في {data.country.name_ar}</h3>
+            <h3 className={styles.sectionTitle}><Icon name="alert" /> أرقام الطوارئ في {data.country.name_ar}</h3>
             {data.extras?.emergency ? (
               <div className={styles.sosNums}>
                 <div className={styles.sosNum}>
-                  <span className={styles.sosLabel}>🚓 الشرطة</span>
+                  <span className={styles.sosLabel}>الشرطة</span>
                   <span className={styles.sosNumber}>{data.extras.emergency.police}</span>
-                  <a href={`tel:${data.extras.emergency.police}`}>📞 اتصال</a>
+                  <a href={`tel:${data.extras.emergency.police}`}><Icon name="call" size={15} /> اتصال</a>
                 </div>
                 <div className={styles.sosNum}>
-                  <span className={styles.sosLabel}>🚑 الإسعاف</span>
+                  <span className={styles.sosLabel}>الإسعاف</span>
                   <span className={styles.sosNumber}>{data.extras.emergency.ambulance}</span>
-                  <a href={`tel:${data.extras.emergency.ambulance}`}>📞 اتصال</a>
+                  <a href={`tel:${data.extras.emergency.ambulance}`}><Icon name="call" size={15} /> اتصال</a>
                 </div>
                 <div className={styles.sosNum}>
-                  <span className={styles.sosLabel}>🚒 الحريق</span>
+                  <span className={styles.sosLabel}>الحريق</span>
                   <span className={styles.sosNumber}>{data.extras.emergency.fire}</span>
-                  <a href={`tel:${data.extras.emergency.fire}`}>📞 اتصال</a>
+                  <a href={`tel:${data.extras.emergency.fire}`}><Icon name="call" size={15} /> اتصال</a>
                 </div>
                 {data.extras.emergency.extraNumber ? (
                   <div className={styles.sosNum}>
-                    <span className={styles.sosLabel}>⭐ {data.extras.emergency.extraLabelAr}</span>
+                    <span className={styles.sosLabel}>{data.extras.emergency.extraLabelAr}</span>
                     <span className={styles.sosNumber}>{data.extras.emergency.extraNumber}</span>
-                    <a href={`tel:${data.extras.emergency.extraNumber}`}>📞 اتصال</a>
+                    <a href={`tel:${data.extras.emergency.extraNumber}`}><Icon name="call" size={15} /> اتصال</a>
                   </div>
                 ) : (
                   <div className={styles.sosNum}>
-                    <span className={styles.sosLabel}>🌍 الطوارئ العامة</span>
+                    <span className={styles.sosLabel}>الطوارئ العامة</span>
                     <span className={styles.sosNumber}>112</span>
-                    <a href="tel:112">📞 اتصال</a>
+                    <a href="tel:112"><Icon name="call" size={15} /> اتصال</a>
                   </div>
                 )}
               </div>
@@ -748,29 +801,29 @@ export default function CountryPage() {
               <>
                 <div className={styles.sosNums}>
                   <div className={styles.sosNum}>
-                    <span className={styles.sosLabel}>🌍 جرّب الطوارئ الدولية</span>
+                    <span className={styles.sosLabel}>جرّب الطوارئ الدولية</span>
                     <span className={styles.sosNumber}>112</span>
-                    <a href="tel:112">📞 اتصال</a>
+                    <a href="tel:112"><Icon name="call" size={15} /> اتصال</a>
                   </div>
                   <div className={styles.sosNum}>
-                    <span className={styles.sosLabel}>📞 استقبال فندقك</span>
+                    <span className={styles.sosLabel}>استقبال فندقك</span>
                     <span className={styles.sosNumber}>0</span>
                   </div>
                 </div>
-                <p className={styles.sosNote}>ℹ️ أرقام هذه الدولة لم تُضف بعد إلى دليلنا الموثّق — الرقم 112 يعمل على شبكات الجوال في معظم دول العالم، وتجد أقرب مستشفى وقسم شرطة من أزرار الخرائط بالأسفل.</p>
+                <p className={styles.sosNote}>أرقام هذه الدولة لم تُضف بعد إلى دليلنا الموثّق — الرقم 112 يعمل على شبكات الجوال في معظم دول العالم، وتجد أقرب مستشفى وقسم شرطة من أزرار الخرائط بالأسفل.</p>
               </>
             )}
             <div className={styles.sosActions}>
-              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`hospital near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏥 أقرب مستشفى</a>
-              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`police station near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🚓 أقرب قسم شرطة</a>
-              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`embassy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>🏛️ سفارة بلدك</a>
-              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`24 hour pharmacy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>💊 صيدلية ٢٤ ساعة</a>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`hospital near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>أقرب مستشفى</a>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`police station near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>أقرب قسم شرطة</a>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`embassy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>سفارة بلدك</a>
+              <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`24 hour pharmacy near ${data.country.capital_en ?? ''} ${data.country.name_en}`)}`}>صيدلية ٢٤ ساعة</a>
             </div>
-            {data.extras?.emergency?.noteAr ? <p className={styles.sosNote}>📌 {data.extras.emergency.noteAr}</p> : null}
+            {data.extras?.emergency?.noteAr ? <p className={styles.sosNote}>{data.extras.emergency.noteAr}</p> : null}
             <ul className={styles.sosTips}>
-              {SAFETY_TIPS_AR.map((t) => <li key={t}>✅ {t}</li>)}
+              {SAFETY_TIPS_AR.map((t) => <li key={t}><Icon name="check" size={16} /> <span>{t}</span></li>)}
             </ul>
-            <p className={styles.sosNote}>⚠️ في خطر فوري اتصل برقم الطوارئ المحلي أولًا قبل أي شيء آخر — هذه الخانة دليل سريع ولا تغني عن الاتصال الرسمي.</p>
+            <p className={styles.sosNote}><Icon name="alert" size={16} /> في خطر فوري اتصل برقم الطوارئ المحلي أولًا قبل أي شيء آخر — هذه الخانة دليل سريع ولا تغني عن الاتصال الرسمي.</p>
           </Card>
         )}
       </div>

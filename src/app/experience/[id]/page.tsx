@@ -53,7 +53,7 @@ export async function generateMetadata({
     const place = [exp.city, exp.country_code].filter(Boolean).join('، ');
     const rating =
       exp.rating_avg && exp.rating_count
-        ? `⭐ ${Number(exp.rating_avg).toFixed(1)} (${exp.rating_count} تقييم)`
+        ? `تقييم ${Number(exp.rating_avg).toFixed(1)} من ٥ (${exp.rating_count} تقييم)`
         : null;
     const description =
       snippet(exp.body) ||

@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { BottomNav } from '@/components/BottomNav';
+import { BrandEmptyState } from '@/components/BrandStates';
 import { MONEY_FEATURES } from '@/lib/features';
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -55,13 +58,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
             )}
           </nav>
           <span style={{ flex: 1 }} />
+          <ThemeToggle />
           <LanguageToggle fixed={false} />
           {user ? (
             <>
-              <Link href="/account" style={{ color: 'var(--brand-petrol)', fontWeight: 700 }}>
+              <Link href="/account" style={{ color: 'var(--accent-strong)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
                 {user.name} ({user.role === 'traveler' ? t('auth.traveler') : t('auth.explorer')})
               </Link>
-              <Link href="/notifications" aria-label="الإشعارات" style={{ color: 'var(--brand-petrol)', display: 'inline-flex', padding: 10 }}>
+              <Link href="/notifications" aria-label="الإشعارات" style={{ color: 'var(--accent-strong)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44 }}>
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
               </Link>
             </>
@@ -73,7 +77,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="container">{children}</main>
-      <footer style={{ textAlign: 'center', color: 'var(--brand-muted)', padding: '1.5rem', fontSize: '0.9rem' }}>
+      <footer style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem', fontSize: '0.9rem' }}>
         {t('footer.tagline')}
         <div style={{ marginTop: '0.5rem', display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
           <Link href="/privacy">سياسة الخصوصية</Link>
@@ -82,26 +86,30 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/delete-account">حذف الحساب</Link>
         </div>
       </footer>
+      <BottomNav />
     </>
   );
 }
 
-export function Card({ children }: { children: React.ReactNode }) {
-  return <div className="card">{children}</div>;
+export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={className ? `card ${className}` : 'card'}>{children}</div>;
 }
 
 export function ErrorBox({ msg }: { msg: string }) {
   if (!msg) return null;
-  return <div className="error">{msg}</div>;
+  return (
+    <div className="error" role="alert">
+      {msg}
+    </div>
+  );
 }
 
 /**
- * Respectful Arabic empty state in the app identity (purple/gold card):
- * use wherever a list/section has nothing to show yet instead of a bare
- * "لا يوجد" line. Optional call-to-action link and/or custom children.
+ * Branded Arabic empty state (route mark, no emoji icon). The legacy
+ * `icon` prop is accepted for call-site compatibility but intentionally
+ * not rendered — DESIGN.md bans emoji as interface icons.
  */
 export function EmptyState({
-  icon = '',
   title,
   description,
   actionLabel,
@@ -116,34 +124,13 @@ export function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div
-      className="card"
-      role="status"
-      style={{
-        textAlign: 'center',
-        padding: '2rem 1.25rem',
-        background: 'var(--brand-card)',
-        borderStyle: 'dashed',
-        borderColor: 'var(--purple)',
-      }}
+    <BrandEmptyState
+      title={title}
+      description={description}
+      actionLabel={actionLabel}
+      actionHref={actionHref}
     >
-      <div aria-hidden="true" style={{ fontSize: '2.4rem', lineHeight: 1.2 }}>
-        {icon}
-      </div>
-      <h3 style={{ margin: '0.5rem 0 0.25rem', color: 'var(--purple-dark)' }}>{title}</h3>
-      {description && (
-        <p className="muted" style={{ margin: '0 auto', maxWidth: '28rem' }}>
-          {description}
-        </p>
-      )}
-      {actionLabel && actionHref && (
-        <p style={{ marginTop: '1rem' }}>
-          <Link href={actionHref} className="btn btn-gold">
-            {actionLabel}
-          </Link>
-        </p>
-      )}
       {children}
-    </div>
+    </BrandEmptyState>
   );
 }

@@ -4,12 +4,48 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card, ErrorBox, Shell } from '@/components/ui';
+import { BrandEmptyState, BrandLoadingState } from '@/components/BrandStates';
 import { GiftButton } from '@/components/GiftModal';
 import { MONEY_FEATURES } from '@/lib/features';
 import { ReportButton, BlockButton } from '@/components/ReportBlock';
 import { StoriesRail } from '@/components/StoriesRail';
 import { coverFor } from '@/lib/images';
 import styles from './profile.module.css';
+/* Authored inline SVG icons (1.8px stroke, round caps — DESIGN.md).
+   Brand wave D: no emoji as interface icons on this page. */
+const ICON_PATHS: Record<string, React.ReactNode> = {
+  medal: (<><circle cx="12" cy="8" r="6" /><polyline points="15.5 13 17 22 12 19 7 22 8.5 13" /></>),
+  shield: <path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z" />,
+  compass: (<><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88" /></>),
+  crown: <path d="M3 18h18M4 18l-1-9 5 4 4-7 4 7 5-4-1 9z" />,
+  book: (<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>),
+  globe: (<><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>),
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26" />,
+  eye: (<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>),
+  heart: <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />,
+  check: <polyline points="20 6 9 17 4 12" />,
+};
+
+function Icon({ name, size = 18, filled = false }: { name: string; size?: number; filled?: boolean }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={styles.icon}
+    >
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
 
 interface ProfileExperience {
   id: string;
@@ -133,9 +169,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
   if (loading) {
     return (
       <Shell>
-        <Card>
-          <p>جارٍ تحميل الملف…</p>
-        </Card>
+        <BrandLoadingState label="جارٍ تحميل الملف…" />
       </Shell>
     );
   }
@@ -169,7 +203,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
       </p>
       {u.cover_url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={u.cover_url} alt="" className={styles.cover} />
+        <img src={u.cover_url} alt="" className={`${styles.cover} img-warm`} />
       ) : (
         <div className={styles.coverFallback} aria-hidden="true" />
       )}
@@ -185,7 +219,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
             <div className={styles.nameRow}>
               <h1>{u.name}</h1>
               {u.is_verified && (
-                <span className={styles.verified} title="حساب موثّق">✓</span>
+                <span className={styles.verified} title="حساب موثّق" aria-label="حساب موثّق"><Icon name="check" size={13} /></span>
               )}
               {u.is_admin && <span className={styles.adminTag}>· مشرف</span>}
             </div>
@@ -208,7 +242,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
                 onClick={toggleFollow}
                 disabled={followBusy}
               >
-                {followBusy ? '…' : data.is_following ? 'أتابعه ✓' : '✦ تابِع'}
+                {followBusy ? '…' : data.is_following ? 'أتابعه ✓' : 'تابِع'}
               </button>
             )}
             {data.is_self && (
@@ -222,7 +256,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
               </Link>
             )}
             {!data.is_self && (<><ReportButton targetType="user" targetId={u.id} /><BlockButton userId={u.id} userName={u.name} /></>)}
-            {!data.is_self && MONEY_FEATURES && (<GiftButton recipient={{ id: u.id, name: u.name }} label="🎁 أرسل هدية دعم" className="btn btn-gold" />)}
+            {!data.is_self && MONEY_FEATURES && (<GiftButton recipient={{ id: u.id, name: u.name }} label="أرسل هدية دعم" className="btn btn-gold" />)}
           </div>
         </div>
 
@@ -248,7 +282,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
             <span>مشاهدة</span>
           </div>
           <div className={`${styles.stat} ${styles.statGold}`}>
-            <b>⭐ {u.points}</b>
+            <b><Icon name="star" size={16} filled /> {u.points}</b>
             <span>نقطة</span>
           </div>
         </div>
@@ -259,16 +293,16 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
           badges are the earned ones from /api/passport; Gold Club is shown
           only on one's own profile when /api/gold says the user is a member. */}
       <Card>
-        <h2 className={styles.sectionTitle}>🏅 الشارات</h2>
+        <h2 className={styles.sectionTitle}><Icon name="medal" /> الشارات</h2>
         <div className={styles.countryChips}>
-          {u.is_verified && <span className={styles.countryChip}>✓ حساب موثّق</span>}
-          {u.is_admin && <span className={styles.countryChip}>🛡 مشرف</span>}
-          <span className={styles.countryChip}>{u.role === 'traveler' ? '✈️ مسافر' : '🧭 مستكشف'}</span>
-          {goldMember && <span className={styles.countryChip}>👑 عضو النادي الذهبي</span>}
+          {u.is_verified && <span className={styles.countryChip}><Icon name="check" size={15} /> حساب موثّق</span>}
+          {u.is_admin && <span className={styles.countryChip}><Icon name="shield" size={15} /> مشرف</span>}
+          <span className={styles.countryChip}><Icon name="compass" size={15} /> {u.role === 'traveler' ? 'مسافر' : 'مستكشف'}</span>
+          {goldMember && <span className={styles.countryChip}><Icon name="crown" size={15} /> عضو النادي الذهبي</span>}
           {(passport?.badges ?? [])
             .filter((b) => b.earned)
             .map((b) => (
-              <span key={b.key} className={styles.countryChip}>🏅 {b.name_ar}</span>
+              <span key={b.key} className={styles.countryChip}><Icon name="medal" size={15} /> {b.name_ar}</span>
             ))}
         </div>
         {passport && passport.badges.filter((b) => b.earned).length === 0 && !u.is_verified && !u.is_admin && (
@@ -279,7 +313,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
       {/* Round 4 (Worker G) — passport mini (preview: pvPassMini): stamp count
           + latest stamps, linking to the full passport page. */}
       <Card>
-        <h2 className={styles.sectionTitle}>🛂 جواز سفر sfraa الرقمي</h2>
+        <h2 className={styles.sectionTitle}><Icon name="book" /> جواز سفر sfraa الرقمي</h2>
         {passport ? (
           <>
             <p style={{ margin: '0.4rem 0 0.6rem' }}>
@@ -296,7 +330,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
                   .reverse()
                   .map((st) => (
                     <Link key={st.country_code} href={`/country/${st.country_code}`} className={styles.countryChip}>
-                      🛂 {st.name_ar} · {st.continent}
+                      <Icon name="book" size={15} /> {st.name_ar} · {st.continent}
                     </Link>
                   ))}
               </div>
@@ -321,7 +355,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
 
       {data.visited_countries.length > 0 && (
         <Card>
-          <h2 className={styles.sectionTitle}>🌍 الدول التي زارها</h2>
+          <h2 className={styles.sectionTitle}><Icon name="globe" /> الدول التي زارها</h2>
           <div className={styles.countryChips}>
             {data.visited_countries.map((c) => (
               <Link key={c.code} href={`/country/${c.code}`} className={styles.countryChip}>
@@ -333,9 +367,12 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
       )}
 
       <Card>
-        <h2 className={styles.sectionTitle}>✈️ تجاربه</h2>
+        <h2 className={styles.sectionTitle}><Icon name="compass" /> تجاربه</h2>
         {data.experiences.length === 0 ? (
-          <p className={styles.empty}>لا توجد تجارب منشورة بعد.</p>
+          <BrandEmptyState
+            title="لا توجد تجارب منشورة بعد"
+            description="أول حكاية سفر من هذا المسافر ستظهر هنا."
+          />
         ) : (
           <div className={styles.expGrid}>
             {data.experiences.map((e) => {
@@ -345,14 +382,14 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
                   <div className={styles.expCard}>
                     {photo && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photo} alt={e.title} className={styles.expPhoto} />
+                      <img src={photo} alt={e.title} className={`${styles.expPhoto} img-warm`} loading="lazy" />
                     )}
                     <div className={styles.expBody}>
                       <strong>{e.title}</strong>
                       <p className={styles.expMeta}>
-                        <span>👁 <b>{e.views_count.toLocaleString('ar-EG')}</b></span>
-                        <span>❤️ <b>{e.likes_count}</b></span>
-                        <span>★ <b>{Number(e.rating_avg).toFixed(1)}</b></span>
+                        <span><Icon name="eye" size={15} /> <b>{e.views_count.toLocaleString('ar-EG')}</b></span>
+                        <span><Icon name="heart" size={15} /> <b>{e.likes_count}</b></span>
+                        <span><Icon name="star" size={15} filled /> <b>{Number(e.rating_avg).toFixed(1)}</b></span>
                       </p>
                     </div>
                   </div>
