@@ -205,8 +205,8 @@ export default function Globe({ lit }: { lit: LitCountry[] }) {
       );
       og.addColorStop(0, '#14635f');
       og.addColorStop(0.45, '#0a4a48');
-      og.addColorStop(0.8, '#073b3a');
-      og.addColorStop(1, '#052e2d');
+      og.addColorStop(0.8, '#14575a');
+      og.addColorStop(1, '#0e4448');
       gx.fillStyle = og;
       gx.beginPath();
       gx.arc(cx, cy, R, 0, 6.283);

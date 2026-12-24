@@ -42,7 +42,7 @@
   position: relative;
   z-index: 1;
   padding: 1.4rem 1.3rem 1.3rem;
-  color: #f7f0e3;
+  color: #fbf6ec;
   width: 100%;
   min-width: 0;
 }
@@ -61,7 +61,7 @@
   margin: 0;
   font-size: clamp(1.9rem, 6vw, 2.1rem);
   line-height: 1.25;
-  color: #f7f0e3;
+  color: #fbf6ec;
   overflow-wrap: break-word;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
@@ -81,7 +81,7 @@
 }
 .followers {
   font-weight: 700;
-  color: #f7f0e3;
+  color: #fbf6ec;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -220,7 +220,7 @@
   top: 0.5rem;
   inset-inline-start: 0.5rem;
   background: rgba(5, 46, 45, 0.9);
-  color: #f7f0e3;
+  color: #fbf6ec;
   font-size: 0.75rem;
   font-weight: 700;
   border-radius: 999px;
@@ -291,7 +291,7 @@
   top: 0.5rem;
   inset-inline-end: 0.5rem;
   background: var(--brand-clay);
-  color: #f7f0e3;
+  color: #fbf6ec;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -305,7 +305,7 @@
   bottom: 0.5rem;
   inset-inline-start: 0.5rem;
   background: rgba(5, 46, 45, 0.82);
-  color: #f7f0e3;
+  color: #fbf6ec;
   font-size: 0.72rem;
   font-weight: 700;
   border-radius: 999px;
@@ -510,7 +510,7 @@
   justify-content: center;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #f7f0e3;
+  color: #fbf6ec;
   background: var(--brand-petrol);
   border: 2px solid var(--brand-saffron);
 }
@@ -649,7 +649,7 @@
   top: 0.5rem;
   inset-inline-start: 0.5rem;
   background: rgba(5, 46, 45, 0.9);
-  color: #f7f0e3;
+  color: #fbf6ec;
   font-weight: 700;
   font-size: 0.78rem;
   border-radius: 999px;
@@ -858,7 +858,7 @@
 
 
 /* Guest/empty-state additions (phases 1, 6, 7 links) */
-.heroLink { color: #f7f0e3; border: 1px solid rgba(247,240,227,.6); border-radius: 999px; padding: .35rem .9rem; font-weight: 700; font-size: .9rem; background: rgba(5,46,45,.45); display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+.heroLink { color: #fbf6ec; border: 1px solid rgba(247,240,227,.6); border-radius: 999px; padding: .35rem .9rem; font-weight: 700; font-size: .9rem; background: rgba(5,46,45,.45); display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
 .heroLink:hover { background: rgba(247,240,227,.16); text-decoration: none; }
 .factsLine { background: var(--surface-card); border: 1px solid var(--border-line); border-radius: var(--radius-card); padding: .6rem .9rem; margin: .4rem 0 0; font-size: .92rem; color: var(--text-primary); overflow-wrap: anywhere; }
 .emptyBox { background: var(--surface-card); border: 1px dashed var(--brand-saffron); border-radius: var(--radius-card); padding: 1.2rem; margin: .8rem 0; text-align: center; }

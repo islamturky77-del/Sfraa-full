@@ -2,8 +2,8 @@
 /**
  * Sfraa «سفرة» brand asset generator (wave C).
  *
- * Source of truth for the route-mark: a dashed path curving like the letter
- * «س», from a clay origin dot to a saffron destination dot, on petrol/paper.
+ * Source of truth for the table-compass mark: a round dining table seen
+ * from above that is also a compass, with a dashed route and destination pin.
  * See DESIGN.md (tokens) and docs/brand-assets.md (usage + store plan).
  *
  * No npm dependencies: icons are rasterised here (supersampled stamps +
@@ -30,13 +30,17 @@ const NO_TEXT = process.argv.includes('--no-text');
 
 /* ------------------------------------------------------------------ tokens */
 export const C = {
-  petrol: '#073b3a', // --brand-petrol
-  petrolDeep: '#052e2d', // --brand-petrol-deep
-  saffron: '#e9a23b', // --brand-saffron (destination dot)
-  clay: '#c8552e', // --brand-clay (origin dot, sparing)
-  paper: '#f7f0e3', // --brand-paper
-  ink: '#17201d',
-  muted: '#5d6a64',
+  petrol: '#14575a', // --brand-petrol
+  petrolDeep: '#0e4448', // --brand-petrol-deep
+  saffron: '#f0b27a', // --brand-saffron (destination dot)
+  clay: '#c96f4a', // --brand-clay (origin dot, sparing)
+  paper: '#fbf6ec', // --brand-paper
+  ink: '#20302e',
+  muted: '#5f6f68',
+  apricot: '#f0b27a',
+  sage: '#8fae94',
+  sageLight: '#a8c3a5',
+  cream: '#fbf6ec',
 };
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
@@ -87,23 +91,24 @@ const pathD = (k = 1, dx = 0, dy = 0) => {
 
 /** Variants: primary (petrol), dark (petrol-deep), light (paper), tinted (iOS). */
 const VARIANTS = {
-  primary: { bg: C.petrol, route: C.paper, origin: C.clay, originCore: C.paper, dest: C.saffron, destCore: C.petrol },
-  dark: { bg: C.petrolDeep, route: C.paper, origin: C.clay, originCore: C.paper, dest: C.saffron, destCore: C.petrolDeep },
-  light: { bg: C.paper, route: C.petrol, origin: C.clay, originCore: C.paper, dest: C.saffron, destCore: C.petrol },
-  tinted: { bg: '#000000', route: '#ffffff', origin: '#bdbdbd', originCore: '#000000', dest: '#ffffff', destCore: '#000000' },
+  primary: { bg: C.petrol, ring: C.cream, inner: C.sageLight, route: C.apricot, pin: C.apricot, pinCore: C.petrol, center: C.cream },
+  dark: { bg: C.petrolDeep, ring: C.cream, inner: C.sageLight, route: C.apricot, pin: C.apricot, pinCore: C.petrolDeep, center: C.cream },
+  light: { bg: C.cream, ring: C.petrol, inner: C.sage, route: '#d98a4b', pin: '#e59a5c', pinCore: C.cream, center: C.petrol },
+  tinted: { bg: '#000000', ring: '#ffffff', inner: '#bdbdbd', route: '#ffffff', pin: '#ffffff', pinCore: '#000000', center: '#ffffff' },
 };
 
 /* ------------------------------------------------------------------- SVG */
 function markGroup(v, { scale = 1, tx = 0, ty = 0 } = {}) {
   const k = scale, X = (x) => +(256 + (x - 256) * k + tx).toFixed(2), Y = (y) => +(256 + (y - 256) * k + ty).toFixed(2);
-  const d = `M${X(ROUTE[0][0])} ${Y(ROUTE[0][1])}` + [1, 4, 7].map((s) =>
-    ` C${X(ROUTE[s][0])} ${Y(ROUTE[s][1])} ${X(ROUTE[s + 1][0])} ${Y(ROUTE[s + 1][1])} ${X(ROUTE[s + 2][0])} ${Y(ROUTE[s + 2][1])}`).join('');
+  const route = `M${X(160)} ${Y(344)} C${X(208)} ${Y(272)} ${X(240)} ${Y(320)} ${X(280)} ${Y(272)} C${X(304)} ${Y(240)} ${X(328)} ${Y(224)} ${X(360)} ${Y(224)}`;
   return [
-    `<path d="${d}" fill="none" stroke="${v.route}" stroke-width="${38 * k}" stroke-linecap="round" stroke-dasharray="0.1 ${DOT_GAP * k}"/>`,
-    `<circle cx="${X(ORIGIN.x)}" cy="${Y(ORIGIN.y)}" r="${ORIGIN.r * k}" fill="${v.origin}"/>`,
-    `<circle cx="${X(ORIGIN.x)}" cy="${Y(ORIGIN.y)}" r="${8.5 * k}" fill="${v.originCore}"/>`,
-    `<circle cx="${X(DEST.x)}" cy="${Y(DEST.y)}" r="${DEST.r * k}" fill="${v.dest}"/>`,
-    `<circle cx="${X(DEST.x)}" cy="${Y(DEST.y)}" r="${14 * k}" fill="${v.destCore}"/>`,
+    `<circle cx="${X(256)}" cy="${Y(256)}" r="${152 * k}" fill="none" stroke="${v.ring}" stroke-width="${26 * k}"/>`,
+    `<circle cx="${X(256)}" cy="${Y(256)}" r="${92 * k}" fill="none" stroke="${v.inner}" stroke-width="${16 * k}"/>`,
+    `<path d="M${X(256)} ${Y(80)}v${48 * k}M${X(256)} ${Y(384)}v${48 * k}M${X(80)} ${Y(256)}h${48 * k}M${X(384)} ${Y(256)}h${48 * k}" stroke="${v.ring}" stroke-width="${24 * k}" stroke-linecap="round"/>`,
+    `<path d="${route}" fill="none" stroke="${v.route}" stroke-width="${27 * k}" stroke-linecap="round" stroke-dasharray="0.1 ${48 * k}"/>`,
+    `<circle cx="${X(256)}" cy="${Y(256)}" r="${24 * k}" fill="${v.center}"/>`,
+    `<path d="M${X(360)} ${Y(144)}c${30 * k} 0 ${48 * k} ${19 * k} ${48 * k} ${42 * k} 0 ${32 * k} ${-48 * k} ${70 * k} ${-48 * k} ${70 * k}s${-48 * k} ${-38 * k} ${-48 * k} ${-70 * k}c0 ${-23 * k} ${18 * k} ${-42 * k} ${48 * k} ${-42 * k}z" fill="${v.pin}"/>`,
+    `<circle cx="${X(360)}" cy="${Y(186)}" r="${18 * k}" fill="${v.pinCore}"/>`,
   ].join('\n  ');
 }
 const svgIcon = (v, { rounded = true, scale = 1, title = 'سفرة Sfraa' } = {}) =>
@@ -119,7 +124,7 @@ const svgIcon = (v, { rounded = true, scale = 1, title = 'سفرة Sfraa' } = {}
 function svgLockup(onDark, rtl = true) {
   const v = onDark ? VARIANTS.dark : VARIANTS.primary;
   const word = onDark ? C.paper : C.petrol;
-  const sub = onDark ? '#cbbfa5' : C.muted;
+  const sub = onDark ? '#d8cbb2' : C.muted;
   const iconX = rtl ? 340 : 20;
   const textX = rtl ? 308 : 252;
   const anchor = rtl ? 'end' : 'start';
@@ -137,14 +142,11 @@ function svgLockup(onDark, rtl = true) {
 `;
 }
 const faviconSvg = () => {
-  const v = VARIANTS.primary, k = 64 / 512;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="سفرة Sfraa">
+  const v = VARIANTS.primary;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="سفرة Sfraa">
   <title>سفرة — sfraa</title>
-  <rect width="64" height="64" rx="14" fill="${v.bg}"/>
-  <path d="${pathD(k)}" fill="none" stroke="${v.route}" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="0.1 5.6"/>
-  <circle cx="${ORIGIN.x * k}" cy="${ORIGIN.y * k}" r="3.4" fill="${v.origin}"/>
-  <circle cx="${DEST.x * k}" cy="${DEST.y * k}" r="5.0" fill="${v.dest}"/>
-  <circle cx="${DEST.x * k}" cy="${DEST.y * k}" r="1.9" fill="${v.destCore}"/>
+  <rect width="512" height="512" rx="112" fill="${v.bg}"/>
+  ${markGroup(v)}
 </svg>
 `;
 };
@@ -179,6 +181,25 @@ class Canvas {
       for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++)
         this.blend(x, y, rgb, Math.min(1, Math.max(0, r + 0.5 - Math.hypot(x + 0.5 - cx, y + 0.5 - cy))));
   }
+  ring(cx, cy, r, width, color) {
+    const rgb = hex(color);
+    for (let y = Math.floor(cy - r - width); y <= cy + r + width; y++)
+      for (let x = Math.floor(cx - r - width); x <= cx + r + width; x++) {
+        const d = Math.abs(Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r);
+        this.blend(x, y, rgb, Math.min(1, Math.max(0, width / 2 + 0.5 - d)));
+      }
+  }
+  line(x0, y0, x1, y1, width, color) {
+    const steps = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+    for (let i = 0; i <= steps; i++) this.circle(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps, width / 2, color);
+  }
+  polygon(pts, color) {
+    const rgb = hex(color), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const inside = (x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++)
+      for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++)
+        if (inside(x + 0.5, y + 0.5)) this.blend(x, y, rgb, 1);
+  }
   /** Area-average downscale (premultiplied, so transparent edges stay clean). */
   downscale(w, h = w) {
     const out = new Canvas(w, h), sx = this.w / w, sy = this.h / h;
@@ -199,6 +220,24 @@ class Canvas {
     return out;
   }
 }
+function drawMark(cv, v, k, c) {
+  const X = (x) => c + (x - 256) * k, Y = (y) => c + (y - 256) * k;
+  cv.ring(X(256), Y(256), 152 * k, 26 * k, v.ring);
+  cv.ring(X(256), Y(256), 92 * k, 16 * k, v.inner);
+  cv.line(X(256), Y(80), X(256), Y(128), 24 * k, v.ring);
+  cv.line(X(256), Y(384), X(256), Y(432), 24 * k, v.ring);
+  cv.line(X(80), Y(256), X(128), Y(256), 24 * k, v.ring);
+  cv.line(X(384), Y(256), X(432), Y(256), 24 * k, v.ring);
+  // dashed route dots along a gentle S-curve
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10, x = 160 + 200 * t, y = 344 - 120 * t + 28 * Math.sin(t * Math.PI * 1.35);
+    if (i % 2 === 0) cv.circle(X(x), Y(y), 13.5 * k, v.route);
+  }
+  cv.circle(X(256), Y(256), 24 * k, v.center);
+  cv.polygon([[X(322), Y(205)], [X(398), Y(205)], [X(360), Y(258)]], v.pin);
+  cv.circle(X(360), Y(186), 48 * k, v.pin);
+  cv.circle(X(360), Y(186), 18 * k, v.pinCore);
+}
 /** Render the mark. `size` = output px; supersampled then box-downscaled. */
 function renderIcon(size, v, { rounded = true, scale = 1, bg = true, circleMask = false } = {}) {
   const ss = size >= 2048 ? 1 : size >= 1024 ? 2 : 4;
@@ -208,12 +247,7 @@ function renderIcon(size, v, { rounded = true, scale = 1, bg = true, circleMask 
     if (rounded) cv.roundedRect(0, 0, S, S, S * (112 / 512), v.bg);
     else cv.fill(v.bg);
   }
-  const X = (x) => c + (x - 256) * k, Y = (y) => c + (y - 256) * k;
-  for (const [x, y] of DOTS) cv.circle(X(x), Y(y), DOT_R * k, v.route);
-  cv.circle(X(ORIGIN.x), Y(ORIGIN.y), ORIGIN.r * k, v.origin);
-  cv.circle(X(ORIGIN.x), Y(ORIGIN.y), 8.5 * k, v.originCore);
-  cv.circle(X(DEST.x), Y(DEST.y), DEST.r * k, v.dest);
-  cv.circle(X(DEST.x), Y(DEST.y), 14 * k, v.destCore);
+  drawMark(cv, v, k, c);
   if (circleMask) { // legacy Android round icon
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const d = Math.hypot(x + 0.5 - c, y + 0.5 - c) - c;
@@ -227,13 +261,7 @@ function renderIcon(size, v, { rounded = true, scale = 1, bg = true, circleMask 
 function renderSplash(size = 2732) {
   const cv = new Canvas(size);
   cv.fill(C.petrolDeep);
-  const v = VARIANTS.dark, k = (size * 0.34) / 512, c = size / 2;
-  const X = (x) => c + (x - 256) * k, Y = (y) => c + (y - 256) * k;
-  for (const [x, y] of DOTS) cv.circle(X(x), Y(y), DOT_R * k, v.route);
-  cv.circle(X(ORIGIN.x), Y(ORIGIN.y), ORIGIN.r * k, v.origin);
-  cv.circle(X(ORIGIN.x), Y(ORIGIN.y), 8.5 * k, v.originCore);
-  cv.circle(X(DEST.x), Y(DEST.y), DEST.r * k, v.dest);
-  cv.circle(X(DEST.x), Y(DEST.y), 14 * k, v.destCore);
+  drawMark(cv, VARIANTS.dark, (size * 0.34) / 512, size / 2);
   return cv;
 }
 
@@ -346,12 +374,12 @@ function main() {
   };
   write('src/app/api/icon/iconData.generated.ts',
     '// GENERATED by scripts/generate-brand-assets.mjs — do not edit by hand.\n' +
-    '// Sfraa route-mark icons as base64 PNG, served by ./[name]/route.ts.\n' +
+    '// Sfraa table-compass icons as base64 PNG, served by ./[name]/route.ts.\n' +
     'export const ICONS: Record<string, string> = {\n' +
     Object.entries(apiIcons).map(([k, b]) => `  '${k}': '${b.toString('base64')}',`).join('\n') +
     '\n};\n');
 
-  /* PWA manifest — petrol theme on paper (was purple #6d28d9) */
+  /* PWA manifest — soft teal theme on cream (was purple #6d28d9) */
   write('public/manifest.webmanifest', JSON.stringify({
     name: 'sfraa — سفرة | تجارب سفر حقيقية',
     short_name: 'سفرة',
@@ -380,7 +408,7 @@ function main() {
     write(`${res}/values/ic_launcher_background.xml`,
       `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${C.petrol.toUpperCase()}</color>\n</resources>\n`);
     write(`${res}/drawable/ic_launcher_background.xml`,
-      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Sfraa petrol field behind the adaptive-icon route mark. -->\n` +
+      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Sfraa soft-teal field behind the table-compass mark. -->\n` +
       `<vector xmlns:android="http://schemas.android.com/apk/res/android"\n` +
       `    android:width="108dp" android:height="108dp"\n` +
       `    android:viewportWidth="108" android:viewportHeight="108">\n` +
@@ -391,17 +419,19 @@ function main() {
       `    <path android:fillColor="${fill}" android:pathData="M${(cx - r).toFixed(2)},${cy.toFixed(2)}` +
       `a${r.toFixed(2)},${r.toFixed(2)} 0 1,0 ${(2 * r).toFixed(2)},0a${r.toFixed(2)},${r.toFixed(2)} 0 1,0 ${(-2 * r).toFixed(2)},0" />`;
     write(`${res}/drawable-v24/ic_launcher_foreground.xml`,
-      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Sfraa route mark: dashed «س» route, clay origin, saffron destination.\n` +
+      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Sfraa table-compass mark: round table, compass rings, apricot pin.\n` +
       `     Generated by scripts/generate-brand-assets.mjs; mipmap PNGs are the\n` +
       `     set the adaptive icon actually references. -->\n` +
       `<vector xmlns:android="http://schemas.android.com/apk/res/android"\n` +
       `    android:width="108dp" android:height="108dp"\n` +
       `    android:viewportWidth="108" android:viewportHeight="108">\n` +
-      DOTS.map(([x, y]) => circ(X(x), Y(y), DOT_R * k, C.paper.toUpperCase())).join('\n') + '\n' +
-      circ(X(ORIGIN.x), Y(ORIGIN.y), ORIGIN.r * k, C.clay.toUpperCase()) + '\n' +
-      circ(X(ORIGIN.x), Y(ORIGIN.y), 8.5 * k, C.paper.toUpperCase()) + '\n' +
-      circ(X(DEST.x), Y(DEST.y), DEST.r * k, C.saffron.toUpperCase()) + '\n' +
-      circ(X(DEST.x), Y(DEST.y), 14 * k, C.petrol.toUpperCase()) + '\n</vector>\n');
+      `    <path android:strokeColor="${C.cream.toUpperCase()}" android:strokeWidth="${(26 * k).toFixed(2)}" android:fillColor="#00000000" android:pathData="M${X(104)},${Y(256)}a${(152 * k).toFixed(2)},${(152 * k).toFixed(2)} 0 1,0 ${(304 * k).toFixed(2)},0a${(152 * k).toFixed(2)},${(152 * k).toFixed(2)} 0 1,0 ${(-304 * k).toFixed(2)},0" />
+` +
+      `    <path android:strokeColor="${C.sageLight.toUpperCase()}" android:strokeWidth="${(16 * k).toFixed(2)}" android:fillColor="#00000000" android:pathData="M${X(164)},${Y(256)}a${(92 * k).toFixed(2)},${(92 * k).toFixed(2)} 0 1,0 ${(184 * k).toFixed(2)},0a${(92 * k).toFixed(2)},${(92 * k).toFixed(2)} 0 1,0 ${(-184 * k).toFixed(2)},0" />
+` +
+      circ(X(256), Y(256), 24 * k, C.cream.toUpperCase()) + '\n' +
+      circ(X(360), Y(186), 48 * k, C.apricot.toUpperCase()) + '\n' +
+      circ(X(360), Y(186), 18 * k, C.petrol.toUpperCase()) + '\n</vector>\n');
     const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
     const fg432 = renderIcon(432, P, { bg: false, scale: 0.76 });
     const legacy192 = rounded1024.downscale(192);
@@ -476,7 +506,7 @@ def lockup(on_dark, path, W=1240, H=534):
     img.alpha_composite(ic, (W - 444 - 44, 45))          # RTL: mark at right
     d = ImageDraw.Draw(img)
     word = C['paper'] if on_dark else C['petrol']
-    sub = '#cbbfa5' if on_dark else C['muted']
+    sub = '#d8cbb2' if on_dark else C['muted']
     right = W - 444 - 44 - 64
     d.text((right, 72), 'سفرة', font=font(AR, 200), fill=word, anchor='ra', direction='rtl', language='ar')
     spaced(d, (0, 378), 'sfraa', font(LAT, 88), sub, 28, anchor_right=right - 6)
@@ -497,7 +527,7 @@ og.save(os.path.join(root, 'public/brand/og-1200x630.png')); print('text asset: 
 fg = Image.new('RGB', (1024, 500), C['petrolDeep']); d = ImageDraw.Draw(fg)
 fg.paste(icon.resize((300, 300), Image.LANCZOS), (660, 100), icon.resize((300, 300), Image.LANCZOS))
 d.text((610, 102), 'سفرة', font=font(AR, 136), fill=C['paper'], anchor='ra', direction='rtl', language='ar')
-spaced(d, (0, 302), 'sfraa', font(LAT, 54), '#cbbfa5', 16, anchor_right=604)
+spaced(d, (0, 302), 'sfraa', font(LAT, 54), '#d8cbb2', 16, anchor_right=604)
 d.text((610, 392), 'تجارب حقيقية بأسعار واضحة', font=font(AR, 42),
        fill=C['paper'], anchor='ra', direction='rtl', language='ar')
 fg.save(os.path.join(root, 'public/brand/feature-graphic-1024x500.png'))

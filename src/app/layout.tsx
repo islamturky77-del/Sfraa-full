@@ -77,8 +77,8 @@ export const viewport: Viewport = {
   // Lets env(safe-area-inset-*) work for the mobile bottom nav (notched phones).
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#073b3a' },
-    { media: '(prefers-color-scheme: dark)', color: '#041f1e' },
+    { media: '(prefers-color-scheme: light)', color: '#14575a' },
+    { media: '(prefers-color-scheme: dark)', color: '#102e30' },
   ],
 };
 

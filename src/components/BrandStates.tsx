@@ -1,34 +1,24 @@
 /**
  * Branded empty / loading / error / not-found states (brand wave A).
- * One visual language everywhere: the dashed route mark ending in the
- * saffron destination dot, warm Egyptian copy, a clear next step.
+ * One visual language everywhere: the table-compass mark: a round table that is also a compass, warm Egyptian copy, a clear next step.
  * No emoji as icons (DESIGN.md). Server- and client-safe: no hooks;
  * interactive bits (retry) arrive as props from the route error page.
  * Styles live in globals.css (.brand-state, .skeleton, .reveal).
  */
 import Link from 'next/link';
 
-/** The سفرة route mark: dashed path (like the letter س) to a saffron dot. */
+/** The سفرة table-compass mark: round table + compass + route + pin. */
 export function RouteMark({ size = 72, animated = false }: { size?: number; animated?: boolean }) {
   return (
-    <svg
-      width={size}
-      height={Math.round(size * 0.72)}
-      viewBox="0 0 100 72"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M12 58c14-26 24-8 38-22 10-10 22-12 36-9"
-        stroke="var(--accent-strong)"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeDasharray="1 9"
-        className={animated ? 'route-animated' : undefined}
-      />
-      <circle cx="12" cy="58" r="6" fill="var(--brand-clay)" />
-      <circle cx="88" cy="27" r="8" fill="var(--brand-saffron)" className={animated ? 'pulse-dot' : undefined} />
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+      <rect width="64" height="64" rx="15" fill="var(--brand-petrol)" />
+      <circle cx="32" cy="32" r="19" stroke="#fbf6ec" strokeWidth="3.2" />
+      <circle cx="32" cy="32" r="11.5" stroke="#a8c3a5" strokeWidth="2" />
+      <path d="M32 10v6M32 48v6M10 32h6M48 32h6" stroke="#fbf6ec" strokeWidth="3" strokeLinecap="round" />
+      <path d="M20 43c6-9 10-3 15-9 3-4 6-6 10-6" stroke="var(--brand-apricot)" strokeWidth="3.4" strokeLinecap="round" strokeDasharray="0.1 6" className={animated ? 'route-animated' : undefined} />
+      <circle cx="32" cy="32" r="3" fill="#fbf6ec" />
+      <path d="M45 18c3.8 0 6 2.4 6 5.2 0 4-6 8.8-6 8.8s-6-4.8-6-8.8C39 20.4 41.2 18 45 18z" fill="var(--brand-apricot)" className={animated ? 'pulse-dot' : undefined} />
+      <circle cx="45" cy="23.2" r="2.2" fill="var(--brand-petrol)" />
     </svg>
   );
 }

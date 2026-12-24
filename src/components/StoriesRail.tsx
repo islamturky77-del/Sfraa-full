@@ -36,14 +36,14 @@ import { GiftModal } from './GiftModal';
 import type { GiftRecipient } from './GiftModal';
 import type { StoryRow } from '@/lib/types';
 
-const PURPLE = '#073b3a';
-const PURPLE_DARK = '#052e2d';
-const GOLD = '#e9a23b';
-const GOLD_BG = '#f7ead2';
-const INK = '#17201d';
-const DIM = '#5d6a64';
-const BORDER = '#ddd2bf';
-const CARD_BG = '#fffdf8';
+const PURPLE = '#14575a';
+const PURPLE_DARK = '#0e4448';
+const GOLD = '#f0b27a';
+const GOLD_BG = '#fbe8d2';
+const INK = '#20302e';
+const DIM = '#5f6f68';
+const BORDER = '#e3d8c6';
+const CARD_BG = '#fffdf7';
 
 const sectionTitle: CSSProperties = { fontSize: '1.35rem', margin: '1.6rem 0 0.2rem' };
 const sectionSub: CSSProperties = { color: DIM, margin: '0 0 0.8rem' };
@@ -286,7 +286,7 @@ export function StoriesRail() {
                     height: '100%',
                     borderRadius: '50%',
                     overflow: 'hidden',
-                    background: '#e7efec',
+                    background: '#e6efe7',
                     border: '3px solid #fff',
                   }}
                 >
@@ -630,10 +630,10 @@ export function HomeGiftSection({ recipients }: { recipients: GiftRecipient[] })
         مسافرك المفضل — وآخر ٥ هدايا في القائمة هي الأفخم والأغلى على الإطلاق.
       </p>
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
-        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           هدايا أرسلتها: <b>{myCount}</b>
         </span>
-        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           إجمالي دعمك: <b dir="ltr">{fmtUsd(myTotalCents)}</b>
         </span>
       </div>
@@ -999,11 +999,11 @@ export function AtlasSection({
               <span style={{ background: GOLD_BG, color: '#92600a', borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                 {placeCounts[c.code] ?? 0} مكانًا مشهورًا
               </span>
-              <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
+              <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                 📱 {appCounts[c.code] ?? 0} تطبيقًا
               </span>
               {c.experience_count > 0 && (
-                <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
+                <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.1rem 0.55rem', fontSize: '0.78rem', fontWeight: 700 }}>
                   ✈️ {c.experience_count} تجربة
                 </span>
               )}
@@ -1248,10 +1248,10 @@ export function PwaInstallSection() {
       <h2 style={sectionTitle}>📲 ثبّت sfraa على موبايلك</h2>
       <p style={sectionSub}>افتح التطبيق بملء الشاشة من الشاشة الرئيسية — مجاني، بدون متجر تطبيقات.</p>
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
-        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           ⚡ فتح فوري بملء الشاشة
         </span>
-        <span style={{ background: '#e7efec', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+        <span style={{ background: '#e6efe7', color: PURPLE_DARK, borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
           🆓 مجاني — بدون متجر تطبيقات
         </span>
         <span style={{ background: '#dcfce7', color: '#166534', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>

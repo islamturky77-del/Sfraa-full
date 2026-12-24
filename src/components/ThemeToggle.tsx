@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { THEME_STORAGE_KEY, type Theme } from '@/lib/theme';
 
-const THEME_COLORS: Record<Theme, string> = { light: '#073b3a', dark: '#041f1e' };
+const THEME_COLORS: Record<Theme, string> = { light: '#14575a', dark: '#102e30' };
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;

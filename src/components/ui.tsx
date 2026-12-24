@@ -25,7 +25,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="topbar">
         <div className="topbar-inner">
           <Link href="/" className="logo" aria-label="سفرة — الرئيسية">
-            <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#073b3a"/><path d="M14 42c7-14 12-4 18-12 5-7 10-8 16-6" fill="none" stroke="#f7f0e3" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="14" cy="42" r="4" fill="#c8552e"/><circle cx="49" cy="24" r="5" fill="#e9a23b"/></svg>
+            <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#14575a"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fbf6ec" strokeWidth="3.2"/><circle cx="32" cy="32" r="11.5" fill="none" stroke="#a8c3a5" strokeWidth="2"/><path d="M32 10v6M32 48v6M10 32h6M48 32h6" stroke="#fbf6ec" strokeWidth="3" strokeLinecap="round"/><path d="M20 43c6-9 10-3 15-9 3-4 6-6 10-6" fill="none" stroke="#f0b27a" strokeWidth="3.4" strokeLinecap="round" strokeDasharray="0.1 6"/><circle cx="32" cy="32" r="3" fill="#fbf6ec"/><path d="M45 18c3.8 0 6 2.4 6 5.2 0 4-6 8.8-6 8.8s-6-4.8-6-8.8C39 20.4 41.2 18 45 18z" fill="#f0b27a"/><circle cx="45" cy="23.2" r="2.2" fill="#14575a"/></svg>
             <span>سفرة <small>SFRAA</small></span>
           </Link>
           <nav className="nav">

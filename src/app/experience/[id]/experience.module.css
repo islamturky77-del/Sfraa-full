@@ -5,15 +5,15 @@
    photo scrim, authored SVG icons only. */
 
 .page {
-  --exp-card: var(--surface-card, var(--card, #fffdf8));
+  --exp-card: var(--surface-card, var(--card, #fffdf7));
   --exp-raised: var(--surface-raised, var(--card, #ffffff));
-  --exp-muted-bg: var(--surface-muted, #efe4cf);
-  --exp-ink: var(--text-primary, var(--ink, #17201d));
-  --exp-muted: var(--text-muted, var(--muted, #5d6a64));
-  --exp-line: var(--border-line, var(--border, #ddd2bf));
-  --exp-accent: var(--accent-strong, var(--brand-petrol, #073b3a));
-  --exp-saffron: var(--accent-saffron, var(--brand-saffron, #e9a23b));
-  --exp-clay: var(--accent-clay-text, var(--brand-clay, #c8552e));
+  --exp-muted-bg: var(--surface-muted, #f3e9d7);
+  --exp-ink: var(--text-primary, var(--ink, #20302e));
+  --exp-muted: var(--text-muted, var(--muted, #5f6f68));
+  --exp-line: var(--border-line, var(--border, #e3d8c6));
+  --exp-accent: var(--accent-strong, var(--brand-petrol, #14575a));
+  --exp-saffron: var(--accent-saffron, var(--brand-saffron, #f0b27a));
+  --exp-clay: var(--accent-clay-text, var(--brand-clay, #c96f4a));
   --exp-shadow: var(--shadow-card, 0 10px 30px rgba(7, 59, 58, 0.08));
   color: var(--exp-ink);
   min-width: 0;
@@ -35,8 +35,8 @@
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  background: var(--brand-petrol-deep, #052e2d);
-  color: #f7f0e3;
+  background: var(--brand-petrol-deep, #0e4448);
+  color: #fbf6ec;
 }
 @media (min-width: 720px) {
   .hero { margin-inline: 0; border-radius: 24px; }
@@ -47,7 +47,7 @@
   object-fit: cover; object-position: center 38%;
   display: block;
 }
-.heroFallback { background-color: var(--brand-petrol-deep, #052e2d); }
+.heroFallback { background-color: var(--brand-petrol-deep, #0e4448); }
 .heroOverlay {
   position: relative; z-index: 1; width: 100%;
   padding: clamp(4.5rem, 14vw, 7rem) clamp(1rem, 4vw, 2.2rem) clamp(1.2rem, 3vw, 1.8rem);
@@ -66,7 +66,7 @@
   margin: 0;
   font-size: clamp(1.9rem, 5.6vw, 3.4rem);
   font-weight: 700; line-height: 1.3;
-  color: #f7f0e3;
+  color: #fbf6ec;
   max-width: 22ch;
   text-wrap: balance;
 }
@@ -82,13 +82,13 @@
   min-height: 36px; padding: 0.3rem 0.8rem;
   background: rgba(247, 240, 227, 0.14);
   border: 1px solid rgba(247, 240, 227, 0.4);
-  color: #f7f0e3; border-radius: 999px;
+  color: #fbf6ec; border-radius: 999px;
   font-size: 0.88rem; font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .chipGold {
-  background: var(--brand-saffron, #e9a23b);
-  border-color: var(--brand-saffron, #e9a23b);
+  background: var(--brand-saffron, #f0b27a);
+  border-color: var(--brand-saffron, #f0b27a);
   color: #2a1a05; font-weight: 800;
 }
 
@@ -98,7 +98,7 @@
   display: flex; align-items: stretch; gap: 0.6rem;
   margin: 0 -1rem;
   padding: 0.55rem 1rem;
-  background: var(--surface-card, var(--card, #fffdf8));
+  background: var(--surface-card, var(--card, #fffdf7));
   border-bottom: 2px solid var(--exp-saffron);
   box-shadow: 0 8px 24px rgba(4, 31, 30, 0.14);
 }
@@ -137,10 +137,10 @@
   display: inline-flex; align-items: center; gap: 0.25rem;
   min-height: 44px; padding: 0.5rem 0.9rem; flex: 0 0 auto;
   align-self: center;
-  background: var(--brand-petrol, #073b3a); color: #f7f0e3;
+  background: var(--brand-petrol, #14575a); color: #fbf6ec;
   border-radius: 12px; font-weight: 700; white-space: nowrap;
 }
-.summaryCta:hover { text-decoration: none; background: var(--brand-petrol-deep, #052e2d); }
+.summaryCta:hover { text-decoration: none; background: var(--brand-petrol-deep, #0e4448); }
 @media (max-width: 560px) {
   .summaryWide { display: none; } /* best-time stays in the tips section */
   .summaryItems { gap: 0.2rem 0.9rem; }
@@ -205,7 +205,7 @@
   min-width: 0;
 }
 .tipGold { border-top-color: var(--exp-saffron); }
-.tipClay { border-top-color: var(--brand-clay, #c8552e); }
+.tipClay { border-top-color: var(--brand-clay, #c96f4a); }
 .tipCard h3 {
   margin: 0 0 0.4rem; font-size: 1.05rem;
   display: flex; align-items: center; gap: 0.45rem;
@@ -261,8 +261,8 @@
 .mapDot { fill: var(--exp-line); }
 .mapLine { stroke: var(--exp-line); stroke-width: 1; stroke-dasharray: 3 4; }
 .mapPulse { fill: none; stroke: var(--exp-saffron); stroke-width: 1.6; opacity: 0.65; }
-.mapPin { fill: var(--brand-clay, #c8552e); stroke: var(--exp-card); stroke-width: 2; }
-.mapPinCore { fill: #f7f0e3; }
+.mapPin { fill: var(--brand-clay, #c96f4a); stroke: var(--exp-card); stroke-width: 2; }
+.mapPinCore { fill: #fbf6ec; }
 .sideText { margin: 0.8rem 0 0; }
 .sideNote { display: block; color: var(--exp-muted); font-size: 0.85rem; margin-top: 0.2rem; }
 .sideLinks { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.9rem; }
@@ -274,7 +274,7 @@
   border: 2px solid var(--exp-saffron);
 }
 .avatar {
-  background: var(--brand-petrol, #073b3a); color: #f7f0e3;
+  background: var(--brand-petrol, #14575a); color: #fbf6ec;
   display: flex; align-items: center; justify-content: center;
   font-size: 1.45rem; font-weight: 800;
 }
@@ -326,14 +326,14 @@
 .planHead h3 .icon { color: var(--exp-accent); }
 .planLux .planHead h3 .icon { color: var(--exp-clay); }
 .total {
-  background: var(--brand-saffron, #e9a23b); color: #2a1a05;
+  background: var(--brand-saffron, #f0b27a); color: #2a1a05;
   border-radius: 999px; padding: 0.25rem 0.9rem;
   font-weight: 800; white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .totalEco {
-  background: var(--badge-petrol-bg, #e7efec);
-  color: var(--badge-petrol-fg, var(--brand-petrol, #073b3a));
+  background: var(--badge-petrol-bg, #e6efe7);
+  color: var(--badge-petrol-fg, var(--brand-petrol, #14575a));
 }
 .receipt { margin: 0.4rem 0 0.8rem; }
 .receiptRow {
@@ -355,7 +355,7 @@
 .planDetails .icon { color: var(--exp-accent); }
 .estNote {
   display: flex; gap: 0.45rem; align-items: flex-start;
-  background: var(--notice-bg, #fff8ea); color: var(--notice-fg, #5c430f);
+  background: var(--notice-bg, #fff8ea); color: var(--notice-fg, #6f4a1d);
   border: 1px dashed var(--exp-saffron); border-radius: 12px;
   padding: 0.55rem 0.8rem; font-size: 0.88rem; margin: 0.7rem 0;
 }
@@ -376,13 +376,13 @@
 .dayDot {
   position: relative; z-index: 1; flex: 0 0 auto;
   width: 32px; height: 32px; border-radius: 50%;
-  background: var(--brand-petrol, #073b3a); color: #f7f0e3;
+  background: var(--brand-petrol, #14575a); color: #fbf6ec;
   border: 2px solid var(--exp-saffron);
   display: flex; align-items: center; justify-content: center;
   font-weight: 800; font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
-.planLux .dayDot { background: var(--brand-saffron, #e9a23b); color: #2a1a05; }
+.planLux .dayDot { background: var(--brand-saffron, #f0b27a); color: #2a1a05; }
 .day p { margin: 0.15rem 0 0; overflow-wrap: break-word; }
 .emptyMini {
   display: flex; align-items: center; gap: 0.6rem;
@@ -430,25 +430,25 @@
 .stateCard {
   max-width: 72ch;
   text-align: center;
-  background: var(--surface-card, var(--card, #fffdf8));
-  border: 1px dashed var(--accent-saffron, var(--brand-saffron, #e9a23b));
+  background: var(--surface-card, var(--card, #fffdf7));
+  border: 1px dashed var(--accent-saffron, var(--brand-saffron, #f0b27a));
   border-radius: 20px;
   padding: 2.2rem 1.4rem;
   margin: 1.6rem auto;
-  color: var(--text-primary, var(--ink, #17201d));
+  color: var(--text-primary, var(--ink, #20302e));
   box-shadow: var(--shadow-card, 0 10px 30px rgba(7, 59, 58, 0.08));
 }
 .stateIcon {
   display: inline-flex; align-items: center; justify-content: center;
   width: 64px; height: 64px; border-radius: 50%;
-  background: var(--badge-petrol-bg, #e7efec);
-  color: var(--accent-strong, var(--brand-petrol, #073b3a));
-  border: 2px dashed var(--accent-saffron, var(--brand-saffron, #e9a23b));
+  background: var(--badge-petrol-bg, #e6efe7);
+  color: var(--accent-strong, var(--brand-petrol, #14575a));
+  border: 2px dashed var(--accent-saffron, var(--brand-saffron, #f0b27a));
 }
 .stateTitle { margin: 1rem 0 0.4rem; font-size: 1.45rem; }
 .stateText {
   margin: 0.35rem auto; max-width: 46ch;
-  color: var(--text-muted, var(--muted, #5d6a64));
+  color: var(--text-muted, var(--muted, #5f6f68));
 }
 .stateActions {
   display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center;
@@ -459,7 +459,7 @@
 .skelHero {
   margin: 0.5rem -1rem 0;
   min-height: clamp(380px, 62svh, 560px);
-  background: var(--brand-petrol-deep, #052e2d);
+  background: var(--brand-petrol-deep, #0e4448);
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: clamp(1.2rem, 4vw, 2.2rem);
 }
@@ -471,10 +471,10 @@
 .skelChips span { height: 2rem; width: 6.5rem; border-radius: 999px; background: rgba(247, 240, 227, 0.22); }
 .skelBar {
   height: 4.2rem; margin: 0 -1rem 1.4rem;
-  background: var(--surface-card, var(--card, #fffdf8));
-  border-bottom: 2px solid var(--accent-saffron, var(--brand-saffron, #e9a23b));
+  background: var(--surface-card, var(--card, #fffdf7));
+  border-bottom: 2px solid var(--accent-saffron, var(--brand-saffron, #f0b27a));
 }
-@media (min-width: 720px) { .skelBar { margin-inline: 0; margin-top: 1rem; border-radius: 16px; border: 1px solid var(--border-line, var(--border, #ddd2bf)); border-bottom: 2px solid var(--accent-saffron, var(--brand-saffron, #e9a23b)); } }
+@media (min-width: 720px) { .skelBar { margin-inline: 0; margin-top: 1rem; border-radius: 16px; border: 1px solid var(--border-line, var(--border, #e3d8c6)); border-bottom: 2px solid var(--accent-saffron, var(--brand-saffron, #f0b27a)); } }
 .skelLine {
   height: 1rem; border-radius: 0.5rem;
   background: var(--skeleton, #e9dfc9); margin: 0.8rem 0;
@@ -483,9 +483,9 @@
 @media (min-width: 820px) { .skelPlans { grid-template-columns: 1fr 1fr; } }
 .skelCard {
   min-height: 190px; border-radius: 18px;
-  background: var(--surface-card, var(--card, #fffdf8));
-  border: 1px solid var(--border-line, var(--border, #ddd2bf));
-  border-top: 4px solid var(--accent-strong, var(--brand-petrol, #073b3a));
+  background: var(--surface-card, var(--card, #fffdf7));
+  border: 1px solid var(--border-line, var(--border, #e3d8c6));
+  border-top: 4px solid var(--accent-strong, var(--brand-petrol, #14575a));
 }
 @keyframes expPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 .skelPulse { animation: expPulse 1.4s ease-in-out infinite; }

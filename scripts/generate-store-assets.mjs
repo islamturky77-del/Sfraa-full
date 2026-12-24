@@ -57,7 +57,7 @@ const TARGETS = [
   { dir: 'ios-1290x2796', w: 1290, h: 2796 }, // App Store iPhone 6.7"
   { dir: 'play-1080x1920', w: 1080, h: 1920 }, // Google Play phone
 ];
-const C = { petrol: '#073b3a', petrolDeep: '#052e2d', saffron: '#e9a23b', clay: '#c8552e', paper: '#f7f0e3', muted: '#5d6a64' };
+const C = { petrol: '#14575a', petrolDeep: '#0e4448', saffron: '#f0b27a', clay: '#c96f4a', paper: '#fbf6ec', muted: '#5f6f68' };
 
 const missing = SLIDES.filter((s) => !existsSync(join(RAW, s.file)));
 if (missing.length && !PLACEHOLDER) {
@@ -93,7 +93,7 @@ def frame(slide, target, raw_path, out_path, placeholder):
     petrol = slide['theme'] == 'petrol'
     bg = C['petrolDeep'] if petrol else C['paper']
     fg = C['paper'] if petrol else C['petrol']
-    sub = '#cbbfa5' if petrol else C['muted']
+    sub = '#d8cbb2' if petrol else C['muted']
     img = Image.new('RGB', (W, H), bg); d = ImageDraw.Draw(img)
     # saffron destination dot + wordmark, top-right (RTL start)
     d.ellipse([W - 150*u, 92*u, W - 92*u, 150*u], fill=C['saffron'])
@@ -108,7 +108,7 @@ def frame(slide, target, raw_path, out_path, placeholder):
     shot_w = int(W * 0.76); shot_x = (W - shot_w) // 2; shot_y = int(622 * u)
     if placeholder:
         shot_h = int(shot_w * 2.05)
-        shot = Image.new('RGB', (shot_w, shot_h), '#ddd2bf'); sd = ImageDraw.Draw(shot)
+        shot = Image.new('RGB', (shot_w, shot_h), '#e3d8c6'); sd = ImageDraw.Draw(shot)
         sd.text((shot_w//2, shot_h//2 - 120*u), 'PLACEHOLDER', font=font(int(72*u), latin=True),
                 fill=C['clay'], anchor='ma')
         sd.text((shot_w//2, shot_h//2), 'استبدل بلقطة حقيقية من المعاينة',
@@ -129,7 +129,7 @@ def frame(slide, target, raw_path, out_path, placeholder):
     img.paste(shot, (shot_x, shot_y), rounded_mask(shot_w, shot_h, int(64*u)))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([shot_x, shot_y, shot_x + shot_w - 1, shot_y + shot_h - 1],
-                        int(64*u), outline=C['saffron'] if petrol else '#ddd2bf',
+                        int(64*u), outline=C['saffron'] if petrol else '#e3d8c6',
                         width=max(2, int(4*u)))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     img.save(out_path); print(' ', out_path, img.size)

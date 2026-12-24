@@ -4,7 +4,7 @@
 .icon { flex: 0 0 auto; vertical-align: -3px; }
 .hero {
   background: var(--brand-petrol-deep);
-  color: #f7f0e3;
+  color: #fbf6ec;
   border: 1px solid var(--border-line);
   border-radius: 24px;
   padding: clamp(1.4rem, 4vw, 2.2rem) 1.4rem;
@@ -15,7 +15,7 @@
 }
 .hero h1 {
   margin: 0 0 0.3rem;
-  color: #f7f0e3;
+  color: #fbf6ec;
   font-size: clamp(1.6rem, 5vw, 2.2rem);
   line-height: 1.3;
   display: flex;
@@ -102,7 +102,7 @@
   height: 44px;
   border-radius: 50%;
   background: var(--brand-petrol);
-  color: #f7f0e3;
+  color: #fbf6ec;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -113,7 +113,7 @@
 }
 .heroLinks { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin: 1rem 0 0; }
 .heroLinks a {
-  color: #f7f0e3;
+  color: #fbf6ec;
   border: 1px solid rgba(247, 240, 227, 0.55);
   border-radius: 999px;
   padding: 0.3rem 0.9rem;

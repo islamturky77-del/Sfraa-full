@@ -25,11 +25,11 @@ font wherever it is loaded. Outline SVG text before any print use.
 
 | Token | Value | Role in the mark |
 |---|---|---|
-| petrol | `#073b3a` | primary field, route on light |
-| petrol-deep | `#052e2d` | dark field, splash, store frames |
-| paper | `#f7f0e3` | route on dark, light field |
-| saffron | `#e9a23b` | destination dot (always) |
-| clay | `#c8552e` | origin dot (sparing, always) |
+| petrol | `#14575a` | primary field, route on light |
+| petrol-deep | `#0e4448` | dark field, splash, store frames |
+| paper | `#fbf6ec` | route on dark, light field |
+| saffron | `#f0b27a` | destination dot (always) |
+| clay | `#c96f4a` | origin dot (sparing, always) |
 
 ## Web / PWA (`public/`)
 
@@ -48,7 +48,7 @@ font wherever it is loaded. Outline SVG text before any print use.
 | `brand/icon-light-512.png`, `icon-dark-512.png` | 512 | light/dark variants for themed surfaces |
 | `brand/og-1200x630.png` | 1200×630 | social card (not yet wired in layout — see below) |
 | `brand/feature-graphic-1024x500.png` | 1024×500 | Google Play feature graphic |
-| `manifest.webmanifest` | — | `theme_color #073b3a`, `background_color #f7f0e3`, icons above |
+| `manifest.webmanifest` | — | `theme_color #14575a`, `background_color #fbf6ec`, icons above |
 
 `src/app/api/icon/[name]` now serves the same mark (`192`, `512`, `1024`,
 `maskable`, `apple`, `light`, `dark`) from the generated
@@ -67,7 +67,7 @@ the dots, stretch the lockup, or place the primary icon on petrol (use
 
 - **Android** `android/app/src/main/res/`: adaptive-icon background is now
   petrol (`values/ic_launcher_background.xml`, `drawable/ic_launcher_background.xml`
-  — was the template teal grid/white), foreground is the route mark
+  — was the template teal grid/white), foreground is the table-compass mark
   (`drawable-v24/ic_launcher_foreground.xml` vector + `mipmap-*/ic_launcher_foreground.png`
   108/162/216/324/432, mark inside the 66dp safe circle), and legacy
   `ic_launcher.png` / `ic_launcher_round.png` exist at 48/72/96/144/192.
@@ -80,7 +80,7 @@ the dots, stretch the lockup, or place the primary icon on petrol (use
 - Not done / not claimed: no Android/iOS build was run (no JDK/Android SDK,
   no Mac/Xcode on this machine — see `docs/native-build.md`), and
   `capacitor.config.ts` still sets the splash `backgroundColor: '#6d28d9'`
-  (purple); change it to `#052e2d` in the wave that owns that file, or the
+  (purple); change it to `#0e4448` in the wave that owns that file, or the
   native splash will flash purple behind the new artwork. There is no
   `resources/` folder, so no `@capacitor/assets` source set was created;
   the generator above is the source of truth instead.
@@ -110,7 +110,7 @@ those.
 
 ## Known follow-ups (outside wave C ownership)
 
-- `capacitor.config.ts` splash colour purple → `#052e2d` (above).
+- `capacitor.config.ts` splash colour purple → `#0e4448` (above).
 - `layout.tsx` OG image still `/api/icon/512`; switch to
   `/brand/og-1200x630.png` when layout is next edited.
 - Delete unused `src/lib/iconData.ts` (old purple globe, ~281 KB).

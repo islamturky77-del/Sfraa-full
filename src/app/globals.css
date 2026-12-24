@@ -1,4 +1,4 @@
-/* Sfraa brand system — see DESIGN.md («مائدة المسافرين»).
+/* Sfraa brand system — see DESIGN.md (table-compass «المائدة والبوصلة»).
    Wave A: semantic tokens with a real petrol dark theme.
    Raw --brand-* hues stay constant; surface/text tokens flip under
    [data-theme='dark'] (set pre-paint by the script in layout.tsx,
@@ -7,53 +7,57 @@
 :root {
   color-scheme: light;
   /* raw brand hues (constant in both themes) */
-  --brand-petrol: #073b3a;
-  --brand-petrol-deep: #052e2d;
-  --brand-saffron: #e9a23b;
-  --brand-clay: #c8552e;
+  --brand-petrol: #14575a;
+  --brand-petrol-deep: #0e4448;
+  --brand-saffron: #f0b27a;
+  --brand-clay: #c96f4a;
+  --brand-apricot: #f0b27a;
+  --brand-sage: #8fae94;
+  --brand-sand: #f3e9d7;
+  --brand-cream: #fbf6ec;
   /* semantic surfaces / text (light) */
-  --surface-page: #f7f0e3;
-  --surface-card: #fffdf8;
+  --surface-page: #fbf6ec;
+  --surface-card: #fffdf7;
   --surface-raised: #ffffff;
-  --surface-muted: #efe4cf;
-  --surface-inverse: #052e2d;
-  --text-primary: #17201d;
-  --text-muted: #5d6a64; /* 4.99:1 on page, 5.57:1 on card */
-  --text-inverse: #f7f0e3;
-  --border-line: #ddd2bf;
-  --accent-strong: #073b3a; /* links / emphasis text: 10.93:1 on page */
-  --accent-saffron: #e9a23b;
-  --accent-clay-text: #a8431f; /* clay darkened for small text on card */
-  --btn-bg: #073b3a;
+  --surface-muted: #f3e9d7;
+  --surface-inverse: #0e4448;
+  --text-primary: #20302e;
+  --text-muted: #5f6f68; /* 4.99:1 on page, 5.57:1 on card */
+  --text-inverse: #fbf6ec;
+  --border-line: #e3d8c6;
+  --accent-strong: #14575a; /* links / emphasis text: 10.93:1 on page */
+  --accent-saffron: #f0b27a;
+  --accent-clay-text: #9a4f30; /* clay darkened for small text on card */
+  --btn-bg: #14575a;
   --btn-fg: #ffffff;
-  --btn-bg-hover: #052e2d;
-  --btn-ghost-fg: #073b3a;
-  --btn-ghost-line: #073b3a;
-  --chip-bg: #fffdf8;
-  --chip-active-bg: #073b3a;
+  --btn-bg-hover: #0e4448;
+  --btn-ghost-fg: #14575a;
+  --btn-ghost-line: #14575a;
+  --chip-bg: #fffdf7;
+  --chip-active-bg: #14575a;
   --chip-active-fg: #ffffff;
   --input-bg: #ffffff;
   --notice-bg: #fff8ea;
-  --notice-fg: #5c430f;
+  --notice-fg: #6f4a1d;
   --error-bg: #fee2e2;
   --error-line: #fca5a5;
   --error-fg: #991b1b; /* 6.8:1 on error-bg */
   --ok-bg: #e6f4ea;
   --ok-fg: #146c43; /* 5.68:1 on ok-bg */
-  --badge-bg: #f7ead2;
-  --badge-fg: #7a4a08; /* 6.28:1 on badge-bg */
-  --badge-petrol-bg: #e7efec;
-  --badge-petrol-fg: #073b3a;
-  --shadow-card: 0 10px 30px rgba(7, 59, 58, 0.08);
-  --shadow-raised: 0 16px 40px rgba(7, 59, 58, 0.14);
-  --focus-ring: #e9a23b;
-  --nav-bg: #f7f0e3;
+  --badge-bg: #fbe8d2;
+  --badge-fg: #8a551f; /* 6.28:1 on badge-bg */
+  --badge-petrol-bg: #e6efe7;
+  --badge-petrol-fg: #14575a;
+  --shadow-card: 0 6px 22px rgba(20, 87, 90, 0.07);
+  --shadow-raised: 0 12px 32px rgba(20, 87, 90, 0.12);
+  --focus-ring: #f0b27a;
+  --nav-bg: #fbf6ec;
   --bottomnav-bg: rgba(255, 253, 248, 0.97);
-  --bottomnav-fg: #5d6a64;
-  --bottomnav-active: #073b3a;
-  --media-fallback: #e7efec;
+  --bottomnav-fg: #5f6f68;
+  --bottomnav-active: #14575a;
+  --media-fallback: #e6efe7;
   --skeleton: #e9dfc9;
-  --skeleton-shine: #fffdf8;
+  --skeleton-shine: #fffdf7;
   /* brand aliases that flip with the theme (homepage modules use these) */
   --brand-paper: var(--surface-page);
   --brand-card: var(--surface-card);
@@ -81,27 +85,27 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   /* petrol night: deep petrol page, lifted petrol cards, warm paper text */
-  --surface-page: #041f1e;
-  --surface-card: #0b3331;
-  --surface-raised: #103d3a;
-  --surface-muted: #082826;
-  --surface-inverse: #f7f0e3;
-  --text-primary: #f3ead8; /* 14.4:1 on page, 11.47:1 on card */
-  --text-muted: #b9c6bb; /* 9.72:1 on page, 7.74:1 on card */
-  --text-inverse: #17201d;
-  --border-line: #1e4a46;
-  --accent-strong: #8fd0c5; /* 9.83:1 on page */
-  --accent-saffron: #f0b04a; /* 9.03:1 on page */
-  --accent-clay-text: #e07a52; /* 4.62:1 on card */
-  --btn-bg: #e9a23b; /* saffron CTA on dark, per DESIGN.md */
+  --surface-page: #102e30;
+  --surface-card: #173b3d;
+  --surface-raised: #1d4748;
+  --surface-muted: #143638;
+  --surface-inverse: #fbf6ec;
+  --text-primary: #f7efe0; /* 14.4:1 on page, 11.47:1 on card */
+  --text-muted: #c4d2c8; /* 9.72:1 on page, 7.74:1 on card */
+  --text-inverse: #20302e;
+  --border-line: #2c5a5c;
+  --accent-strong: #9ed3c7; /* 9.83:1 on page */
+  --accent-saffron: #f4be8d; /* 9.03:1 on page */
+  --accent-clay-text: #eda07f; /* 4.62:1 on card */
+  --btn-bg: #f0b27a; /* saffron CTA on dark, per DESIGN.md */
   --btn-fg: #2a1a05; /* 7.77:1 on saffron */
-  --btn-bg-hover: #f0b04a;
-  --btn-ghost-fg: #f3ead8;
+  --btn-bg-hover: #f4be8d;
+  --btn-ghost-fg: #f7efe0;
   --btn-ghost-line: rgba(243, 234, 216, 0.55);
-  --chip-bg: #0b3331;
-  --chip-active-bg: #e9a23b;
+  --chip-bg: #173b3d;
+  --chip-active-bg: #f0b27a;
   --chip-active-fg: #2a1a05;
-  --input-bg: #082826;
+  --input-bg: #143638;
   --notice-bg: #3a2a10;
   --notice-fg: #ffd9a8; /* 10.37:1 */
   --error-bg: #3d1712;
@@ -111,17 +115,17 @@
   --ok-fg: #a7d7b5; /* 8.62:1 */
   --badge-bg: #3a2a10;
   --badge-fg: #ffd9a8;
-  --badge-petrol-bg: #103d3a;
-  --badge-petrol-fg: #8fd0c5;
+  --badge-petrol-bg: #1d4748;
+  --badge-petrol-fg: #9ed3c7;
   --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
   --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.45);
-  --nav-bg: #041f1e;
+  --nav-bg: #102e30;
   --bottomnav-bg: rgba(6, 36, 34, 0.97);
-  --bottomnav-fg: #b9c6bb;
-  --bottomnav-active: #f0b04a;
-  --media-fallback: #0b3331;
-  --skeleton: #103d3a;
-  --skeleton-shine: #17504b;
+  --bottomnav-fg: #c4d2c8;
+  --bottomnav-active: #f4be8d;
+  --media-fallback: #173b3d;
+  --skeleton: #1d4748;
+  --skeleton-shine: #28585a;
 }
 
 * { box-sizing: border-box; }
@@ -188,12 +192,12 @@ label, .field-label { display: block; font-weight: 600; margin: 0.6rem 0 0.25rem
 .btn:active { transform: translateY(1px); }
 .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; transform: none; }
 .btn-gold { background: var(--brand-saffron); border-color: var(--brand-saffron); color: #2a1a05; }
-.btn-gold:hover { background: #d98f27; border-color: #d98f27; }
+.btn-gold:hover { background: #df9a55; border-color: #df9a55; }
 .btn-clay { background: var(--brand-clay); border-color: var(--brand-clay); color: #ffffff; }
-.btn-clay:hover { background: #a8431f; border-color: #a8431f; }
+.btn-clay:hover { background: #9a4f30; border-color: #9a4f30; }
 .btn-ghost { background: transparent; color: var(--btn-ghost-fg); border: 1px solid var(--btn-ghost-line); }
 .btn-ghost:hover { background: var(--surface-muted); border-color: var(--btn-ghost-line); }
-.hero .btn-ghost { color: #f7f0e3; border-color: rgba(247, 240, 227, 0.65); }
+.hero .btn-ghost { color: #fbf6ec; border-color: rgba(247, 240, 227, 0.65); }
 .hero .btn-ghost:hover { background: rgba(247, 240, 227, 0.12); }
 .btn-sm { min-height: 44px; padding: 0.4rem 0.9rem; font-size: 0.92rem; }
 .btn-block { width: 100%; }
@@ -224,8 +228,8 @@ label, .field-label { display: block; font-weight: 600; margin: 0.6rem 0 0.25rem
 .card-link:hover { text-decoration: none; transform: translateY(-3px); box-shadow: var(--shadow-raised); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
 .muted { color: var(--text-muted); font-size: 0.92rem; }
-.hero { background: var(--brand-petrol-deep); color: #f7f0e3; border-radius: 24px; padding: clamp(1.4rem, 4vw, 2.6rem); margin: 1rem 0; }
-.hero h1, .hero h2 { color: #f7f0e3; }
+.hero { background: var(--brand-petrol-deep); color: #fbf6ec; border-radius: 24px; padding: clamp(1.4rem, 4vw, 2.6rem); margin: 1rem 0; }
+.hero h1, .hero h2 { color: #fbf6ec; }
 .hero h1 { margin: 0 0 0.6rem; font-size: clamp(1.9rem, 6vw, 3.2rem); line-height: 1.25; max-width: 16ch; }
 .hero p { margin: 0; color: #e8dcc4; max-width: 52ch; font-size: 1.05rem; }
 .stat-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
@@ -256,7 +260,7 @@ th, td { border-bottom: 1px solid var(--border-line); padding: 0.5rem; text-alig
     display: block; position: fixed; inset-inline: 0; bottom: 0; z-index: 60;
     background: var(--bottomnav-bg); border-top: 1px solid var(--border-line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    box-shadow: 0 -8px 28px rgba(4, 31, 30, 0.14);
+    box-shadow: 0 -6px 22px rgba(20, 87, 90, 0.10);
   }
   .bottom-nav-list {
     display: grid; grid-template-columns: repeat(5, 1fr);

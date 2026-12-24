@@ -100,10 +100,8 @@ function Icon({ name, size = 18, filled = false }: { name: string; size?: number
 function RouteMark({ size = 64 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <rect width="64" height="64" rx="15" fill="var(--brand-petrol, #073b3a)" />
-      <path d="M14 42c7-14 12-4 18-12 5-7 10-8 16-6" fill="none" stroke="#f7f0e3" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 7" />
-      <circle cx="14" cy="42" r="4" fill="var(--brand-clay, #c8552e)" />
-      <circle cx="49" cy="24" r="5" fill="var(--brand-saffron, #e9a23b)" />
+      <rect width="64" height="64" rx="15" fill="var(--brand-petrol, #14575a)" />
+      <circle cx="32" cy="32" r="19" fill="none" stroke="#fbf6ec" strokeWidth="3.2"/><circle cx="32" cy="32" r="11.5" fill="none" stroke="#a8c3a5" strokeWidth="2"/><path d="M32 10v6M32 48v6M10 32h6M48 32h6" stroke="#fbf6ec" strokeWidth="3" strokeLinecap="round"/><path d="M20 43c6-9 10-3 15-9 3-4 6-6 10-6" fill="none" stroke="#f0b27a" strokeWidth="3.4" strokeLinecap="round" strokeDasharray="0.1 6"/><circle cx="32" cy="32" r="3" fill="#fbf6ec"/><path d="M45 18c3.8 0 6 2.4 6 5.2 0 4-6 8.8-6 8.8s-6-4.8-6-8.8C39 20.4 41.2 18 45 18z" fill="#f0b27a"/><circle cx="45" cy="23.2" r="2.2" fill="#14575a"/>
     </svg>
   );
 }
@@ -267,11 +265,11 @@ function PassportInner() {
               <div className={styles.cover}>
                 <div className={styles.coverTop}>
                   <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-                    <circle cx="24" cy="24" r="15" fill="none" stroke="#e9a23b" strokeWidth="2" />
-                    <ellipse cx="24" cy="24" rx="6.5" ry="15" fill="none" stroke="#e9a23b" strokeWidth="1.2" opacity=".85" />
-                    <path d="M10.5 19h27M10.5 29h27" stroke="#e9a23b" strokeWidth="1.2" opacity=".85" fill="none" />
-                    <path d="M14 34c5-9 8-3 12-8 3-4 6-5 10-4" fill="none" stroke="#f7f0e3" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="1 5" />
-                    <circle cx="37" cy="22" r="2.6" fill="#e9a23b" />
+                    <circle cx="24" cy="24" r="15" fill="none" stroke="#f0b27a" strokeWidth="2" />
+                    <ellipse cx="24" cy="24" rx="6.5" ry="15" fill="none" stroke="#f0b27a" strokeWidth="1.2" opacity=".85" />
+                    <path d="M10.5 19h27M10.5 29h27" stroke="#f0b27a" strokeWidth="1.2" opacity=".85" fill="none" />
+                    <path d="M14 34c5-9 8-3 12-8 3-4 6-5 10-4" fill="none" stroke="#fbf6ec" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="1 5" />
+                    <circle cx="37" cy="22" r="2.6" fill="#f0b27a" />
                   </svg>
                   <span className={styles.coverWord}>
                     <b dir="ltr">SFRAA PASSPORT</b>
@@ -489,11 +487,11 @@ function PassportInner() {
               <div className={styles.cover}>
                 <div className={styles.coverTop}>
                   <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-                    <circle cx="24" cy="24" r="15" fill="none" stroke="#e9a23b" strokeWidth="2" />
-                    <ellipse cx="24" cy="24" rx="6.5" ry="15" fill="none" stroke="#e9a23b" strokeWidth="1.2" opacity=".85" />
-                    <path d="M10.5 19h27M10.5 29h27" stroke="#e9a23b" strokeWidth="1.2" opacity=".85" fill="none" />
-                    <path d="M14 34c5-9 8-3 12-8 3-4 6-5 10-4" fill="none" stroke="#f7f0e3" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="1 5" />
-                    <circle cx="37" cy="22" r="2.6" fill="#e9a23b" />
+                    <circle cx="24" cy="24" r="15" fill="none" stroke="#f0b27a" strokeWidth="2" />
+                    <ellipse cx="24" cy="24" rx="6.5" ry="15" fill="none" stroke="#f0b27a" strokeWidth="1.2" opacity=".85" />
+                    <path d="M10.5 19h27M10.5 29h27" stroke="#f0b27a" strokeWidth="1.2" opacity=".85" fill="none" />
+                    <path d="M14 34c5-9 8-3 12-8 3-4 6-5 10-4" fill="none" stroke="#fbf6ec" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="1 5" />
+                    <circle cx="37" cy="22" r="2.6" fill="#f0b27a" />
                   </svg>
                   <span className={styles.coverWord}>
                     <b dir="ltr">SFRAA PASSPORT</b>

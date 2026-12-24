@@ -6,7 +6,7 @@
 
 .hero {
   background: var(--brand-petrol-deep);
-  color: #f7f0e3;
+  color: #fbf6ec;
   border: 1px solid var(--border-line);
   border-radius: 24px;
   padding: 1.4rem 1.3rem 1.2rem;
@@ -15,7 +15,7 @@
 }
 
 .hero h1 {
-  color: #f7f0e3;
+  color: #fbf6ec;
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -152,7 +152,7 @@
   top: 0.7rem;
   inset-inline-start: 0.7rem;
   background: rgba(5, 46, 45, 0.82);
-  color: #f7f0e3;
+  color: #fbf6ec;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -170,7 +170,7 @@
   margin: 0;
   padding: 1.6rem 0.9rem 0.6rem;
   background: linear-gradient(180deg, transparent, rgba(4, 31, 30, 0.78));
-  color: #f7f0e3;
+  color: #fbf6ec;
   font-size: 0.9rem;
 }
 
@@ -372,7 +372,7 @@
 
 .rank3 {
   background: var(--brand-clay);
-  color: #f7f0e3;
+  color: #fbf6ec;
 }
 
 .lbName {
