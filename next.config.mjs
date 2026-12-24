@@ -1,13 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // RTL Arabic app; royal purple + gold theme
   reactStrictMode: true,
-  async redirects() {
-    return [
-      // 360 tours removed 2026-12-17 at owner's request; old links land home.
-      { source: '/tours', destination: '/', permanent: false },
-    ];
-  },
+  async redirects() { return [{ source: '/tours', destination: '/', permanent: false }]; },
+  async headers() { return [{ source: '/(.*)', headers: [
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+    { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(self)' },
+  ] }]; },
 };
-
 export default nextConfig;

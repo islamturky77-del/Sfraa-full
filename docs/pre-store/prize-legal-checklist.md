@@ -1,0 +1,3 @@
+# Prize legal checklist — legal review required before activation
+EG + SA counsel/accountant to confirm: promotion/competition permits, skill vs chance classification, tax withholding/reporting, consumer protection wording, age 16+/guardian consent validity, identity/KYC provider + data retention, cash delivery rails/fees, voucher/trip fulfillment contracts, unclaimed/expired points, budget-cap disclosure, fraud disqualification, Arabic terms precedence, store policy (no rating/install incentives; referral only for genuine activity).
+Draft terms live at /prize-terms. Do not activate season until: stores published, migration applied, identity provider/manual process chosen, fulfillment partners confirmed, final terms approved, budget funded.

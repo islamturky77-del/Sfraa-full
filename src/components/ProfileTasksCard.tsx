@@ -19,14 +19,16 @@ export default function ProfileTasksCard(){
   const [busy,setBusy]=useState('');
   const [evidence,setEvidence]=useState<Record<string,string>>({});
   const [fbName,setFbName]=useState(''); const [fbProfile,setFbProfile]=useState('');
+  const [identity,setIdentity]=useState<{status:string;country_code?:string;age_band?:string}|null>(null);const [idCountry,setIdCountry]=useState('EG');const [idAge,setIdAge]=useState('18_plus');const [guardian,setGuardian]=useState(false);const [privacyOk,setPrivacyOk]=useState(false);const [season,setSeason]=useState('');
   const [prizes,setPrizes]=useState<Prize[]>([]); const [claims,setClaims]=useState<PrizeClaim[]>([]); const [points,setPoints]=useState(0); const [prizeTerms,setPrizeTerms]=useState('');
 
   const load=useCallback(async()=>{
     const r=await fetch('/api/profile-tasks',{cache:'no-store'}); const d=await r.json().catch(()=>({}));
     if(!d.ok) throw new Error(d.error||'تعذر تحميل المهام');
-    setTasks(d.tasks||[]); setReferral(d.referral_code||''); setSetup(Boolean(d.setup_required));
+    setTasks(d.tasks||[]); setReferral(d.referral_code||''); setSetup(Boolean(d.setup_required)); setSeason(d.season_key||''); if(typeof d.season_points==='number')setPoints(d.season_points);
   },[]);
   useEffect(()=>{load().catch((e:Error)=>setError(e.message));
+    fetch('/api/identity-verification',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.ok)setIdentity(d.verification)}).catch(()=>undefined);
     fetch('/api/profile-tasks/prizes',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.ok){setPrizes(d.prizes||[]);setClaims(d.claims||[]);setPoints(d.points||0);setPrizeTerms(d.terms||'');}}).catch(()=>undefined);
   },[load]);
   const categories=useMemo(()=>['الكل',...Array.from(new Set(tasks.map(t=>t.category)))], [tasks]);
@@ -46,6 +48,7 @@ export default function ProfileTasksCard(){
     }catch(e){setError(e instanceof Error?e.message:'تعذر تنفيذ الطلب')}finally{setBusy('')}
   }
 
+  async function submitIdentity(){setBusy('identity');setError('');setNotice('');try{const r=await fetch('/api/identity-verification',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({country_code:idCountry,age_band:idAge,method:'manual_admin',guardian_consent:guardian,privacy_accepted:privacyOk})});const d=await r.json().catch(()=>({}));if(!d.ok)throw new Error(d.error||'تعذر إرسال التحقق');setIdentity(d.verification);setNotice(d.next||'اتبعت طلب التحقق.');}catch(e){setError(e instanceof Error?e.message:'تعذر إرسال التحقق')}finally{setBusy('')}}
   async function claimPrize(prize:Prize){
     if(!prize.id) return; setBusy('prize-'+prize.prize_key); setError(''); setNotice('');
     try{const r=await fetch('/api/profile-tasks/prizes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prize_id:prize.id})});const d=await r.json().catch(()=>({}));if(!d.ok)throw new Error(d.error||'تعذر طلب الجائزة');setNotice('اتبعت طلب الجائزة للمراجعة، والنقاط اتحجزت لحد القرار.');await load();}
@@ -77,6 +80,16 @@ export default function ProfileTasksCard(){
           {task.status!=='verified'&&<button type="button" className="btn" disabled={busy===task.key||setup} onClick={()=>act(task)}>{busy===task.key?'جارٍ التنفيذ…':task.verification==='manual'?'ابعت للمراجعة':task.verification==='webhook'?'ابدأ المهمة':'طالب بالنقاط'}</button>}
         </div>
       </article>)}
+    </div>
+    <div className={styles.prizes}><div className={styles.prizeHead}><div><p className={styles.kicker}>تحقق الهوية للجوائز</p><h3>تحقق كامل من البداية</h3></div><strong>{identity?.status==='verified'?'موثق ✓':identity?.status==='pending'?'قيد المراجعة':identity?.status==='rejected'?'مرفوض':'لم يبدأ'}</strong></div>
+      <p className={styles.desc}>للجوائز المادية في مصر والسعودية، من 16 سنة وبموافقة ولي الأمر تحت 18. ما ترفعش صورة بطاقة هنا ولا تبعتها في محادثة؛ التحقق عبر مزود آمن أو مراجعة إدارية، وبنخزن الحالة وفئة العمر فقط. <a href="/prize-terms">شروط موسم الجوائز</a>{season?` — الموسم الحالي ${season} والنقاط تنتهي آخر الشهر`:''}</p>
+      {identity?.status!=='verified'&&<div className={styles.form}>
+        <label>دولة الأهلية<select value={idCountry} onChange={e=>setIdCountry(e.target.value)}><option value="EG">مصر</option><option value="SA">السعودية</option></select></label>
+        <label>فئة العمر<select value={idAge} onChange={e=>setIdAge(e.target.value)}><option value="18_plus">18 سنة فأكثر</option><option value="16_17">16–17 سنة</option></select></label>
+        {idAge==='16_17'&&<label><input type="checkbox" checked={guardian} onChange={e=>setGuardian(e.target.checked)}/> ولي أمري موافق على مشاركتي في الجوائز</label>}
+        <label><input type="checkbox" checked={privacyOk} onChange={e=>setPrivacyOk(e.target.checked)}/> أوافق على إشعار خصوصية التحقق وتخزين الحالة وفئة العمر فقط</label>
+        <div className={styles.actions}><button type="button" className="btn" disabled={busy==='identity'} onClick={submitIdentity}>{busy==='identity'?'جارٍ الإرسال…':'ابعت طلب التحقق'}</button></div>
+      </div>}
     </div>
     <div className={styles.prizes}>
       <div className={styles.prizeHead}><div><p className={styles.kicker}>جوائز النقاط</p><h3>حوّل نقاطك لجوائز مادية</h3></div><strong>رصيدك: {points} نقطة</strong></div>

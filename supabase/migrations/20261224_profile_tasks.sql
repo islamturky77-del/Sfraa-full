@@ -312,3 +312,149 @@ begin
 end; $$;
 revoke all on function claim_prize(uuid,uuid,text) from public,anon,authenticated;
 grant execute on function claim_prize(uuid,uuid,text) to service_role;
+
+-- ===== Pre-store monthly ledger / identity / config (2026-12-24) =====
+-- Points are season-scoped. users.points remains a legacy display total;
+-- prize eligibility uses points_ledger balance for the current season only.
+create table if not exists points_ledger (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  season_key text not null check (season_key ~ '^[0-9]{4}-[0-9]{2}$'),
+  delta integer not null check (delta <> 0),
+  reason text not null,
+  ref_type text, ref_id text,
+  idempotency_key text not null unique,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_points_ledger_user_season on points_ledger(user_id,season_key,created_at);
+create table if not exists profile_task_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  task_key text not null, season_key text not null,
+  event_type text not null, source text not null, source_ref text not null,
+  points_delta integer not null default 0,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  unique(user_id,task_key,season_key,source,source_ref)
+);
+create index if not exists idx_task_events_user_season on profile_task_events(user_id,season_key,task_key);
+create table if not exists app_config (
+  key text primary key, value jsonb not null default '{}'::jsonb,
+  updated_by uuid references users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+insert into app_config(key,value) values
+('islam_turky_daily_video','{"video_url":"","post_id":"","page_url":"https://www.facebook.com/Islamturkyn"}'::jsonb),
+('prize_season_activation','{"active":false,"requires_store_publication":true}'::jsonb)
+on conflict(key) do nothing;
+alter table identity_verifications add column if not exists guardian_consent_method text;
+alter table identity_verifications add column if not exists privacy_notice_version text;
+alter table identity_verifications add column if not exists submitted_at timestamptz;
+alter table identity_verifications add column if not exists rejection_reason text;
+alter table identity_verifications add column if not exists review_note text;
+alter table profile_task_completions add column if not exists season_key text;
+update profile_task_completions set season_key=to_char(created_at,'YYYY-MM') where season_key is null;
+create index if not exists idx_task_completions_season on profile_task_completions(user_id,season_key,status);
+
+create or replace function season_points_balance(p_user_id uuid,p_season text)
+returns integer language sql stable security definer set search_path=public as $$
+  select coalesce(sum(delta),0)::integer from points_ledger where user_id=p_user_id and season_key=p_season;
+$$;
+create or replace function expire_season_points(p_season text)
+returns integer language plpgsql security definer set search_path=public as $$
+declare n integer:=0; r record;
+begin
+  for r in select user_id,sum(delta)::integer bal from points_ledger where season_key=p_season group by user_id having sum(delta)>0 loop
+    insert into points_ledger(user_id,season_key,delta,reason,ref_type,idempotency_key,expires_at)
+    values(r.user_id,p_season,-r.bal,'season_expiry','season','expiry:'||p_season||':'||r.user_id::text,
+      (to_date(p_season||'-01','YYYY-MM-DD')+interval '1 month')::timestamptz)
+    on conflict(idempotency_key) do nothing;
+    if found then n:=n+1; end if;
+  end loop;
+  insert into profile_task_audit_log(action,details) values('season_points_expired',jsonb_build_object('season',p_season,'users',n));
+  return n;
+end; $$;
+-- Grant into monthly ledger (idempotent by completion).
+create or replace function grant_profile_task_reward(p_completion_id uuid)
+returns boolean language plpgsql security definer set search_path=public as $$
+declare c profile_task_completions%rowtype; v_season text; v_exp timestamptz;
+begin
+  select * into c from profile_task_completions where id=p_completion_id for update;
+  if not found or c.status<>'verified' or c.reward_granted_at is not null then return false; end if;
+  if c.reward_available_at is not null and c.reward_available_at>now() then return false; end if;
+  v_season:=coalesce(c.season_key,to_char(coalesce(c.verified_at,now()),'YYYY-MM'));
+  v_exp:=(to_date(v_season||'-01','YYYY-MM-DD')+interval '1 month')::timestamptz;
+  insert into points_ledger(user_id,season_key,delta,reason,ref_type,ref_id,idempotency_key,expires_at)
+  values(c.user_id,v_season,c.reward_points,'profile_task_reward','profile_task_completion',c.id::text,'task:'||c.id::text,v_exp)
+  on conflict(idempotency_key) do nothing;
+  insert into profile_task_events(user_id,task_key,season_key,event_type,source,source_ref,points_delta)
+  select c.user_id,t.task_key,v_season,'reward_granted','profile_task_completion',c.id::text,c.reward_points
+  from profile_tasks t where t.id=c.task_id on conflict do nothing;
+  update users set points=coalesce(points,0)+c.reward_points where id=c.user_id;
+  update profile_task_completions set reward_granted_at=now(),season_key=v_season,updated_at=now() where id=c.id;
+  insert into profile_task_audit_log(completion_id,user_id,action,details)
+  values(c.id,c.user_id,'reward_granted',jsonb_build_object('points',c.reward_points,'season',v_season));
+  return true;
+end; $$;
+-- Claim uses current-season ledger, not legacy global points.
+create or replace function claim_prize(p_user_id uuid,p_prize_id uuid,p_country_code text default null)
+returns uuid language plpgsql security definer set search_path=public as $$
+declare p prize_catalog%rowtype; s prize_seasons%rowtype; iv identity_verifications%rowtype;
+ claim_id uuid; existing_count integer; committed integer; bal integer; v_season text:=to_char(now(),'YYYY-MM');
+begin
+  select * into s from prize_seasons where season_key=v_season and is_active for update;
+  if not found then raise exception 'PRIZE_SEASON_INACTIVE'; end if;
+  select * into iv from identity_verifications where user_id=p_user_id;
+  if not found or iv.status<>'verified' then raise exception 'PRIZE_IDENTITY_REQUIRED'; end if;
+  if iv.age_band='16_17' and iv.guardian_consent_at is null then raise exception 'PRIZE_GUARDIAN_REQUIRED'; end if;
+  select * into p from prize_catalog where id=p_prize_id for update;
+  if not found or not p.is_active then raise exception 'PRIZE_INACTIVE'; end if;
+  if p.stock<=0 then raise exception 'PRIZE_OUT_OF_STOCK'; end if;
+  if not (coalesce(p_country_code,iv.country_code)=any(s.eligible_countries)) then raise exception 'PRIZE_COUNTRY_INELIGIBLE'; end if;
+  select coalesce(sum(value_egp),0) into committed from prize_claims where season_key=v_season and status in ('pending_review','approved','delivered');
+  if committed+p.value_egp>s.max_budget_egp then raise exception 'PRIZE_BUDGET_CAP'; end if;
+  select count(*) into existing_count from prize_claims where user_id=p_user_id and season_key=v_season and status in ('pending_review','approved','delivered');
+  if existing_count>=1 then raise exception 'PRIZE_LIMIT'; end if;
+  bal:=season_points_balance(p_user_id,v_season);
+  if bal<p.required_points then raise exception 'INSUFFICIENT_POINTS'; end if;
+  insert into points_ledger(user_id,season_key,delta,reason,ref_type,idempotency_key,expires_at)
+  values(p_user_id,v_season,-p.required_points,'prize_claim_reserve','prize_catalog','claim-reserve:'||p_user_id::text||':'||v_season||':'||p.id::text,
+   (to_date(v_season||'-01','YYYY-MM-DD')+interval '1 month')::timestamptz);
+  update users set points=greatest(coalesce(points,0)-p.required_points,0) where id=p_user_id;
+  update prize_catalog set stock=stock-1,updated_at=now() where id=p_prize_id;
+  insert into prize_claims(user_id,prize_id,points_reserved,country_code,season_key,value_egp)
+  values(p_user_id,p_prize_id,p.required_points,coalesce(p_country_code,iv.country_code),v_season,p.value_egp) returning id into claim_id;
+  insert into profile_task_audit_log(user_id,action,details) values(p_user_id,'prize_claimed',jsonb_build_object('claim_id',claim_id,'season',v_season,'points',p.required_points,'value_egp',p.value_egp));
+  return claim_id;
+end; $$;
+create or replace function review_prize_claim(p_claim_id uuid,p_admin_id uuid,p_action text,p_note text default null)
+returns boolean language plpgsql security definer set search_path=public as $$
+declare c prize_claims%rowtype;
+begin
+  select * into c from prize_claims where id=p_claim_id for update;
+  if not found then return false; end if;
+  if p_action='approve' and c.status='pending_review' then
+    update prize_claims set status='approved',reviewed_by=p_admin_id,reviewed_at=now(),review_note=p_note,updated_at=now() where id=c.id;
+  elsif p_action='deliver' and c.status='approved' then
+    update prize_claims set status='delivered',delivered_at=now(),review_note=p_note,updated_at=now() where id=c.id;
+  elsif p_action='reject' and c.status='pending_review' then
+    update prize_claims set status='rejected',reviewed_by=p_admin_id,reviewed_at=now(),review_note=p_note,updated_at=now() where id=c.id;
+    -- Refund only into same season; if season already expired, expiry job removes it.
+    insert into points_ledger(user_id,season_key,delta,reason,ref_type,ref_id,idempotency_key,expires_at)
+    values(c.user_id,coalesce(c.season_key,to_char(now(),'YYYY-MM')),c.points_reserved,'prize_claim_refund','prize_claim',c.id::text,'claim-refund:'||c.id::text,
+      (to_date(coalesce(c.season_key,to_char(now(),'YYYY-MM'))||'-01','YYYY-MM-DD')+interval '1 month')::timestamptz)
+    on conflict(idempotency_key) do nothing;
+    update users set points=coalesce(points,0)+c.points_reserved where id=c.user_id;
+    update prize_catalog set stock=stock+1,updated_at=now() where id=c.prize_id;
+  else return false; end if;
+  insert into profile_task_audit_log(user_id,action,details) values(c.user_id,'prize_'||p_action,jsonb_build_object('claim_id',c.id,'admin_id',p_admin_id,'note',p_note));
+  return true;
+end; $$;
+alter table points_ledger enable row level security;
+alter table profile_task_events enable row level security;
+alter table app_config enable row level security;
+grant select,insert,update,delete on points_ledger,profile_task_events,app_config to service_role;
+revoke all on points_ledger,profile_task_events,app_config from anon,authenticated;
+revoke all on function season_points_balance(uuid,text),expire_season_points(text) from public,anon,authenticated;
+grant execute on function season_points_balance(uuid,text),expire_season_points(text) to service_role;

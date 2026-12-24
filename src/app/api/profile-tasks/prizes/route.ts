@@ -13,7 +13,8 @@ export async function GET(){
   db.from('prize_claims').select('*,prize_catalog(prize_key,title,category)').eq('user_id',me.id).order('created_at',{ascending:false}),
  ]);
  const setup=isMissingTableError(prizes.error)||isMissingTableError(claims.error);
- return Response.json({ok:true,setup_required:setup,points:me.points||0,country_code:me.nationality||null,
+ const season=new Date().toISOString().slice(0,7);const ledger=await Promise.resolve(db.rpc('season_points_balance',{p_user_id:me.id,p_season:season})).then(r=>r.error?null:r.data).catch(()=>null);
+ return Response.json({ok:true,setup_required:setup,points:ledger??me.points??0,season_key:season,season_points:ledger,country_code:me.nationality||null,
   prizes:setup||!prizes.data?.length?fallback:prizes.data,claims:setup?[]:(claims.data||[]),
   season:PRIZE_SEASON,terms:PRIZE_SEASON_TERMS});
 }

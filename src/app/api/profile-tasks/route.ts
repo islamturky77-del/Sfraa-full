@@ -13,8 +13,9 @@ import {
 type Db = ReturnType<typeof getServerClient>;
 type Row = Record<string, any>;
 
+function seasonKey(d=new Date()): string { return d.toISOString().slice(0,7); }
 function periodKey(def: ProfileTaskDef): string {
-  if (def.period !== 'weekly') return 'once';
+  if (def.period !== 'weekly') return seasonKey();
   const d = new Date();
   const day = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - day);
@@ -31,6 +32,7 @@ async function rows(db: Db, table: string, select: string, build: (q: any) => an
   } catch { return []; }
 }
 const uniq = (xs: unknown[]) => new Set(xs.filter(Boolean).map(String)).size;
+const inSeason=(v:unknown)=>String(v||'').slice(0,7)===seasonKey();
 
 async function computeProgress(db: Db, me: Row): Promise<Record<string, number>> {
   const uid = me.id;
@@ -38,53 +40,53 @@ async function computeProgress(db: Db, me: Row): Promise<Record<string, number>>
     rows(db,'referrals','referred_id,created_at',q=>q.eq('referrer_id',uid)),
     rows(db,'experiences','id,country_code,title,body,tip,avoid,economy_total,cover_image_url,images,title_en,body_en,created_at',q=>q.eq('author_id',uid)),
     rows(db,'comments','id,created_at',q=>q.eq('author_id',uid)),
-    rows(db,'ratings','id',q=>q.eq('user_id',uid)),
-    rows(db,'follows','following_id',q=>q.eq('follower_id',uid)),
+    rows(db,'ratings','id,created_at',q=>q.eq('user_id',uid)),
+    rows(db,'follows','following_id,created_at',q=>q.eq('follower_id',uid)),
     rows(db,'poll_votes','poll_id,created_at',q=>q.eq('user_id',uid)),
-    rows(db,'polls','id',q=>q.eq('author_id',uid)),
-    rows(db,'experience_views','experience_id',q=>q.eq('viewer_id',uid)),
+    rows(db,'polls','id,created_at',q=>q.eq('author_id',uid)),
+    rows(db,'experience_views','experience_id,created_at',q=>q.eq('viewer_id',uid)),
     rows(db,'game_plays','correct,played_on',q=>q.eq('user_id',uid)),
-    rows(db,'trip_plans','id',q=>q.eq('user_id',uid)),
-    rows(db,'phrase_votes','phrase_id',q=>q.eq('user_id',uid)),
+    rows(db,'trip_plans','id,created_at',q=>q.eq('user_id',uid)),
+    rows(db,'phrase_votes','phrase_id,created_at',q=>q.eq('user_id',uid)),
     rows(db,'checkins','checked_on,streak',q=>q.eq('user_id',uid).order('checked_on',{ascending:false}).limit(400)),
     rows(db,'group_trips','id,program',q=>q.limit(300)),
     rows(db,'group_bookings','trip_id,user_id,status',q=>q.limit(1000)),
   ]);
-  const referredIds = referrals.map(r=>String(r.referred_id));
+  const seasonReferrals=referrals.filter(r=>inSeason(r.created_at)); const referredIds = seasonReferrals.map(r=>String(r.referred_id));
   let activeReferred = new Set<string>();
   let referredExpAuthors = new Set<string>();
   let referredUsers: Row[] = [];
   if (referredIds.length) {
     const [ru, re, rc, rl] = await Promise.all([
       rows(db,'users','id,nationality',q=>q.in('id',referredIds)),
-      rows(db,'experiences','author_id',q=>q.in('author_id',referredIds)),
-      rows(db,'comments','author_id',q=>q.in('author_id',referredIds)),
-      rows(db,'likes','user_id',q=>q.in('user_id',referredIds)),
+      rows(db,'experiences','author_id,created_at',q=>q.in('author_id',referredIds)),
+      rows(db,'comments','author_id,created_at',q=>q.in('author_id',referredIds)),
+      rows(db,'likes','user_id,created_at',q=>q.in('user_id',referredIds)),
     ]);
     referredUsers = ru;
-    re.forEach(r=>{activeReferred.add(String(r.author_id)); referredExpAuthors.add(String(r.author_id));});
-    rc.forEach(r=>activeReferred.add(String(r.author_id)));
-    rl.forEach(r=>activeReferred.add(String(r.user_id)));
+    re.filter(r=>inSeason(r.created_at)).forEach(r=>{activeReferred.add(String(r.author_id)); referredExpAuthors.add(String(r.author_id));});
+    rc.filter(r=>inSeason(r.created_at)).forEach(r=>activeReferred.add(String(r.author_id)));
+    rl.filter(r=>inSeason(r.created_at)).forEach(r=>activeReferred.add(String(r.user_id)));
   }
-  const myCountries = new Set(myExps.map(e=>String(e.country_code)));
+  const seasonExps=myExps.filter(e=>inSeason(e.created_at)); const seasonComments=comments.filter(c=>inSeason(c.created_at)); const myCountries = new Set(seasonExps.map(e=>String(e.country_code)));
   const newCountryInvite = referredUsers.some(u=>activeReferred.has(String(u.id)) && u.nationality && !myCountries.has(String(u.nationality))) ? 1 : 0;
 
   let followedCountries = 0;
   if (follows.length) {
-    const fu = await rows(db,'users','id,nationality',q=>q.in('id',follows.map(f=>f.following_id)));
+    const seasonFollows=follows.filter(f=>inSeason(f.created_at)); const fu = seasonFollows.length?await rows(db,'users','id,nationality',q=>q.in('id',seasonFollows.map(f=>f.following_id))):[];
     followedCountries = uniq(fu.map(u=>u.nationality));
   }
   let viewedCountries = 0;
   if (views.length) {
-    const ve = await rows(db,'experiences','id,country_code',q=>q.in('id',[...new Set(views.map(v=>v.experience_id))]));
+    const seasonViews=views.filter(v=>inSeason(v.created_at)); const ve = seasonViews.length?await rows(db,'experiences','id,country_code',q=>q.in('id',[...new Set(seasonViews.map(v=>v.experience_id))])):[];
     viewedCountries = uniq(ve.map(e=>e.country_code));
   }
-  const completeExp = myExps.filter(e => String(e.body||'').length >= 300 && (e.cover_image_url || (Array.isArray(e.images)&&e.images.length)) && (e.tip || e.economy_total)).length;
-  const cheapTip = myExps.filter(e => e.tip || e.economy_total).length;
-  const translated = myExps.filter(e => e.title_en || e.body_en).length;
-  const mistake = myExps.filter(e => e.avoid).length;
-  const voteDays = uniq(pollVotes.map(v=>String(v.created_at||'').slice(0,10)));
-  const streak = Math.max(0, ...checkins.map(c=>Number(c.streak)||0));
+  const completeExp = seasonExps.filter(e => String(e.body||'').length >= 300 && (e.cover_image_url || (Array.isArray(e.images)&&e.images.length)) && (e.tip || e.economy_total)).length;
+  const cheapTip = seasonExps.filter(e => e.tip || e.economy_total).length;
+  const translated = seasonExps.filter(e => e.title_en || e.body_en).length;
+  const mistake = seasonExps.filter(e => e.avoid).length;
+  const voteDays = uniq(pollVotes.filter(v=>inSeason(v.created_at)).map(v=>String(v.created_at||'').slice(0,10)));
+  const streak = Math.max(0, ...checkins.filter(c=>inSeason(c.checked_on)).map(c=>Math.min(Number(c.streak)||0,31)));
   const weekAgo = Date.now() - 7*86400000;
   const weeklyExp = myExps.filter(e=>new Date(e.created_at).getTime()>=weekAgo).length;
   const weeklyComments = comments.filter(c=>new Date(c.created_at).getTime()>=weekAgo).length;
@@ -103,19 +105,19 @@ async function computeProgress(db: Db, me: Row): Promise<Record<string, number>>
     cheap_tip: cheapTip,
     translate_experience: translated,
     travel_mistake: mistake,
-    follow_5_countries_comments: Math.min(followedCountries, comments.length),
-    answer_5: comments.length,
-    rate_10: ratings.length,
-    qa_post: polls.length,
+    follow_5_countries_comments: Math.min(followedCountries, seasonComments.length),
+    answer_5: seasonComments.length,
+    rate_10: ratings.filter(r=>inSeason(r.created_at)).length,
+    qa_post: polls.filter(r=>inSeason(r.created_at)).length,
     vote_7_days: voteDays,
     visit_5_countries: viewedCountries,
-    guess_country_5: games.filter(g=>g.correct).length,
-    planner_trip: plans.length,
-    learn_20_phrases: phraseVotes.length,
+    guess_country_5: games.filter(g=>g.correct&&inSeason(g.played_on)).length,
+    planner_trip: plans.filter(r=>inSeason(r.created_at)).length,
+    learn_20_phrases: phraseVotes.filter(r=>inSeason(r.created_at)).length,
     streak_7: streak,
     streak_14: streak,
     weekly_challenge: weekly,
-    passport_level: Math.max(Number(me.points)||0, myCountries.size>=5 ? 500 : 0),
+    passport_level: myCountries.size>=5 ? 500 : seasonExps.length*100,
     stamps_10: myCountries.size,
     group_trip_5: groupInterested,
   };
@@ -201,8 +203,8 @@ export async function GET() {
       completion = await maybeGrant(db, completion);
       out.push(serialize(def, progress[def.key]||0, completion, cfg));
     }
-    const fb = out.find(t=>t.key===cfg.key);
-    return Response.json({ ok:true, setup_required:false, referral_code:me.referral_code, tasks:out,
+    const fb = out.find(t=>t.key===cfg.key); const ledger=await Promise.resolve(db.rpc('season_points_balance',{p_user_id:me.id,p_season:seasonKey()})).then(r=>r.error?null:r.data).catch(()=>null);
+    return Response.json({ ok:true, setup_required:false, referral_code:me.referral_code, season_key:seasonKey(), season_points:ledger, points_expire:'end_of_month', tasks:out,
       task: cfg, completion: fb?.completion || null, status: fb?.status || 'not_started' });
   } catch {
     return Response.json({ ok:false,error:'تعذر تحميل المهام دلوقتي' },{status:500});
@@ -250,7 +252,7 @@ export async function POST(req: Request) {
 
     const now = new Date();
     const payload: Row = {
-      user_id: me.id, task_id: task.id, period_key: pKey, status,
+      user_id: me.id, task_id: task.id, period_key: pKey, season_key: seasonKey(), status,
       facebook_name_claim: def.verification==='webhook' ? String(body.facebook_name||'').trim().slice(0,120) : null,
       facebook_actor_claim: def.verification==='webhook' ? (extractFacebookActorClaim(String(body.facebook_profile||'')).slice(0,160)||null) : null,
       target_post_id: def.verification==='webhook' ? (cfg.targetPostId || task.target_post_id || null) : null,
