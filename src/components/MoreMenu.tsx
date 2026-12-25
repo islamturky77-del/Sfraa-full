@@ -87,7 +87,6 @@ function buildGroups(user: NavUser): NavGroup[] {
         { href: '/search', label: 'الدول والتجارب', description: 'ابحث وفلتر حكايات المسافرين', keywords: 'search countries experiences بحث دول تجارب', icon: 'compass' },
         { href: '/map', label: 'خريطة التجارب', description: 'شوف الحكايات على الخريطة', keywords: 'map globe خريطة كرة', icon: 'map' },
         { href: '/around', label: 'لف العالم', description: 'قصص وتجارب بملء الشاشة', keywords: 'stories reels قصص ريلز حول العالم', icon: 'play' },
-        { href: '/compare', label: 'دولة ضد دولة', description: 'قارن أي دولتين بالتكلفة والتجارب والريلز', keywords: 'compare versus country مقارنة دولة ضد دولة', icon: 'poll' },
         { href: '/cultures', label: 'ثقافات', description: 'عادات وحكايات من بلاد العالم', keywords: 'cultures ثقافات عادات', icon: 'culture' },
         { href: '/creators', label: 'صنّاع المحتوى', description: 'مسافرون يستحقون المتابعة', keywords: 'creators صناع محتوى مسافرون', icon: 'creators' },
         { href: '/search', label: 'السينما', description: 'من تبويب السينما داخل صفحة الدولة', keywords: 'cinema movies سينما أفلام', icon: 'cinema' },

@@ -244,10 +244,6 @@ export default async function HomePage() {
 
       <AtlasSection countries={atlasCountries} placeCounts={placeCounts} appCounts={appCounts} preview />
 
-      <div className={styles.sectionHead}>
-        <h2>⚔️ دولة ضد دولة</h2>
-        <Link href="/compare?a=EG&b=SA" className="btn">🇪🇬 مصر ضد السعودية 🇸🇦 — غيّر الدول وقارن</Link>
-      </div>
 
       <PwaInstallSection />
 

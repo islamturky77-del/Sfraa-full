@@ -366,7 +366,6 @@ export default function CountryPage() {
             <span className={styles.followers}><Icon name="users" size={16} /> {data.followersCount} متابع</span>
             <Link href={`/planner?country=${code}`} className={styles.heroLink}><Icon name="compass" size={15} /> خطّط رحلة</Link>
             <Link href={`/map?country=${code}`} className={styles.heroLink}><Icon name="map" size={15} /> على الخريطة</Link>
-            <Link href={`/compare?a=${code}&b=${code === 'SA' ? 'EG' : 'SA'}`} className={styles.heroLink}>⚔️ قارنها بدولة تانية</Link>
             <Link href={`/search?country=${code}&sort=top-rated`} className={styles.heroLink}><Icon name="star" size={15} filled /> الأعلى تقييمًا</Link>
           </div>
         </div>
