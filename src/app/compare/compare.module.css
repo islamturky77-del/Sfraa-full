@@ -70,3 +70,4 @@
 .breakdown{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
 .breakdown ul{list-style:none;padding:0;margin:0;display:grid;gap:6px;line-height:1.7}
 @media(max-width:640px){.heroSide{height:170px}.heroText b{font-size:22px}.stickyScore{font-size:13px;padding:8px 12px}}
+.barWho{color:var(--text-muted);font-weight:700}

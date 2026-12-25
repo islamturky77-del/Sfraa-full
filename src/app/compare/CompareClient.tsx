@@ -7,7 +7,8 @@ import s from './compare.module.css';
 export type CompareCountry = {
   code: string; nameAr: string; nameEn: string; capitalAr: string | null;
   currency: string | null; currencySymbol: string | null; languages: string[];
-  region: string | null; callingCode: string | null; lat: number | null; lng: number | null;
+  region: string | null; callingCode: string | null; timezone: string | null; lat: number | null; lng: number | null;
+  familyExpCount: number;
   image: string | null; expCount: number; avgRating: number | null; totalViews: number;
   dailyEco: number | null; dailyLux: number | null; costSamples: number;
   bestTime: string | null; season: string | null; tripTypes: string[]; cities: string[];
@@ -25,6 +26,18 @@ const VISA_AR: Record<string, string> = {
 };
 const INTERESTS = ['شاطئ', 'طعام', 'مغامرة', 'ثقافي', 'تاريخي', 'عائلي', 'اقتصادي', 'طبيعة', 'مدينة'];
 const money = (v: number | null) => (v == null ? 'لا بيانات كافية' : `$${Math.round(v)}`);
+// Arabic labels for raw DB values (seasons / trip types / categories).
+const LABEL_AR: Record<string, string> = {
+  spring: 'الربيع', summer: 'الصيف', autumn: 'الخريف', fall: 'الخريف', winter: 'الشتاء',
+  kids: 'أطفال', family: 'عائلي', youth: 'شبابي', couple: 'رومانسي', solo: 'منفرد',
+  friends: 'أصدقاء', honeymoon: 'شهر عسل', adventure: 'مغامرة', beach: 'شاطئ',
+  cultural: 'ثقافي', culture: 'ثقافة', history: 'تاريخي', historical: 'تاريخي',
+  food: 'طعام', nature: 'طبيعة', city: 'مدينة', shopping: 'تسوق', luxury: 'فاخر',
+  budget: 'اقتصادي', economy: 'اقتصادي', business: 'أعمال', religious: 'ديني',
+  art: 'فن', music: 'موسيقى', festival: 'مهرجانات', tradition: 'تقاليد',
+};
+const arLabel = (v: string | null | undefined) =>
+  !v ? v : LABEL_AR[v.trim().toLowerCase()] ?? v;
 
 function Selector({ label, value, countries, onChange }: {
   label: string; value: string; countries: CompareCountry[]; onChange: (c: string) => void;
@@ -40,7 +53,7 @@ function Selector({ label, value, countries, onChange }: {
       <label>{label}</label>
       <button type="button" className={s.selectorBtn} onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className={s.flag}>{flagEmoji(value)}</span>
-        <span><b>{cur?.nameAr}</b><small>{cur?.nameEn} · {value}</small></span>
+        <span><b>{cur?.nameAr}</b><small>{cur?.capitalAr ?? ''}</small></span>
         <span aria-hidden>⌄</span>
       </button>
       {open && (
@@ -49,7 +62,7 @@ function Selector({ label, value, countries, onChange }: {
           <div className={s.options}>
             {list.map((c) => (
               <button key={c.code} type="button" onClick={() => { onChange(c.code); setOpen(false); setQ(''); }}>
-                <span>{flagEmoji(c.code)}</span> {c.nameAr} <small>{c.nameEn}</small>
+                <span>{flagEmoji(c.code)}</span> {c.nameAr}
               </button>
             ))}
             {!list.length && <p>لا نتائج</p>}
@@ -60,20 +73,23 @@ function Selector({ label, value, countries, onChange }: {
   );
 }
 
-function Bar({ label, icon, a, b, fmt, lowerWins }: {
+function Bar({ label, icon, a, b, fmt, lowerWins, aName, bName }: {
   label: string; icon: string; a: number | null; b: number | null;
-  fmt: (v: number | null) => string; lowerWins?: boolean;
+  fmt: (v: number | null) => string; lowerWins?: boolean; aName: string; bName: string;
 }) {
-  const winner = a == null || b == null || a === b ? null : (lowerWins ? a < b : a > b) ? 'a' : 'b';
+  // No winner badge when the displayed values tie (e.g. 4.6 vs 4.6).
+  const winner = a == null || b == null || fmt(a) === fmt(b) ? null : (lowerWins ? a < b : a > b) ? 'a' : 'b';
   const max = Math.max(a ?? 0, b ?? 0, 1);
   return (
     <div className={s.barRow}>
       <div className={s.barLabel}><span aria-hidden>{icon}</span> {label}</div>
       <div className={s.barSide}>
+        <small className={s.barWho}>{aName}</small>
         <b className={winner === 'a' ? s.win : ''}>{fmt(a)}{winner === 'a' && <span className={s.badge}>🏆 الفائز</span>}</b>
         <div className={s.track}><i style={{ width: `${((a ?? 0) / max) * 100}%` }} /></div>
       </div>
       <div className={`${s.barSide} ${s.barSideB}`}>
+        <small className={s.barWho}>{bName}</small>
         <b className={winner === 'b' ? s.win : ''}>{fmt(b)}{winner === 'b' && <span className={s.badge}>🏆 الفائز</span>}</b>
         <div className={s.track}><i className={s.trackB} style={{ width: `${((b ?? 0) / max) * 100}%` }} /></div>
       </div>
@@ -103,25 +119,36 @@ export default function CompareClient({ countries, initialA, initialB }: {
     setVote(localStorage.getItem(`sfraa-compare-vote-${pairKey}`));
   }, [aCode, bCode, pairKey]);
 
+  // Fair score: only components with real data count, normalized to 100,
+  // so a country with no published experiences is not punished for missing
+  // data — it shows «لسه بنجمع بياناتها» with a data-confidence label.
   const score = (c: CompareCountry) => {
-    let sc = 0; const why: string[] = [];
+    let got = 0, max = 0; const why: string[] = [];
     if (c.dailyEco != null) {
+      max += 35;
       const total = c.dailyEco * days;
-      if (total <= budget) { sc += 35; why.push(`ميزانيتك تكفي تقريبًا (${money(total)} لـ${days} أيام اقتصادية)`); }
-      else { sc += Math.max(0, 35 - (total - budget) / 50); why.push(`أغلى من ميزانيتك (تقريبًا ${money(total)})`); }
+      if (total <= budget) { got += 35; why.push(`ميزانيتك تكفي تقريبًا (${money(total)} لـ${days} أيام اقتصادية، من ${c.costSamples} تجربة)`); }
+      else { got += Math.max(0, 35 - (total - budget) / 50); why.push(`أغلى من ميزانيتك (تقريبًا ${money(total)}، من ${c.costSamples} تجربة)`); }
     }
-    sc += Math.min(20, c.expCount * 2);
-    if (c.expCount) why.push(`${c.expCount} تجربة مسافرين`);
-    sc += Math.min(15, (c.placesCount ?? 0) * 0.6);
-    if (c.avgRating) sc += (c.avgRating / 5) * 15;
-    if (interest && (c.tripTypes.some((t) => t.includes(interest)) || c.reels.some((r) => r.category === interest))) {
-      sc += 15; why.push(`فيها محتوى ${interest}`);
+    if (c.expCount > 0 || c.placesCount) {
+      max += 35;
+      got += Math.min(20, c.expCount * 2) + Math.min(15, (c.placesCount ?? 0) * 0.6);
+      if (c.expCount) why.push(`${c.expCount} تجربة مسافرين منشورة`);
+      if (c.placesCount) why.push(`${c.placesCount} مكان مشهور موثق`);
     }
-    return { sc: Math.round(sc), why };
+    if (c.avgRating) { max += 15; got += (c.avgRating / 5) * 15; why.push(`متوسط تقييم التجارب ${c.avgRating.toFixed(1)}`); }
+    if (interest && (c.tripTypes.length || c.reels.length)) {
+      max += 15;
+      if (c.tripTypes.some((t) => arLabel(t) === interest || t.includes(interest)) || c.reels.some((r) => arLabel(r.category) === interest)) {
+        got += 15; why.push(`فيها محتوى ${interest}`);
+      }
+    }
+    const confidence = max >= 70 ? 'عالية' : max >= 40 ? 'متوسطة' : max > 0 ? 'منخفضة' : null;
+    return { sc: max ? Math.round((got / max) * 100) : null, why, confidence };
   };
   const sa = useMemo(() => score(A), [A, budget, days, interest]); // eslint-disable-line
   const sb = useMemo(() => score(B), [B, budget, days, interest]); // eslint-disable-line
-  const winner = sa.sc === sb.sc ? null : sa.sc > sb.sc ? A : B;
+  const winner = sa.sc == null || sb.sc == null || sa.sc === sb.sc ? null : sa.sc > sb.sc ? A : B;
 
   const doVote = (code: string) => {
     localStorage.setItem(`sfraa-compare-vote-${pairKey}`, code);
@@ -146,9 +173,9 @@ export default function CompareClient({ countries, initialA, initialB }: {
     x.fillStyle = '#f0b27a'; x.fillText('VS', 540, 540);
     x.fillStyle = '#fbf6ec'; x.fillText(`${flagEmoji(B.code)} ${B.nameAr}`, 540, 700);
     x.font = 'bold 72px sans-serif';
-    x.fillText(`${sa.sc}  —  ${sb.sc}`, 540, 900);
+    x.fillText(`${sa.sc ?? '—'}  —  ${sb.sc ?? '—'}`, 540, 900);
     x.font = '44px sans-serif';
-    x.fillText(winner ? `الأنسب لك: ${winner.nameAr}` : 'تعادل!', 540, 1020);
+    x.fillText(winner ? `الأنسب لك: ${winner.nameAr}` : sa.sc == null || sb.sc == null ? 'لسه بنجمع البيانات' : 'تعادل!', 540, 1020);
     x.fillText('Sfraa · قارن أي دولتين', 540, 1220);
     const a = document.createElement('a');
     a.download = `sfraa-compare-${aCode}-${bCode}.png`;
@@ -156,12 +183,12 @@ export default function CompareClient({ countries, initialA, initialB }: {
     setMsg('اتحملت بطاقة المشاركة');
   };
 
-  const panel = (c: CompareCountry, sc: { sc: number; why: string[] }) => (
+  const panel = (c: CompareCountry, sc: { sc: number | null; why: string[]; confidence: string | null }) => (
     <article className={s.panel}>
       {c.image && <img src={c.image} alt={c.nameAr} />}
       <h2>{flagEmoji(c.code)} {c.nameAr}</h2>
       <p className={s.meta}>{c.capitalAr ?? '—'} · {c.currency ?? '—'}{c.currencySymbol ? ` (${c.currencySymbol})` : ''} · {c.languages.join('، ') || '—'}</p>
-      <div className={s.score}>{sc.sc}<small>نقطة ملاءمة لك</small></div>
+      <div className={s.score}>{sc.sc ?? '—'}<small>{sc.sc == null ? 'لسه بنجمع بياناتها — مفيش تجارب منشورة كفاية للحكم' : `نقطة ملاءمة لك · ثقة البيانات ${sc.confidence}`}</small></div>
       <ul>{sc.why.map((w) => <li key={w}>{w}</li>)}</ul>
       <div className={s.ctas}>
         <Link className="btn" href={`/planner?country=${c.code}&days=${days}&budget=${budget}`}>انسخ رحلة هنا</Link>
@@ -176,18 +203,18 @@ export default function CompareClient({ countries, initialA, initialB }: {
   const facts = (c: CompareCountry) => (
     <div className={s.facts}>
       <p>🛂 للمصريين: <b>{VISA_AR[c.visaEG]}</b> · للسعوديين: <b>{VISA_AR[c.visaSA]}</b></p>
-      <p>🌤️ أفضل وقت من التجارب: <b>{c.bestTime ?? c.season ?? 'لا بيانات كافية'}</b></p>
+      <p>🌤️ أفضل وقت من التجارب: <b>{arLabel(c.bestTime ?? c.season) ?? 'لا بيانات كافية'}</b></p>
       <p>🏙️ مدن في التجارب: {c.cities.join('، ') || 'لا بيانات بعد'}</p>
-      <p>🎒 أنواع رحلات: {c.tripTypes.join('، ') || 'لا بيانات بعد'}</p>
+      <p>🎒 أنواع رحلات: {c.tripTypes.map((t) => arLabel(t)).join('، ') || 'لا بيانات بعد'}</p>
       <p>🏛️ أماكن موثقة: {c.placesCount ?? 'لا بيانات موثقة بعد'}{c.topPlaces.length ? ` — ${c.topPlaces.join('، ')}` : ''}</p>
-      {c.culture.map((x) => <p key={x.title}>🎭 {x.cat}: {x.title}</p>)}
+      {c.culture.map((x) => <p key={x.title}>🎭 {arLabel(x.cat)}: {x.title}</p>)}
       {c.tips.map((t) => <p key={t}>💡 {t}</p>)}
       {c.scamAlerts.map((t) => <p key={t}>🛡️ تنبيه نصب: {t}</p>)}
-      <p>🕐 المنطقة الزمنية (تقريبية من خط الطول): <b>{c.lng == null ? 'غير متاحة' : `UTC${Math.round(c.lng / 15) >= 0 ? '+' : ''}${Math.round(c.lng / 15)}`}</b> · 📞 كود الاتصال {c.callingCode ?? '—'}</p>
+      <p>🕐 المنطقة الزمنية: <b>{c.timezone ?? 'غير متاحة'}</b> · 📞 كود الاتصال {c.callingCode ?? '—'}</p>
       <p>🚇 المواصلات: {c.transport.length ? c.transport.join(' · ') : 'لا بيانات مواصلات موثقة بعد'}</p>
       {c.transportWarn && <p>⚠️ {c.transportWarn}</p>}
       <p>📱 تطبيقات مفيدة وإنترنت: {c.apps.join('، ') || 'لا بيانات بعد'}</p>
-      <p>👨‍👩‍👧 راحة العائلة: {c.tripTypes.some((x) => x.includes('عائل')) ? 'فيه تجارب عائلية منشورة' : 'لا تجارب عائلية كافية بعد للحكم'}</p>
+      <p>👨‍👩‍👧 راحة العائلة: {c.familyExpCount > 0 ? `فيه ${c.familyExpCount} تجربة عائلية/أطفال منشورة` : 'لا تجارب عائلية كافية بعد للحكم'}</p>
     </div>
   );
 
@@ -220,16 +247,16 @@ export default function CompareClient({ countries, initialA, initialB }: {
           <div key={c.code + i} className={s.heroSide}>
             {c.image && <img src={c.image} alt={c.nameAr} />}
             <div className={s.heroShade} />
-            <div className={s.heroText}><span>{flagEmoji(c.code)}</span><b>{c.nameAr}</b><small>{c.capitalAr ?? c.nameEn}</small></div>
+            <div className={s.heroText}><span>{flagEmoji(c.code)}</span><b>{c.nameAr}</b><small>{c.capitalAr ?? ''}</small></div>
           </div>
         ))}
         <div className={s.heroVs}>VS</div>
       </section>
 
       <div className={s.stickyScore} role="status">
-        <span>{flagEmoji(A.code)} {A.nameAr} <b>{sa.sc}</b></span>
-        <span className={s.stickyMid}>{winner ? `🏆 ${winner.nameAr}` : 'تعادل'}</span>
-        <span><b>{sb.sc}</b> {B.nameAr} {flagEmoji(B.code)}</span>
+        <span>{flagEmoji(A.code)} {A.nameAr} <b>{sa.sc ?? '—'}</b></span>
+        <span className={s.stickyMid}>{winner ? `🏆 ${winner.nameAr}` : sa.sc == null || sb.sc == null ? 'بيانات ناقصة' : 'تعادل'}</span>
+        <span><b>{sb.sc ?? '—'}</b> {B.nameAr} {flagEmoji(B.code)}</span>
       </div>
 
       <section className={s.pickers} aria-label="اختيار الدولتين">
@@ -262,13 +289,13 @@ export default function CompareClient({ countries, initialA, initialB }: {
 
       <section className={s.card}>
         <h2>📊 المواجهة بالأرقام</h2>
-        <Bar label="تكلفة اليوم الاقتصادية (تقدير من التجارب)" icon="💰" a={A.dailyEco} b={B.dailyEco} fmt={money} lowerWins />
-        <Bar label="تكلفة اليوم الفاخرة (تقدير من التجارب)" icon="✨" a={A.dailyLux} b={B.dailyLux} fmt={money} lowerWins />
-        <Bar label="تجارب مسافرين منشورة" icon="🧳" a={A.expCount} b={B.expCount} fmt={(v) => String(v ?? 0)} />
-        <Bar label="أماكن مشهورة موثقة" icon="🏛️" a={A.placesCount} b={B.placesCount} fmt={(v) => (v == null ? 'لا بيانات موثقة' : String(v))} />
-        <Bar label="متوسط تقييم التجارب" icon="⭐" a={A.avgRating} b={B.avgRating} fmt={(v) => (v == null ? 'لا تقييمات' : v.toFixed(1))} />
-        <Bar label="مشاهدات التجارب" icon="👀" a={A.totalViews} b={B.totalViews} fmt={(v) => (v ?? 0).toLocaleString('ar-EG')} />
-        <Bar label="ريلز منشورة" icon="🎬" a={A.reelsCount} b={B.reelsCount} fmt={(v) => String(v ?? 0)} />
+        <Bar aName={`${flagEmoji(A.code)} ${A.nameAr}`} bName={`${flagEmoji(B.code)} ${B.nameAr}`} label="تكلفة اليوم الاقتصادية (تقدير من التجارب)" icon="💰" a={A.dailyEco} b={B.dailyEco} fmt={money} lowerWins />
+        <Bar aName={`${flagEmoji(A.code)} ${A.nameAr}`} bName={`${flagEmoji(B.code)} ${B.nameAr}`} label="تكلفة اليوم الفاخرة (تقدير من التجارب)" icon="✨" a={A.dailyLux} b={B.dailyLux} fmt={money} lowerWins />
+        <Bar aName={`${flagEmoji(A.code)} ${A.nameAr}`} bName={`${flagEmoji(B.code)} ${B.nameAr}`} label="تجارب مسافرين منشورة" icon="🧳" a={A.expCount} b={B.expCount} fmt={(v) => String(v ?? 0)} />
+        <Bar aName={`${flagEmoji(A.code)} ${A.nameAr}`} bName={`${flagEmoji(B.code)} ${B.nameAr}`} label="أماكن مشهورة موثقة" icon="🏛️" a={A.placesCount} b={B.placesCount} fmt={(v) => (v == null ? 'لا بيانات موثقة' : String(v))} />
+        <Bar aName={`${flagEmoji(A.code)} ${A.nameAr}`} bName={`${flagEmoji(B.code)} ${B.nameAr}`} label="متوسط تقييم التجارب" icon="⭐" a={A.avgRating} b={B.avgRating} fmt={(v) => (v == null ? 'لا تقييمات' : v.toFixed(1))} />
+        <Bar aName={`${flagEmoji(A.code)} ${A.nameAr}`} bName={`${flagEmoji(B.code)} ${B.nameAr}`} label="مشاهدات التجارب" icon="👀" a={A.totalViews} b={B.totalViews} fmt={(v) => (v ?? 0).toLocaleString('ar-EG')} />
+        <Bar aName={`${flagEmoji(A.code)} ${A.nameAr}`} bName={`${flagEmoji(B.code)} ${B.nameAr}`} label="ريلز منشورة" icon="🎬" a={A.reelsCount} b={B.reelsCount} fmt={(v) => String(v ?? 0)} />
         <div className={s.breakdown}>
           {[A, B].map((c) => (
             <div key={c.code}>
@@ -288,7 +315,9 @@ export default function CompareClient({ countries, initialA, initialB }: {
         <p className={s.note}>تفصيل البنود نموذج توزيعي تقريبي من متوسط التكلفة اليومية في التجارب، مش أسعار حجز حية.</p>
         <p className={s.note}>عينات التكلفة: {A.nameAr} {A.costSamples} تجربة · {B.nameAr} {B.costSamples} تجربة. كل ما التجارب زادت، الرقم بقى أدق.</p>
         <p className={s.verdict}>
-          {winner ? <>🏆 الأنسب لك حسب ميزانيتك واهتمامك: <b>{winner.nameAr}</b></> : '🤝 تعادل! الدولتين مناسبين لك بنفس القدر تقريبًا.'}
+          {winner ? <>🏆 الأنسب لك حسب ميزانيتك واهتمامك: <b>{winner.nameAr}</b></>
+            : sa.sc == null || sb.sc == null ? '📭 لسه بنجمع بيانات واحدة من الدولتين، فالنتيجة مش حكم عليها — انشر تجربة وساعدنا نكملها.'
+            : '🤝 تعادل! الدولتين مناسبين لك بنفس القدر تقريبًا.'}
         </p>
       </section>
 

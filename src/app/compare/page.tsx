@@ -7,6 +7,7 @@ import { SCAM_ALERTS, visaFor } from '@/lib/travelSafety';
 import { transportFor } from '@/lib/transportData';
 import { countryAppsFor } from '@/lib/countryApps';
 import CompareClient, { type CompareCountry } from './CompareClient';
+import { countryFactsFor } from '@/lib/countryFacts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -44,10 +45,16 @@ export default async function ComparePage({
     const curated = REAL_PLACES[c.code] ?? null;
     const culture = CULTURES.filter((x) => x.code === c.code);
     const scams = SCAM_ALERTS.filter((x) => x.country === c.name_ar);
+    const facts = countryFactsFor(c.code);
     return {
-      code: c.code, nameAr: c.name_ar, nameEn: c.name_en, capitalAr: c.capital_ar,
-      currency: c.currency, currencySymbol: c.currency_symbol, languages: c.languages ?? [],
-      region: c.region, callingCode: c.calling_code, lat: c.lat, lng: c.lng,
+      code: c.code, nameAr: c.name_ar, nameEn: c.name_en,
+      capitalAr: c.capital_ar ?? facts?.capital ?? null,
+      currency: c.currency ?? facts?.currency ?? null,
+      currencySymbol: c.currency_symbol ?? facts?.currencySymbol ?? null,
+      languages: (c.languages?.length ? c.languages : facts?.languages) ?? [],
+      region: c.region, callingCode: c.calling_code ?? facts?.callingCode ?? null,
+      timezone: facts?.timezone ?? null, lat: c.lat, lng: c.lng,
+      familyExpCount: exps.filter((e: any) => /عائل|family|kids|children/i.test(e.trip_type ?? '')).length,
       image: countryFallbackImage(c.code),
       expCount: exps.length,
       avgRating: avg(exps.filter((e: any) => e.rating_count > 0).map((e: any) => Number(e.rating_avg))),
