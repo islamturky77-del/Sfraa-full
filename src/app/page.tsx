@@ -20,6 +20,7 @@ import type { FeedExp, AtlasCountry, HeroCountry, HeroPlace, TopCountry } from '
 import type { GiftRecipient } from '@/components/GiftModal';
 import { MONEY_FEATURES } from '@/lib/features';
 import styles from './home.module.css';
+import { AnimatedNumber, Reveal } from '@/components/Animated';
 import type { LitCountry } from '@/components/Globe';
 
 // Fresh data on every request, like the old no-store self-fetch — but read
@@ -187,10 +188,10 @@ export default async function HomePage() {
         <HeroSearch countries={heroCountries} places={extras.places} placeCounts={placeCounts} />
         <Globe lit={lit} />
         <div className="stat-row">
-          <div className="stat"><b>{stats.countries}</b> <T k="home.statCountries" /></div>
-          <div className="stat"><b>{stats.countriesWithExperiences}</b> <T k="home.statCountriesWithExp" /></div>
-          <div className="stat"><b>{stats.experiences}</b> <T k="home.statExperiences" /></div>
-          <div className="stat"><b>{Number(stats.totalViews).toLocaleString('en-US')}</b> <T k="home.statViews" /></div>
+          <div className="stat"><b><AnimatedNumber value={stats.countries} /></b> <T k="home.statCountries" /></div>
+          <div className="stat"><b><AnimatedNumber value={stats.countriesWithExperiences} /></b> <T k="home.statCountriesWithExp" /></div>
+          <div className="stat"><b><AnimatedNumber value={stats.experiences} /></b> <T k="home.statExperiences" /></div>
+          <div className="stat"><b><AnimatedNumber value={Number(stats.totalViews)} /></b> <T k="home.statViews" /></div>
         </div>
       </section>
 
@@ -216,7 +217,7 @@ export default async function HomePage() {
                 <div className={styles.body}>
                   <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
                   <p className={styles.meta}>{countryName.get(e.country_code) ?? e.country_code} · تقييم {Number(e.rating_avg).toFixed(1)} · {Number(e.views_count).toLocaleString('en-US')} مشاهدة</p>
-                  <p className={styles.price}><T k="home.economy" /> ${e.economy_total ?? '—'} · <T k="home.luxury" /> ${e.luxury_total ?? '—'}</p>
+                  <p className={styles.price}><T k="home.economy" /> {e.economy_total!=null?<AnimatedNumber value={Number(e.economy_total)} prefix="$" />:'—'} · <T k="home.luxury" /> {e.luxury_total!=null?<AnimatedNumber value={Number(e.luxury_total)} prefix="$" />:'—'}</p>
                 </div>
               </article>
             );
@@ -231,7 +232,7 @@ export default async function HomePage() {
                   <div className={styles.body}>
                     <Link href={`/experience/${e.id}`}><b>{e.title}</b></Link>
                     <p className={styles.meta}>{countryName.get(e.country_code) ?? e.country_code} · تقييم {Number(e.rating_avg).toFixed(1)} · {Number(e.views_count).toLocaleString('en-US')} مشاهدة</p>
-                    <p className={styles.price}><T k="home.economy" /> ${e.economy_total ?? '—'} · <T k="home.luxury" /> ${e.luxury_total ?? '—'}</p>
+                    <p className={styles.price}><T k="home.economy" /> {e.economy_total!=null?<AnimatedNumber value={Number(e.economy_total)} prefix="$" />:'—'} · <T k="home.luxury" /> {e.luxury_total!=null?<AnimatedNumber value={Number(e.luxury_total)} prefix="$" />:'—'}</p>
                   </div>
                 </article>
               );

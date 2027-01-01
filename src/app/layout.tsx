@@ -14,6 +14,7 @@ import { THEME_NO_FLASH_SCRIPT } from '@/lib/theme';
 import { SwRegister } from '@/components/SwRegister';
 import { ClientErrorReporter } from '@/components/ClientErrorReporter';
 import { Analytics } from '@vercel/analytics/next';
+import { MotionShell } from '@/components/Animated';
 import { SITE_URL } from '@/lib/images';
 
 const SITE_NAME = 'سفرة Sfraa';
@@ -106,7 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Client error reporting: window.onerror/unhandledrejection ->
               POST /api/client-errors (server console log only). */}
           <ClientErrorReporter />
-          {children}
+          <MotionShell>{children}</MotionShell>
           {/* Vercel Web Analytics: no keys needed; collects only when the
               deployment runs on Vercel with Analytics enabled in the
               project dashboard, and is inert elsewhere (local/Capacitor). */}

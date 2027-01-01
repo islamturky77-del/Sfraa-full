@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatedNumber } from '@/components/Animated';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, ErrorBox, Shell } from '@/components/ui';
@@ -261,7 +262,7 @@ export default function AccountPage() {
             <br />
             <span className={styles.rolePill}>{me.role === 'traveler' ? '✈️ مسافر' : '🧭 مستكشف'}</span>
           </div>
-          <span className={styles.pointsPill}>⭐ {me.points} نقطة</span>
+          <span className={styles.pointsPill}>⭐ <AnimatedNumber value={me.points} /> نقطة</span>
         </div>
         <ErrorBox msg={error} />
         {notice && <div className={styles.noticeOk}>{notice}</div>}

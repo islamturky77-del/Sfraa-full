@@ -13,6 +13,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { MONEY_FEATURES } from '@/lib/features';
+import { m } from 'motion/react';
+import { SFRAA_TRANSITION } from '@/components/Animated';
 
 export type NavUser = {
   name: string;
@@ -218,11 +220,16 @@ export function MoreMenu({
     .filter((group) => group.items.length > 0);
 
   return (
-    <div className="more-menu-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <section
+    <m.div className="more-menu-backdrop" role="presentation"
+      style={{ animation: 'none' }}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}>
+      <m.section
         className="more-menu-sheet"
+        style={{ animation: 'none' }}
+        initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={SFRAA_TRANSITION}
         role="dialog"
         aria-modal="true"
         aria-labelledby="more-menu-title"
@@ -288,7 +295,7 @@ export function MoreMenu({
             <p className="more-menu-empty">مفيش قسم مطابق لبحثك. جرّب كلمة أقصر.</p>
           )}
         </div>
-      </section>
-    </div>
+      </m.section>
+    </m.div>
   );
 }

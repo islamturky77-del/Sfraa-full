@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatedNumber } from '@/components/Animated';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -477,8 +478,8 @@ export default function CountryPage() {
                         {e.users?.name ? `${e.users.name} · ` : ''}<span className={styles.metaIcon}><Icon name="star" size={14} filled /> {Number(e.rating_avg).toFixed(1)}</span> · <span className={styles.metaIcon}><Icon name="eye" size={14} /> {Number(e.views_count).toLocaleString('en-US')}</span>
                       </p>
                       <p className={styles.expPrices}>
-                        <span>اقتصادي: <b>${e.economy_total ?? '—'}</b></span>
-                        <span>فاخر: <b>${e.luxury_total ?? '—'}</b></span>
+                        <span>اقتصادي: <b>{e.economy_total!=null?<AnimatedNumber value={Number(e.economy_total)} prefix="$" />:'—'}</b></span>
+                        <span>فاخر: <b>{e.luxury_total!=null?<AnimatedNumber value={Number(e.luxury_total)} prefix="$" />:'—'}</b></span>
                       </p>
                     </div>
                   </article>

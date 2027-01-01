@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import styles from './ProfileTasksCard.module.css';
+import { AnimatedNumber, Reveal } from '@/components/Animated';
 
 type Status='not_started'|'pending'|'verified'|'rejected';
 interface Task{key:string;category:string;title:string;description:string;reward:number;target:number;progress:number;status:Status;verification:string;limit:string;href?:string;pageUrl?:string;evidenceLabel?:string;completion?:{reward_granted_at?:string|null;rejection_reason?:string|null}|null}
@@ -62,10 +63,10 @@ export default function ProfileTasksCard(){
     {notice&&<p className={styles.success}>{notice}</p>}{error&&<p className={styles.error}>{error}</p>}
     <div className={styles.filters} role="tablist" aria-label="تصنيفات المهام">{categories.map(c=><button key={c} type="button" onClick={()=>setCategory(c)} className={category===c?styles.activeFilter:''}>{c}</button>)}</div>
     <div className={styles.grid}>
-      {shown.map(task=><article key={task.key} className={styles.task}>
+      {shown.map((task,i)=><Reveal key={task.key} delay={Math.min(i,6)*0.04}><article className={styles.task}>
         <div className={styles.taskHead}><span>{task.category}</span><span className={`${styles.status} ${styles[task.status]}`}>{labels[task.status]}</span></div>
         <h3>{task.title}</h3><p>{task.description}</p>
-        <div className={styles.meta}><strong>{task.reward} نقطة</strong><span>{verifyLabels[task.verification]||task.verification}</span><span>{task.limit}</span></div>
+        <div className={styles.meta}><strong><AnimatedNumber value={task.reward} /> نقطة</strong><span>{verifyLabels[task.verification]||task.verification}</span><span>{task.limit}</span></div>
         <div className={styles.progressWrap}><div className={styles.progress}><i style={{width:`${Math.min(100,task.target?task.progress/task.target*100:0)}%`}}/></div><b>{task.progress}/{task.target}</b></div>
         {task.status==='verified'&&<p className={styles.success}>{task.completion?.reward_granted_at?'النقاط اتضافت.':'تم التحقق، والنقاط في فترة المراجعة قبل الإضافة.'}</p>}
         {task.status==='rejected'&&<p className={styles.error}>{task.completion?.rejection_reason||'اترفضت بعد المراجعة.'}</p>}
@@ -79,7 +80,7 @@ export default function ProfileTasksCard(){
           {task.href&&<a className="btn btn-ghost" href={task.href} target={task.href.startsWith('http')?'_blank':undefined} rel="noreferrer">{task.verification==='webhook'?'افتح فيديو اليوم':'افتح القسم'}</a>}
           {task.status!=='verified'&&<button type="button" className="btn" disabled={busy===task.key||setup} onClick={()=>act(task)}>{busy===task.key?'جارٍ التنفيذ…':task.verification==='manual'?'ابعت للمراجعة':task.verification==='webhook'?'ابدأ المهمة':'طالب بالنقاط'}</button>}
         </div>
-      </article>)}
+      </article></Reveal>)}
     </div>
     <div className={styles.prizes}><div className={styles.prizeHead}><div><p className={styles.kicker}>تحقق الهوية للجوائز</p><h3>تحقق كامل من البداية</h3></div><strong>{identity?.status==='verified'?'موثق ✓':identity?.status==='pending'?'قيد المراجعة':identity?.status==='rejected'?'مرفوض':'لم يبدأ'}</strong></div>
       <p className={styles.desc}>للجوائز المادية في مصر والسعودية، من 16 سنة وبموافقة ولي الأمر تحت 18. ما ترفعش صورة بطاقة هنا ولا تبعتها في محادثة؛ التحقق عبر مزود آمن أو مراجعة إدارية، وبنخزن الحالة وفئة العمر فقط. <a href="/prize-terms">شروط موسم الجوائز</a>{season?` — الموسم الحالي ${season} والنقاط تنتهي آخر الشهر`:''}</p>
@@ -92,12 +93,12 @@ export default function ProfileTasksCard(){
       </div>}
     </div>
     <div className={styles.prizes}>
-      <div className={styles.prizeHead}><div><p className={styles.kicker}>جوائز النقاط</p><h3>حوّل نقاطك لجوائز مادية</h3></div><strong>رصيدك: {points} نقطة</strong></div>
+      <div className={styles.prizeHead}><div><p className={styles.kicker}>جوائز النقاط</p><h3>حوّل نقاطك لجوائز مادية</h3></div><strong>رصيدك: <AnimatedNumber value={points} /> نقطة</strong></div>
       <p className={styles.desc}>{prizeTerms}</p>
       <div className={styles.grid}>{prizes.map(prize=><article key={prize.prize_key} className={styles.task}>
         <div className={styles.taskHead}><span>{prize.category==='shopping'?'تسوق':prize.category==='cash'?'مبلغ نقدي':'رحلة'}</span><span className={styles.status}>{prize.is_active&&prize.stock>0?'متاحة':'قريبًا'}</span></div>
         <h3>{prize.title}</h3><p>{prize.description}</p>
-        <div className={styles.meta}><strong>{prize.required_points} نقطة</strong>{prize.value_egp?<span>القيمة: {prize.value_egp.toLocaleString('ar-EG')} جنيه</span>:null}<span>عدد الجوائز الأساسي: {prize.stock}</span><span>حد لكل مستخدم: {prize.per_user_limit}</span>{prize.eligible_countries?.length?<span>دول مؤهلة: {prize.eligible_countries.map(c=>c==='EG'?'مصر':c==='SA'?'السعودية':c).join('، ')}</span>:<span>الدول تحدد قبل التفعيل</span>}</div>
+        <div className={styles.meta}><strong><AnimatedNumber value={prize.required_points} /> نقطة</strong>{prize.value_egp?<span>القيمة: <AnimatedNumber value={prize.value_egp} /> جنيه</span>:null}<span>عدد الجوائز الأساسي: {prize.stock}</span><span>حد لكل مستخدم: {prize.per_user_limit}</span>{prize.eligible_countries?.length?<span>دول مؤهلة: {prize.eligible_countries.map(c=>c==='EG'?'مصر':c==='SA'?'السعودية':c).join('، ')}</span>:<span>الدول تحدد قبل التفعيل</span>}</div>
         {prize.terms&&<p className={styles.privacy}>{prize.terms}</p>}
         <div className={styles.actions}><button type="button" className="btn" disabled={!prize.is_active||prize.stock<=0||points<prize.required_points||busy==='prize-'+prize.prize_key} onClick={()=>claimPrize(prize)}>{prize.is_active?'اطلب الجائزة':'لسه ما اتفعلتش'}</button></div>
       </article>)}</div>
